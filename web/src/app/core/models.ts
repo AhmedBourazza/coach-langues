@@ -66,6 +66,25 @@ export interface TurnResponse {
   newWords: NewWord[];
 }
 
+export interface VocabularyItem {
+  id: string;
+  term: string;
+  translation: string;
+  example: string | null;
+  box: number;
+  due: boolean;
+  nextReviewAt: string;
+  createdAt: string;
+}
+
+export interface VocabularyList {
+  language: string;
+  stats: { total: number; due: number; mastered: number };
+  items: VocabularyItem[];
+}
+
+export const MAX_BOX = 5;
+
 export const LANGUAGES: Record<string, string> = {
   fr: 'Français',
   en: 'Anglais',

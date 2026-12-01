@@ -64,8 +64,8 @@ public class VocabularyItem
     public required string Term { get; set; }
     public required string Translation { get; set; }
     public string? Example { get; set; }
-    // Répétition espacée (simple Leitner) — utilisée en semaine 4
+    // Répétition espacée (Leitner) : un mot nouveau est à réviser tout de suite.
     public int Box { get; set; } = 1;
-    public DateTime NextReviewAt { get; set; } = DateTime.UtcNow.AddDays(1);
+    public DateTime NextReviewAt { get; set; } = DateTime.UtcNow;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

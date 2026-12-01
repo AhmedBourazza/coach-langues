@@ -2,7 +2,8 @@
   <a routerLink="/" class="brand">Parlo<span>.</span></a>
   @if (auth.profile(); as p) {
     <div class="user">
-      <a routerLink="/coach" class="link">Coach</a>
+      <a routerLink="/coach" routerLinkActive="active" class="link">Coach</a>
+      <a routerLink="/vocabulaire" routerLinkActive="active" class="link">Vocabulaire</a>
       <a routerLink="/onboarding" class="link">{{ p.displayName }}</a>
       <button type="button" class="link" (click)="auth.logout()">Déconnexion</button>
     </div>
