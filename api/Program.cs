@@ -61,9 +61,11 @@ else
 
 var app = builder.Build();
 
-// Crée la base SQLite et les scénarios au démarrage (à remplacer par des migrations EF avant la prod).
+// Applique les migrations EF au démarrage (crée la base si besoin).
 using (var scope = app.Services.CreateScope())
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+    DatabaseInitializer.Migrate(
+        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();

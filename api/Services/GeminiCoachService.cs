@@ -7,7 +7,7 @@ using CoachLangues.Api.Data;
 namespace CoachLangues.Api.Services;
 
 /// <summary>
-/// Coach IA basé sur Google Gemini (API REST generateContent).
+/// Coach basé sur Google Gemini (API REST generateContent).
 /// Config : "Gemini:ApiKey" (user-secrets) ou variable GEMINI_API_KEY, "Gemini:Model".
 /// </summary>
 public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<GeminiCoachService> logger) : ICoachAiService
@@ -15,51 +15,13 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
     private readonly string _model = config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
     private readonly string? _apiKey = config["Gemini:ApiKey"] ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
 
-    // Schéma JSON standard imposé à la réponse (structured output).
-    private static readonly JsonNode ResponseSchema = JsonNode.Parse("""
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["reply", "corrections", "newWords"],
-          "properties": {
-            "reply": { "type": "string" },
-            "corrections": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["original", "corrected", "explanation"],
-                "properties": {
-                  "original": { "type": "string" },
-                  "corrected": { "type": "string" },
-                  "explanation": { "type": "string" }
-                }
-              }
-            },
-            "newWords": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["term", "translation", "example"],
-                "properties": {
-                  "term": { "type": "string" },
-                  "translation": { "type": "string" },
-                  "example": { "type": "string" }
-                }
-              }
-            }
-          }
-        }
-        """)!;
-
+    private static readonly JsonNode TurnSchema = JsonNode.Parse(CoachPrompt.TurnSchema)!;
+    private static readonly JsonNode SummarySchema = JsonNode.Parse(CoachPrompt.SummarySchema)!;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     public async Task<CoachTurn> NextTurnAsync(
         ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(_apiKey))
-            throw new CoachAiException("Le service IA n'est pas configuré (clé Gemini manquante).");
         CoachPrompt.EnsureEndsWithLearner(history);
 
         // Gemini : rôles "user" et "model".
@@ -67,23 +29,41 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         foreach (var m in history)
             contents.Add(Turn(m.Role == ChatRole.User ? "user" : "model", m.Content));
 
+        // Consignes générales + contexte de la conversation (dont le niveau actuel, relu à chaque tour).
+        var text = await GenerateJsonAsync([CoachPrompt.System, CoachPrompt.Context(session, user)], contents, TurnSchema, 2000, ct);
+        var turn = Parse<CoachTurn>(text);
+        turn = CoachPrompt.Normalize(turn);
+        if (turn.Reply.Length == 0) throw new CoachAiException("Réponse vide, réessaie.");
+        return turn;
+    }
+
+    public async Task<SessionFeedback> SummarizeAsync(
+        ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
+    {
+        var contents = new JsonArray { Turn("user", CoachPrompt.SummaryRequest(session, user, history)) };
+        var text = await GenerateJsonAsync([CoachPrompt.SummarySystem], contents, SummarySchema, 3000, ct);
+        return CoachPrompt.Normalize(Parse<SessionFeedback>(text));
+    }
+
+    /// <summary>Appelle generateContent avec une réponse JSON contrainte par <paramref name="schema"/> et renvoie le texte JSON.</summary>
+    private async Task<string> GenerateJsonAsync(
+        string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(_apiKey))
+            throw new CoachAiException("Le service n'est pas configuré (clé Gemini manquante).");
+
+        var system = new JsonArray();
+        foreach (var part in systemParts) system.Add(new JsonObject { ["text"] = part });
+
         var body = new JsonObject
         {
-            // Consignes générales + contexte de la conversation (dont le niveau actuel, relu à chaque tour).
-            ["systemInstruction"] = new JsonObject
-            {
-                ["parts"] = new JsonArray
-                {
-                    new JsonObject { ["text"] = CoachPrompt.System },
-                    new JsonObject { ["text"] = CoachPrompt.Context(session, user) },
-                },
-            },
+            ["systemInstruction"] = new JsonObject { ["parts"] = system },
             ["contents"] = contents,
             ["generationConfig"] = new JsonObject
             {
                 ["responseMimeType"] = "application/json",
-                ["responseJsonSchema"] = ResponseSchema.DeepClone(),
-                ["maxOutputTokens"] = 2000,
+                ["responseJsonSchema"] = schema.DeepClone(),
+                ["maxOutputTokens"] = maxOutputTokens,
             },
         };
 
@@ -101,7 +81,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         catch (HttpRequestException ex)
         {
             logger.LogError(ex, "Gemini injoignable");
-            throw new CoachAiException("Le service IA est indisponible pour le moment.", ex);
+            throw new CoachAiException("Le service est indisponible pour le moment.", ex);
         }
 
         var raw = await response.Content.ReadAsStringAsync(ct);
@@ -109,14 +89,14 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         {
             logger.LogError("Erreur Gemini {Status}: {Body}", (int)response.StatusCode, raw);
             throw new CoachAiException(response.StatusCode == HttpStatusCode.TooManyRequests
-                ? "Le service IA est très sollicité, réessaie dans un instant."
-                : "Le service IA est indisponible pour le moment.");
+                ? "Le service est très sollicité, réessaie dans un instant."
+                : "Le service est indisponible pour le moment.");
         }
 
         var root = JsonNode.Parse(raw)!;
         if (root["promptFeedback"]?["blockReason"] is { } block)
         {
-            logger.LogWarning("Prompt bloqué par Gemini: {Reason}", block);
+            logger.LogWarning("Requête bloquée par Gemini: {Reason}", block);
             throw new CoachAiException("Ce message ne peut pas être traité. Essaie de reformuler.");
         }
 
@@ -133,21 +113,22 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         {
             logger.LogWarning("Réponse Gemini interrompue: {Finish}", finish);
             throw new CoachAiException(finish == "MAX_TOKENS"
-                ? "Réponse de l'IA trop longue, réessaie."
+                ? "Réponse trop longue, réessaie."
                 : "Ce message ne peut pas être traité. Essaie de reformuler.");
         }
+        return text;
+    }
 
+    private T Parse<T>(string json)
+    {
         try
         {
-            var turn = JsonSerializer.Deserialize<CoachTurn>(text, JsonOpts) ?? throw new JsonException("Réponse vide");
-            turn = CoachPrompt.Normalize(turn);
-            if (turn.Reply.Length == 0) throw new JsonException("Réplique vide");
-            return turn;
+            return JsonSerializer.Deserialize<T>(json, JsonOpts) ?? throw new JsonException("Réponse vide");
         }
         catch (JsonException ex)
         {
-            logger.LogError(ex, "Réponse JSON invalide: {Text}", text);
-            throw new CoachAiException("Réponse de l'IA invalide, réessaie.", ex);
+            logger.LogError(ex, "Réponse JSON invalide: {Text}", json);
+            throw new CoachAiException("Réponse invalide, réessaie.", ex);
         }
     }
 

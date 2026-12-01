@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Scenario, Session, TurnResponse, VocabularyItem, VocabularyList } from './models';
+import { Scenario, Session, SessionSummary, TurnResponse, VocabularyItem, VocabularyList } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -28,8 +28,13 @@ export class ApiService {
     return firstValueFrom(this.http.post<TurnResponse>(`/api/sessions/${sessionId}/messages`, { text }));
   }
 
+  /** Termine la conversation et renvoie son bilan. */
   endSession(sessionId: string) {
-    return firstValueFrom(this.http.post<void>(`/api/sessions/${sessionId}/end`, {}));
+    return firstValueFrom(this.http.post<SessionSummary>(`/api/sessions/${sessionId}/end`, {}));
+  }
+
+  summary(sessionId: string) {
+    return firstValueFrom(this.http.get<SessionSummary>(`/api/sessions/${sessionId}/summary`));
   }
 
   vocabulary() {

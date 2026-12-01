@@ -1,8 +1,9 @@
-import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, apiError } from '../core/models';
+import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, SessionSummary, apiError } from '../core/models';
+import { SessionSummaryComponent } from './session-summary.component';
 
 /**
  * Page unique du coach : les thèmes sont affichés en haut, la conversation en dessous.
@@ -10,7 +11,7 @@ import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, apiE
  */
 @Component({
   selector: 'app-coach',
-  imports: [FormsModule],
+  imports: [FormsModule, SessionSummaryComponent],
   template: `
     <section class="themes" aria-label="Thèmes">
       <div class="themes-head">
@@ -44,8 +45,17 @@ import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, apiE
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
-    @if (session(); as s) {
-      <p class="muted small theme-desc">{{ s.scenario.description }}</p>
+    @if (summary(); as sum) {
+      <app-session-summary [summary]="sum" (restart)="summary.set(null)" />
+    } @else if (session(); as s) {
+      <div class="theme-bar">
+        <p class="muted small theme-desc">{{ s.scenario.description }}</p>
+        @if (hasLearnerMessages()) {
+          <button type="button" class="secondary" [disabled]="ending() || sending()" (click)="end()">
+            {{ ending() ? 'Bilan en cours…' : 'Terminer et voir le bilan' }}
+          </button>
+        }
+      </div>
 
       <div class="chat-layout">
         <div class="messages" #scroller>
@@ -103,6 +113,9 @@ export class CoachPage implements OnInit {
   levels = LEVELS;
   scenarios = signal<Scenario[]>([]);
   savingLevel = signal(false);
+  summary = signal<SessionSummary | null>(null);
+  ending = signal(false);
+  hasLearnerMessages = computed(() => this.messages().some(m => m.role === 'User' && m.id !== 'pending'));
   levelNotice = signal<string | null>(null);
   session = signal<Session | null>(null);
   messages = signal<Message[]>([]);
@@ -147,7 +160,7 @@ export class CoachPage implements OnInit {
     this.error.set(null);
     try {
       this.show(await this.api.startSession(s.id));
-      this.words.set([]);
+      this.summary.set(null);
     } catch (e) {
       this.error.set(apiError(e));
     } finally {
@@ -204,8 +217,27 @@ export class CoachPage implements OnInit {
     return order.indexOf(s.minLevel) > order.indexOf(this.auth.profile()?.level ?? 'A1');
   }
 
+  /** Termine la conversation et affiche son bilan. */
+  async end() {
+    const s = this.session();
+    if (!s) return;
+    this.ending.set(true);
+    this.error.set(null);
+    try {
+      this.summary.set(await this.api.endSession(s.id));
+      this.session.set(null);
+      this.messages.set([]);
+      this.words.set([]);
+    } catch (e) {
+      this.error.set(apiError(e));
+    } finally {
+      this.ending.set(false);
+    }
+  }
+
   private show(s: Session) {
     this.session.set(s);
     this.messages.set(s.messages);
+    this.words.set([...s.words].reverse());
   }
 }

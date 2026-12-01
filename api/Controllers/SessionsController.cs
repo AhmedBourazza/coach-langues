@@ -48,10 +48,10 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         var now = DateTime.UtcNow;
         await db.Sessions.Where(s => s.UserId == user.Id && s.EndedAt == null)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, now), ct);
-        await SaveVocabulary(user, session.TargetLanguage, opening.NewWords, ct);
+        await SaveVocabulary(user, session.Id, session.TargetLanguage, opening.NewWords, ct);
         await db.SaveChangesAsync(ct);
 
-        return ToDto(session, usage with { SessionsToday = usage.SessionsToday + 1 });
+        return ToDto(session, await SessionWords(session.Id, ct), usage with { SessionsToday = usage.SessionsToday + 1 });
     }
 
     /// <summary>Conversation en cours (la plus récente non terminée), ou 204 s'il n'y en a pas.</summary>
@@ -65,7 +65,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             .OrderByDescending(s => s.StartedAt)
             .FirstOrDefaultAsync(ct);
         if (session is null) return NoContent();
-        return ToDto(session, await GetUsage(session.User, ct));
+        return ToDto(session, await SessionWords(session.Id, ct), await GetUsage(session.User, ct));
     }
 
     [HttpGet("{id:guid}")]
@@ -73,7 +73,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     {
         var session = await LoadSession(id, ct);
         if (session is null) return NotFound();
-        return ToDto(session, await GetUsage(session.User, ct));
+        return ToDto(session, await SessionWords(session.Id, ct), await GetUsage(session.User, ct));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -99,21 +99,74 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             CreatedAt = userMsg.CreatedAt.AddMilliseconds(1),
         };
         db.Messages.AddRange(userMsg, aiMsg);
-        await SaveVocabulary(session.User, session.TargetLanguage, turn.NewWords, ct);
+        await SaveVocabulary(session.User, session.Id, session.TargetLanguage, turn.NewWords, ct);
         await db.SaveChangesAsync(ct);
 
         return new TurnResponse(ToDto(userMsg), ToDto(aiMsg), turn.NewWords);
     }
 
+    /// <summary>Termine la conversation et génère son bilan (une seule fois ; les appels suivants renvoient le bilan enregistré).</summary>
     [HttpPost("{id:guid}/end")]
-    public async Task<IActionResult> End(Guid id, CancellationToken ct)
+    public async Task<ActionResult<SessionSummaryDto>> End(Guid id, CancellationToken ct)
     {
         var session = await LoadSession(id, ct);
         if (session is null) return NotFound();
+
         session.EndedAt ??= DateTime.UtcNow;
+        var history = session.Messages.OrderBy(m => m.CreatedAt).ToList();
+        var hasLearnerMessages = history.Any(m => m.Role == ChatRole.User);
+
+        string? error = null;
+        if (session.SummaryJson is null && hasLearnerMessages)
+        {
+            try
+            {
+                var feedback = await ai.SummarizeAsync(session, session.User, history, ct);
+                session.SummaryJson = JsonSerializer.Serialize(feedback);
+                session.Score = feedback.Score;
+            }
+            catch (CoachAiException ex)
+            {
+                // La conversation est quand même terminée ; le bilan pourra être régénéré plus tard.
+                error = ex.Message;
+            }
+        }
         await db.SaveChangesAsync(ct);
-        return NoContent();
+
+        if (error is not null) return StatusCode(503, new { message = $"Conversation terminée, mais le bilan n'a pas pu être généré : {error}" });
+        return await BuildSummary(session, ct);
     }
+
+    [HttpGet("{id:guid}/summary")]
+    public async Task<ActionResult<SessionSummaryDto>> Summary(Guid id, CancellationToken ct)
+    {
+        var session = await LoadSession(id, ct);
+        if (session is null) return NotFound();
+        if (session.EndedAt is null) return BadRequest(new { message = "La conversation n'est pas terminée." });
+        return await BuildSummary(session, ct);
+    }
+
+    private async Task<SessionSummaryDto> BuildSummary(ConversationSession session, CancellationToken ct)
+    {
+        var learner = session.Messages.Where(m => m.Role == ChatRole.User).ToList();
+        var corrections = learner.Select(m => ToDto(m).Corrections.Count).ToList();
+        var words = await SessionWords(session.Id, ct);
+        var end = session.EndedAt ?? DateTime.UtcNow;
+
+        var stats = new SessionStatsDto(
+            learner.Count,
+            corrections.Count(c => c == 0),
+            corrections.Sum(),
+            words.Count,
+            (int)Math.Max(1, Math.Round((end - session.StartedAt).TotalMinutes)));
+
+        var feedback = session.SummaryJson is null ? null : JsonSerializer.Deserialize<SessionFeedback>(session.SummaryJson);
+        return new SessionSummaryDto(session.Id, session.Scenario.Title, stats, feedback, words);
+    }
+
+    private async Task<List<NewWord>> SessionWords(Guid sessionId, CancellationToken ct) =>
+        (await db.Vocabulary.Where(v => v.SessionId == sessionId).OrderBy(v => v.CreatedAt).ToListAsync(ct))
+            .Select(v => new NewWord(v.Term, v.Translation, v.Example)).ToList();
 
     private Task<ConversationSession?> LoadSession(Guid id, CancellationToken ct)
     {
@@ -130,7 +183,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         return new UsageDto(count, user.IsPremium ? null : FreeDailySessions);
     }
 
-    private async Task SaveVocabulary(User user, string language, List<NewWord> words, CancellationToken ct)
+    private async Task SaveVocabulary(User user, Guid sessionId, string language, List<NewWord> words, CancellationToken ct)
     {
         foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w.Term)).DistinctBy(w => w.Term.ToLowerInvariant()))
         {
@@ -140,7 +193,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             if (!exists)
                 db.Vocabulary.Add(new VocabularyItem
                 {
-                    UserId = user.Id, Language = language, Term = term,
+                    UserId = user.Id, SessionId = sessionId, Language = language, Term = term,
                     Translation = w.Translation.Trim(), Example = w.Example,
                 });
         }
@@ -151,7 +204,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         m.CorrectionsJson is null ? [] : JsonSerializer.Deserialize<List<Correction>>(m.CorrectionsJson) ?? [],
         m.CreatedAt);
 
-    private static SessionDto ToDto(ConversationSession s, UsageDto usage) => new(
+    private static SessionDto ToDto(ConversationSession s, List<NewWord> words, UsageDto usage) => new(
         s.Id, ScenarioDto.From(s.Scenario), s.TargetLanguage, s.StartedAt, s.EndedAt,
-        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), usage);
+        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), words, usage);
 }

@@ -57,7 +57,36 @@ export interface Session {
   startedAt: string;
   endedAt: string | null;
   messages: Message[];
+  words: NewWord[];
   usage: Usage;
+}
+
+export interface RecurringError {
+  pattern: string;
+  example: string;
+  tip: string;
+}
+
+export interface SessionFeedback {
+  score: number;
+  headline: string;
+  strengths: string[];
+  recurringErrors: RecurringError[];
+  advice: string;
+}
+
+export interface SessionSummary {
+  sessionId: string;
+  scenarioTitle: string;
+  stats: {
+    learnerMessages: number;
+    messagesWithoutError: number;
+    corrections: number;
+    newWords: number;
+    durationMinutes: number;
+  };
+  feedback: SessionFeedback | null;
+  words: NewWord[];
 }
 
 export interface TurnResponse {

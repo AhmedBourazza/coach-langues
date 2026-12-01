@@ -41,6 +41,10 @@ public class ConversationSession
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? EndedAt { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
+
+    /// <summary>Bilan généré à la fin de la conversation (JSON), null tant qu'elle n'est pas terminée.</summary>
+    public string? SummaryJson { get; set; }
+    public int? Score { get; set; }
 }
 
 public enum ChatRole { User, Assistant }
@@ -60,6 +64,8 @@ public class VocabularyItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid UserId { get; set; }
+    /// <summary>Conversation où le mot a été rencontré pour la première fois.</summary>
+    public Guid? SessionId { get; set; }
     public required string Language { get; set; }
     public required string Term { get; set; }
     public required string Translation { get; set; }

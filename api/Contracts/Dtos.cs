@@ -41,7 +41,13 @@ public record MessageDto(Guid Id, ChatRole Role, string Content, List<Correction
 
 public record SessionDto(
     Guid Id, ScenarioDto Scenario, string TargetLanguage, DateTime StartedAt, DateTime? EndedAt,
-    List<MessageDto> Messages, UsageDto Usage);
+    List<MessageDto> Messages, List<NewWord> Words, UsageDto Usage);
+
+public record SessionStatsDto(int LearnerMessages, int MessagesWithoutError, int Corrections, int NewWords, int DurationMinutes);
+
+/// <summary>Bilan d'une conversation : statistiques calculées + analyse pédagogique (null si rien à analyser).</summary>
+public record SessionSummaryDto(
+    Guid SessionId, string ScenarioTitle, SessionStatsDto Stats, SessionFeedback? Feedback, List<NewWord> Words);
 
 public record SendMessageRequest([Required, MaxLength(1000)] string Text);
 

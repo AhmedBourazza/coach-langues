@@ -27,6 +27,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ChatMessage>().HasIndex(m => new { m.SessionId, m.CreatedAt });
 
         b.Entity<VocabularyItem>().HasIndex(v => new { v.UserId, v.Language, v.Term }).IsUnique();
+        b.Entity<VocabularyItem>().HasIndex(v => v.SessionId);
 
         b.Entity<Scenario>().HasData(SeedData.Scenarios);
     }

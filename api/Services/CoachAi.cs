@@ -6,6 +6,11 @@ public record Correction(string Original, string Corrected, string Explanation);
 public record NewWord(string Term, string Translation, string? Example);
 public record CoachTurn(string Reply, List<Correction> Corrections, List<NewWord> NewWords);
 
+public record RecurringError(string Pattern, string Example, string Tip);
+
+/// <summary>Bilan pédagogique d'une conversation terminée.</summary>
+public record SessionFeedback(int Score, string Headline, List<string> Strengths, List<RecurringError> RecurringErrors, string Advice);
+
 public class CoachAiException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>
@@ -16,6 +21,9 @@ public interface ICoachAiService
 {
     /// <param name="history">Messages déjà échangés ; le dernier est celui de l'apprenant (vide au démarrage).</param>
     Task<CoachTurn> NextTurnAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);
+
+    /// <summary>Analyse la conversation terminée et rédige le bilan dans la langue maternelle de l'apprenant.</summary>
+    Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);
 }
 
 /// <summary>Prompt partagé par tous les fournisseurs.</summary>
@@ -109,6 +117,122 @@ public static class CoachPrompt
         "de" => "German",
         "ar" => "Arabic",
         _ => code,
+    };
+
+    /// <summary>Consignes pour le bilan de fin de conversation.</summary>
+    public const string SummarySystem = """
+        You are a supportive but honest language teacher. You receive the transcript of a role-play conversation
+        between a learner and a conversation partner, with the corrections already made on each learner message.
+        Write an end-of-conversation report for the learner.
+
+        Rules:
+        - Write every text field in the learner's NATIVE language (given in the context), addressing the learner as "tu" if it is French.
+        - "score": 0-100, how well the learner communicated FOR THEIR LEVEL (grammar, vocabulary, fluency, task completion).
+          A learner who made themselves understood with few errors at their level should score 75+. Be consistent, not generous.
+        - "headline": one encouraging sentence summarising the performance.
+        - "strengths": 1-3 concrete things the learner did well, quoting their words when possible.
+        - "recurringErrors": 0-3 error PATTERNS (not single typos), most important first. "pattern" names the rule,
+          "example" quotes the learner's mistake and its correction ("I want eat → I want to eat"), "tip" is a short way to remember it.
+        - "advice": one practical suggestion for the next conversation.
+        - Only use what is in the transcript. Do not invent errors.
+
+        Answer with a JSON object only.
+        """;
+
+    public static string SummaryRequest(ConversationSession session, User user, IReadOnlyList<ChatMessage> history)
+    {
+        var lines = history.Select(m =>
+        {
+            var who = m.Role == ChatRole.User ? "LEARNER" : "PARTNER";
+            var line = $"{who}: {m.Content}";
+            if (m.Role == ChatRole.User && !string.IsNullOrEmpty(m.CorrectionsJson) && m.CorrectionsJson != "[]")
+                line += $"\n  (corrections: {m.CorrectionsJson})";
+            return line;
+        });
+        return $"""
+            Scenario: {session.Scenario.Title}
+            Target language: {LanguageName(session.TargetLanguage)}
+            Learner's native language (write the report in it): {LanguageName(user.NativeLanguage ?? "fr")}
+            Learner's level: {user.Level}
+
+            TRANSCRIPT
+            {string.Join("\n", lines)}
+            """;
+    }
+
+    /// <summary>Schéma JSON du bilan (JSON Schema standard).</summary>
+    public const string SummarySchema = """
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "headline", "strengths", "recurringErrors", "advice"],
+          "properties": {
+            "score": { "type": "integer" },
+            "headline": { "type": "string" },
+            "strengths": { "type": "array", "items": { "type": "string" } },
+            "recurringErrors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["pattern", "example", "tip"],
+                "properties": {
+                  "pattern": { "type": "string" },
+                  "example": { "type": "string" },
+                  "tip": { "type": "string" }
+                }
+              }
+            },
+            "advice": { "type": "string" }
+          }
+        }
+        """;
+
+    /// <summary>Schéma JSON d'un tour de conversation (JSON Schema standard).</summary>
+    public const string TurnSchema = """
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reply", "corrections", "newWords"],
+          "properties": {
+            "reply": { "type": "string" },
+            "corrections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["original", "corrected", "explanation"],
+                "properties": {
+                  "original": { "type": "string" },
+                  "corrected": { "type": "string" },
+                  "explanation": { "type": "string" }
+                }
+              }
+            },
+            "newWords": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["term", "translation", "example"],
+                "properties": {
+                  "term": { "type": "string" },
+                  "translation": { "type": "string" },
+                  "example": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+        """;
+
+    public static SessionFeedback Normalize(SessionFeedback f) => f with
+    {
+        Score = Math.Clamp(f.Score, 0, 100),
+        Headline = f.Headline?.Trim() ?? "",
+        Strengths = f.Strengths ?? [],
+        RecurringErrors = f.RecurringErrors ?? [],
+        Advice = f.Advice?.Trim() ?? "",
     };
 
     public static void EnsureEndsWithLearner(IReadOnlyList<ChatMessage> history)
