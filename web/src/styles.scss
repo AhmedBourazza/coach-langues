@@ -314,6 +314,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* ---------- Fiche de casting (profil) ---------- */
 .casting-title { margin-top: 14px; }

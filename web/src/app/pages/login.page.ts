@@ -11,10 +11,8 @@ import { apiError } from '../core/models';
     <section class="auth-page">
       <div class="poster">
         <div>
-          <span class="eyebrow">Répétition générale · tous les jours</span>
           <p class="poster-quote">Donne la<br /><span>réplique.</span></p>
-          <p>Joue des scènes de la vie réelle dans la langue que tu apprends. Ton partenaire te répond,
-            corrige tes phrases au stylo rouge et note les mots à retenir.</p>
+          <p>Des scènes du quotidien, dans la langue que tu apprends.</p>
         </div>
         <div class="poster-scenes" aria-hidden="true">
           <span>Le restaurant</span><span>L'hôtel</span><span>L'entretien</span><span>Le médecin</span><span>La réclamation</span>
@@ -22,9 +20,8 @@ import { apiError } from '../core/models';
       </div>
 
       <div class="auth-form">
-      <span class="eyebrow">{{ mode() === 'login' ? 'Entrée des artistes' : 'Nouvelle audition' }}</span>
+      <span class="eyebrow">{{ mode() === 'login' ? 'Entrée des artistes' : 'Gratuit' }}</span>
       <h1>{{ mode() === 'login' ? 'Bon retour en scène.' : 'Monte sur scène.' }}</h1>
-      <p class="muted">{{ mode() === 'login' ? 'Reprends tes répétitions là où tu les as laissées.' : 'Crée ton compte, c’est gratuit.' }}</p>
 
       <form (ngSubmit)="submit()" #f="ngForm">
         @if (mode() === 'register') {
@@ -48,7 +45,7 @@ import { apiError } from '../core/models';
       </form>
 
       <button class="link" type="button" (click)="toggle()">
-        {{ mode() === 'login' ? 'Pas encore de compte ? Inscris-toi' : 'Déjà un compte ? Connecte-toi' }}
+        {{ mode() === 'login' ? 'Créer un compte' : 'J’ai déjà un compte' }}
       </button>
       </div>
     </section>

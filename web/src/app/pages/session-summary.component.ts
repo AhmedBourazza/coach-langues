@@ -16,7 +16,7 @@ import { SessionSummary } from '../core/models';
             <p class="review-headline">« {{ f.headline }} »</p>
           } @else {
             <p class="review-headline">Rideau. La scène est terminée.</p>
-            <p class="muted">Donne au moins une réplique pour recevoir une critique de ta performance.</p>
+            <p class="muted">Aucune réplique, pas de critique.</p>
           }
         </div>
         @if (s.feedback; as f) {
@@ -59,7 +59,7 @@ import { SessionSummary } from '../core/models';
 
         @if (f.advice) {
           <aside class="director-note">
-            <span class="eyebrow">Note du metteur en scène</span>
+            <span class="eyebrow">Pour la prochaine fois</span>
             {{ f.advice }}
           </aside>
         }
@@ -67,7 +67,7 @@ import { SessionSummary } from '../core/models';
 
       @if (s.words.length) {
         <section>
-          <h3>Mots notés pendant la scène</h3>
+          <h3>Mots notés</h3>
           <ul class="review-words">
             @for (w of s.words; track w.term) { <li><strong>{{ w.term }}</strong> — {{ w.translation }}</li> }
           </ul>

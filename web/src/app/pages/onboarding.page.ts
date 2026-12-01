@@ -9,32 +9,29 @@ import { CefrLevel, LANGUAGES, LEVELS, apiError } from '../core/models';
   imports: [FormsModule],
   template: `
     <section class="card casting">
-      <div class="card-head">
-        <span class="eyebrow">Fiche de casting</span>
-        <span class="eyebrow">Nº {{ (auth.profile()?.id ?? '').slice(0, 4).toUpperCase() }}</span>
-      </div>
+      <span class="eyebrow">Fiche de casting</span>
       <h1 class="casting-title">Qui monte sur scène&nbsp;?</h1>
-      <p class="muted">Ton partenaire de scène adapte son jeu, son vocabulaire et ses corrections à ton niveau.</p>
 
       <form (ngSubmit)="save()" #f="ngForm">
         <label>Prénom
           <input name="displayName" [(ngModel)]="displayName" required maxlength="50" />
         </label>
 
-        <label>Ta langue maternelle
-          <select name="native" [(ngModel)]="nativeLanguage" required>
-            @for (code of nativeOptions; track code) { <option [value]="code">{{ languages[code] }}</option> }
-          </select>
-        </label>
-
-        <label>La langue que tu veux pratiquer
-          <select name="target" [(ngModel)]="targetLanguage" required>
-            @for (code of targetOptions; track code) { <option [value]="code">{{ languages[code] }}</option> }
-          </select>
-        </label>
+        <div class="field-row">
+          <label>Je parle
+            <select name="native" [(ngModel)]="nativeLanguage" required>
+              @for (code of nativeOptions; track code) { <option [value]="code">{{ languages[code] }}</option> }
+            </select>
+          </label>
+          <label>J’apprends
+            <select name="target" [(ngModel)]="targetLanguage" required>
+              @for (code of targetOptions; track code) { <option [value]="code">{{ languages[code] }}</option> }
+            </select>
+          </label>
+        </div>
 
         <fieldset>
-          <legend>Ton niveau</legend>
+          <legend>Niveau</legend>
           <div class="chips">
             @for (l of levels; track l.value) {
               <button type="button" class="chip" [class.selected]="level === l.value" (click)="level = l.value">{{ l.label }}</button>
@@ -42,7 +39,7 @@ import { CefrLevel, LANGUAGES, LEVELS, apiError } from '../core/models';
           </div>
         </fieldset>
 
-        <label>Ton objectif <span class="muted">(facultatif)</span>
+        <label>Objectif <span class="muted small">(facultatif)</span>
           <input name="goal" [(ngModel)]="goal" maxlength="100" placeholder="Voyage, travail, examen…" />
         </label>
 

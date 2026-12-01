@@ -49,13 +49,14 @@ public static class CoachPrompt
         Corrections ("corrections"):
         - Examine ONLY the learner's latest message.
         - "original" is the learner's wrong fragment, "corrected" the fixed fragment,
-          "explanation" one short sentence written in the learner's NATIVE language.
+          "explanation" written in the learner's NATIVE language, 12 words maximum (the rule, not a lecture).
         - Ignore missing punctuation and capitalization. If there is nothing to correct at this level, return an empty list.
         - On the very first turn (no learner message yet), return an empty list.
 
         New words ("newWords"):
         - Useful words or expressions from YOUR reply that are new for a learner at this level (follow the level rules).
-        - "term" in the target language, "translation" in the native language, "example" a short sentence in the target language.
+        - "term" in the target language, "translation" in the native language (1-4 words),
+          "example" a short sentence in the target language (10 words maximum).
 
         Answer with a JSON object only: {"reply": string, "corrections": [...], "newWords": [...]}.
         """;
@@ -135,11 +136,12 @@ public static class CoachPrompt
         - Write every text field in the learner's NATIVE language (given in the context), addressing the learner as "tu" if it is French.
         - "score": 0-100, how well the learner communicated FOR THEIR LEVEL (grammar, vocabulary, fluency, task completion).
           A learner who made themselves understood with few errors at their level should score 75+. Be consistent, not generous.
-        - "headline": one encouraging sentence summarising the performance.
-        - "strengths": 1-3 concrete things the learner did well, quoting their words when possible.
-        - "recurringErrors": 0-3 error PATTERNS (not single typos), most important first. "pattern" names the rule,
-          "example" quotes the learner's mistake and its correction ("I want eat → I want to eat"), "tip" is a short way to remember it.
-        - "advice": one practical suggestion for the next conversation.
+        - Keep it short and easy to scan: the learner reads it on a phone, right after the conversation.
+        - "headline": one encouraging sentence, 15 words maximum.
+        - "strengths": 1-2 concrete things the learner did well, 15 words maximum each, quoting their words when possible.
+        - "recurringErrors": 0-2 error PATTERNS (not single typos), most important first. "pattern" names the rule in 3-6 words,
+          "example" quotes the learner's mistake and its correction ("I want eat → I want to eat"), "tip" is a memory trick, 12 words maximum.
+        - "advice": one practical suggestion for the next conversation, 15 words maximum.
         - Only use what is in the transcript. Do not invent errors.
 
         Answer with a JSON object only.

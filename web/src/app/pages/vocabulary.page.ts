@@ -18,8 +18,8 @@ type Mode = 'list' | 'review' | 'done';
   template: `
     <header class="page-head">
       <div>
-        <span class="eyebrow">Carnet · {{ data() ? (languages[data()!.language] || data()!.language) : '' }}</span>
-        <h1>Mon carnet de <em>mots</em></h1>
+        <span class="eyebrow">{{ data() ? (languages[data()!.language] || data()!.language) : '' }}</span>
+        <h1>Mon <em>carnet</em></h1>
       </div>
       @if (mode() === 'list' && data(); as d) {
         <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
@@ -80,7 +80,7 @@ type Mode = 'list' | 'review' | 'done';
           </div>
 
           @if (d.items.length) {
-            <input class="search" type="search" name="q" [(ngModel)]="query" placeholder="Chercher dans le carnet…" aria-label="Chercher un mot" />
+            <input class="search" type="search" name="q" [(ngModel)]="query" placeholder="Chercher…" aria-label="Chercher un mot" />
             <ul class="vocab-list">
               @for (w of filtered(); track w.id) {
                 <li class="index-card">
@@ -107,7 +107,7 @@ type Mode = 'list' | 'review' | 'done';
           } @else {
             <div class="curtain">
               <h2>Ton carnet est vide.</h2>
-              <p class="muted">Les mots utiles de tes scènes s’y inscrivent automatiquement.</p>
+              <p class="muted">Joue une scène pour le remplir.</p>
               <p><a class="primary" routerLink="/coach">Jouer une scène</a></p>
             </div>
           }

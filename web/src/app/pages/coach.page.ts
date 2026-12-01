@@ -29,7 +29,6 @@ const SCENE_ROLES: Record<string, string> = {
   template: `
     <header class="coach-head">
       <div>
-        <span class="eyebrow">Salle de répétition</span>
         <h1>Répète en <em>{{ (languages[auth.profile()?.targetLanguage ?? 'en'] || '').toLowerCase() }}</em></h1>
       </div>
       <div class="coach-controls">
@@ -42,13 +41,13 @@ const SCENE_ROLES: Record<string, string> = {
           <button type="button" class="chip" [class.selected]="speech.autoRead()"
                   [attr.aria-pressed]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())"
                   title="Lire automatiquement les répliques de ton partenaire">
-            {{ speech.autoRead() ? '🔊' : '🔈' }} Lecture auto
+            {{ speech.autoRead() ? '🔊' : '🔈' }} Auto
           </button>
         }
         @if (session()?.usage; as u) {
           @if (u.dailyLimit !== null) {
             <span class="ticket-count" title="Répétitions gratuites aujourd'hui">
-              <strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }} répétitions
+              <strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }}
             </span>
           }
         }
@@ -83,7 +82,7 @@ const SCENE_ROLES: Record<string, string> = {
         <p class="stage-direction">({{ s.scenario.description }})</p>
         @if (hasLearnerMessages()) {
           <button type="button" class="secondary" [disabled]="ending() || sending()" (click)="end()">
-            {{ ending() ? 'La critique arrive…' : 'Rideau · voir la critique' }}
+            {{ ending() ? '…' : 'Voir la critique' }}
           </button>
         }
       </div>
@@ -120,20 +119,20 @@ const SCENE_ROLES: Record<string, string> = {
           @if (sending()) {
             <div class="line thinking">
               <span class="speaker">{{ roleOf(s.scenario.slug) }}</span>
-              <p class="line-text">(réfléchit à sa réplique…)</p>
+              <p class="line-text">(réfléchit…)</p>
             </div>
           }
         </div>
 
         <aside class="notebook" aria-label="Mots de la scène">
-          <h2>Carnet de la scène</h2>
+          <h2>Carnet</h2>
           @for (w of words(); track w.term) {
             <div class="word">
               <strong>{{ w.term }}</strong> — {{ w.translation }}
               @if (w.example) { <p>{{ w.example }}</p> }
             </div>
           } @empty {
-            <p class="muted small">Les mots utiles de la scène s’inscrivent ici au fil de la conversation.</p>
+            <p class="muted small">Les mots utiles s’afficheront ici.</p>
           }
         </aside>
       </div>
@@ -157,8 +156,7 @@ const SCENE_ROLES: Record<string, string> = {
       <div class="curtain">
         <app-logo size="large" [wordmark]="false" />
         <h2>Le rideau est fermé.</h2>
-        <p class="muted">Choisis une scène ci-dessus : ton partenaire entre en jeu, tu lui donnes la réplique,
-          et il corrige tes phrases au stylo rouge.</p>
+        <p class="muted">Choisis une scène pour commencer.</p>
       </div>
     }
 `,
@@ -273,7 +271,7 @@ export class CoachPage implements OnInit, OnDestroy {
         displayName: p.displayName, nativeLanguage: p.nativeLanguage, targetLanguage: p.targetLanguage,
         level, goal: p.goal,
       });
-      this.levelNotice.set(`Niveau ${level} : le coach s'adapte dès sa prochaine réplique.`);
+      this.levelNotice.set(`Niveau ${level} appliqué.`);
     } catch (e) {
       this.error.set(apiError(e));
     } finally {
