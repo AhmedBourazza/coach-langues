@@ -8,9 +8,13 @@ import { CefrLevel, LANGUAGES, LEVELS, apiError } from '../core/models';
   selector: 'app-onboarding',
   imports: [FormsModule],
   template: `
-    <section class="card">
-      <h1>Ton profil</h1>
-      <p class="muted">Ces infos permettent au coach d'adapter la conversation à ton niveau.</p>
+    <section class="card casting">
+      <div class="card-head">
+        <span class="eyebrow">Fiche de casting</span>
+        <span class="eyebrow">Nº {{ (auth.profile()?.id ?? '').slice(0, 4).toUpperCase() }}</span>
+      </div>
+      <h1 class="casting-title">Qui monte sur scène&nbsp;?</h1>
+      <p class="muted">Ton partenaire de scène adapte son jeu, son vocabulaire et ses corrections à ton niveau.</p>
 
       <form (ngSubmit)="save()" #f="ngForm">
         <label>Prénom
@@ -44,13 +48,13 @@ import { CefrLevel, LANGUAGES, LEVELS, apiError } from '../core/models';
 
         @if (error()) { <p class="error">{{ error() }}</p> }
 
-        <button class="primary" type="submit" [disabled]="loading() || f.invalid">Commencer</button>
+        <button class="primary" type="submit" [disabled]="loading() || f.invalid">Aller en scène</button>
       </form>
     </section>
   `,
 })
 export class OnboardingPage {
-  private auth = inject(AuthService);
+  auth = inject(AuthService);
   private router = inject(Router);
 
   languages = LANGUAGES;

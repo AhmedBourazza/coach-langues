@@ -1,7 +1,19 @@
-# Parlo — coach de langues
+<p align="center"><img src="web/public/favicon.svg" width="72" alt="Logo Réplique : un guillemet « vermillon"></p>
 
-Application web B2C : l'utilisateur pratique une langue en conversation avec un coach virtuel
-qui joue des situations réelles, corrige ses erreurs, relève le vocabulaire utile et dresse un bilan.
+# Réplique
+
+**Donne la réplique.** Application web B2C pour pratiquer une langue en jouant des scènes de la vie réelle :
+un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les mots à retenir et rédige la critique de ta performance.
+
+## Identité
+
+- **Nom** : au théâtre, « donner la réplique », c'est jouer face à quelqu'un qui répète. C'est le rôle du coach.
+- **Logo** : un guillemet français « vermillon, le signe du dialogue (`web/public/favicon.svg`, composant `app-logo`).
+- **Univers** : la salle de répétition. Papier crème et encre (thème clair), scène sous projecteur (thème sombre) ;
+  conversations mises en page comme un script, corrections annotées en marge, carnet de mots en fiches bristol,
+  bilan présenté comme une critique de journal avec un tampon pour le score.
+- **Typographies** (auto-hébergées, sans appel à Google Fonts) : Fraunces (titres, répliques), Atkinson Hyperlegible (texte),
+  IBM Plex Mono (indications de régie), Caveat (annotations au stylo).
 
 ## Fonctionnalités
 

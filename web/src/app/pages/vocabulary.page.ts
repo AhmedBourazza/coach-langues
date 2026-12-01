@@ -16,14 +16,14 @@ type Mode = 'list' | 'review' | 'done';
   selector: 'app-vocabulary',
   imports: [FormsModule, RouterLink],
   template: `
-    <header class="vocab-head">
+    <header class="page-head">
       <div>
-        <h1>Mon vocabulaire</h1>
-        @if (data(); as d) { <p class="muted">{{ languages[d.language] || d.language }}</p> }
+        <span class="eyebrow">Carnet · {{ data() ? (languages[data()!.language] || data()!.language) : '' }}</span>
+        <h1>Mon carnet de <em>mots</em></h1>
       </div>
       @if (mode() === 'list' && data(); as d) {
         <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
-          {{ d.stats.due ? 'Réviser (' + d.stats.due + ')' : 'Rien à réviser' }}
+          {{ d.stats.due ? 'Réviser ' + d.stats.due + ' fiche' + (d.stats.due > 1 ? 's' : '') : 'Rien à réviser' }}
         </button>
       }
     </header>
@@ -33,25 +33,25 @@ type Mode = 'list' | 'review' | 'done';
     @switch (mode()) {
       @case ('review') {
         @if (current(); as w) {
-          <div class="review">
-            <p class="muted small">{{ position() }} / {{ total() }}</p>
+          <div class="review-deck">
+            <p class="eyebrow">Fiche {{ position() }} sur {{ total() }}</p>
             <div class="progress"><span [style.width.%]="(position() - 1) / total() * 100"></span></div>
 
-            <div class="card flashcard">
+            <div class="flashcard">
               <p class="term">
                 {{ w.term }}
                 @if (speech.canSpeak) {
                   <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
                 }
               </p>
-              @if (w.example) { <p class="muted example">« {{ w.example }} »</p> }
+              @if (w.example) { <p class="example">« {{ w.example }} »</p> }
               @if (revealed()) {
                 <p class="translation">{{ w.translation }}</p>
               }
             </div>
 
             @if (!revealed()) {
-              <button class="primary wide" type="button" (click)="revealed.set(true)">Voir la traduction</button>
+              <button class="primary wide" type="button" (click)="revealed.set(true)">Retourner la fiche</button>
             } @else {
               <div class="answer">
                 <button class="secondary" type="button" [disabled]="answering()" (click)="answer(false)">Je ne savais pas</button>
@@ -64,40 +64,40 @@ type Mode = 'list' | 'review' | 'done';
       }
 
       @case ('done') {
-        <div class="card empty">
-          <h2>Révision terminée 🎉</h2>
-          <p class="muted">{{ knownCount() }} mot(s) su(s) du premier coup sur {{ reviewedCount() }}.</p>
-          <button class="primary" type="button" (click)="backToList()">Retour à la liste</button>
+        <div class="curtain">
+          <h2>Révision terminée.</h2>
+          <p class="muted">{{ knownCount() }} fiche(s) sue(s) du premier coup sur {{ reviewedCount() }}.</p>
+          <p><button class="primary" type="button" (click)="backToList()">Retour au carnet</button></p>
         </div>
       }
 
       @default {
         @if (data(); as d) {
-          <div class="stats">
-            <div class="card stat"><strong>{{ d.stats.total }}</strong><span class="muted">mots</span></div>
-            <div class="card stat"><strong>{{ d.stats.due }}</strong><span class="muted">à réviser</span></div>
-            <div class="card stat"><strong>{{ d.stats.mastered }}</strong><span class="muted">maîtrisés</span></div>
+          <div class="tally">
+            <div><strong>{{ d.stats.total }}</strong><span class="eyebrow">mots</span></div>
+            <div><strong>{{ d.stats.due }}</strong><span class="eyebrow">à réviser</span></div>
+            <div><strong>{{ d.stats.mastered }}</strong><span class="eyebrow">maîtrisés</span></div>
           </div>
 
           @if (d.items.length) {
-            <input class="search" type="search" name="q" [(ngModel)]="query" placeholder="Rechercher un mot…" />
+            <input class="search" type="search" name="q" [(ngModel)]="query" placeholder="Chercher dans le carnet…" aria-label="Chercher un mot" />
             <ul class="vocab-list">
               @for (w of filtered(); track w.id) {
-                <li class="card vocab-item">
-                  <div class="vocab-main">
-                    <strong>{{ w.term }}</strong>
+                <li class="index-card">
+                  <div>
+                    <span class="term">{{ w.term }}</span>
                     @if (speech.canSpeak) {
                       <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
                     }
-                    — {{ w.translation }}
-                    @if (w.example) { <p class="muted small">{{ w.example }}</p> }
                   </div>
-                  <div class="vocab-side">
-                    <span class="dots" [title]="'Niveau de mémorisation : ' + w.box + '/' + maxBox">
+                  <div class="translation">{{ w.translation }}</div>
+                  @if (w.example) { <p class="example">{{ w.example }}</p> }
+                  <div class="card-foot">
+                    <span class="dots" [title]="'Mémorisation : ' + w.box + '/' + maxBox">
                       @for (i of boxes; track i) { <span class="dot" [class.on]="i <= w.box"></span> }
                     </span>
                     @if (w.due) { <span class="badge">à réviser</span> }
-                    <button class="link danger" type="button" (click)="remove(w)" [attr.aria-label]="'Supprimer ' + w.term">Supprimer</button>
+                    <button class="link danger small" type="button" (click)="remove(w)" [attr.aria-label]="'Supprimer ' + w.term">Retirer</button>
                   </div>
                 </li>
               } @empty {
@@ -105,10 +105,10 @@ type Mode = 'list' | 'review' | 'done';
               }
             </ul>
           } @else {
-            <div class="card empty">
-              <h2>Pas encore de mots</h2>
-              <p class="muted">Les mots utiles de tes conversations s'ajoutent ici automatiquement.</p>
-              <a class="primary" routerLink="/coach">Parler avec le coach</a>
+            <div class="curtain">
+              <h2>Ton carnet est vide.</h2>
+              <p class="muted">Les mots utiles de tes scènes s’y inscrivent automatiquement.</p>
+              <p><a class="primary" routerLink="/coach">Jouer une scène</a></p>
             </div>
           }
         } @else if (!error()) {
@@ -116,7 +116,7 @@ type Mode = 'list' | 'review' | 'done';
         }
       }
     }
-  `,
+`,
 })
 export class VocabularyPage implements OnInit, OnDestroy {
   private api = inject(ApiService);

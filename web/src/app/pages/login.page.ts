@@ -8,9 +8,23 @@ import { apiError } from '../core/models';
   selector: 'app-login',
   imports: [FormsModule],
   template: `
-    <section class="card auth">
-      <h1>{{ mode() === 'login' ? 'Bon retour !' : 'Crée ton compte' }}</h1>
-      <p class="muted">Pratique une langue en conversation avec un coach IA.</p>
+    <section class="auth-page">
+      <div class="poster">
+        <div>
+          <span class="eyebrow">Répétition générale · tous les jours</span>
+          <p class="poster-quote">Donne la<br /><span>réplique.</span></p>
+          <p>Joue des scènes de la vie réelle dans la langue que tu apprends. Ton partenaire te répond,
+            corrige tes phrases au stylo rouge et note les mots à retenir.</p>
+        </div>
+        <div class="poster-scenes" aria-hidden="true">
+          <span>Le restaurant</span><span>L'hôtel</span><span>L'entretien</span><span>Le médecin</span><span>La réclamation</span>
+        </div>
+      </div>
+
+      <div class="auth-form">
+      <span class="eyebrow">{{ mode() === 'login' ? 'Entrée des artistes' : 'Nouvelle audition' }}</span>
+      <h1>{{ mode() === 'login' ? 'Bon retour en scène.' : 'Monte sur scène.' }}</h1>
+      <p class="muted">{{ mode() === 'login' ? 'Reprends tes répétitions là où tu les as laissées.' : 'Crée ton compte, c’est gratuit.' }}</p>
 
       <form (ngSubmit)="submit()" #f="ngForm">
         @if (mode() === 'register') {
@@ -29,13 +43,14 @@ import { apiError } from '../core/models';
         @if (error()) { <p class="error">{{ error() }}</p> }
 
         <button class="primary" type="submit" [disabled]="loading() || f.invalid">
-          {{ loading() ? '…' : mode() === 'login' ? 'Se connecter' : 'Créer mon compte' }}
+          {{ loading() ? '…' : mode() === 'login' ? 'Entrer en scène' : 'Créer mon compte' }}
         </button>
       </form>
 
       <button class="link" type="button" (click)="toggle()">
         {{ mode() === 'login' ? 'Pas encore de compte ? Inscris-toi' : 'Déjà un compte ? Connecte-toi' }}
       </button>
+      </div>
     </section>
   `,
 })

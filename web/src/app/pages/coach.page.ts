@@ -5,6 +5,19 @@ import { AuthService } from '../core/auth.service';
 import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, SessionSummary, apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { SessionSummaryComponent } from './session-summary.component';
+import { LogoComponent } from '../core/logo.component';
+
+/** Personnage joué par le partenaire dans chaque scène. */
+const SCENE_ROLES: Record<string, string> = {
+  restaurant: 'Le serveur',
+  hotel: 'La réception',
+  directions: 'Un passant',
+  doctor: 'La médecin',
+  'job-interview': 'La recruteuse',
+  bank: 'Le conseiller',
+  'small-talk': 'Une collègue',
+  complaint: 'Service client',
+};
 
 /**
  * Page unique du coach : les thèmes sont affichés en haut, la conversation en dessous.
@@ -12,12 +25,15 @@ import { SessionSummaryComponent } from './session-summary.component';
  */
 @Component({
   selector: 'app-coach',
-  imports: [FormsModule, SessionSummaryComponent],
+  imports: [FormsModule, SessionSummaryComponent, LogoComponent],
   template: `
-    <section class="themes" aria-label="Thèmes">
-      <div class="themes-head">
-        <h1>Coach — {{ languages[auth.profile()?.targetLanguage ?? 'en'] }}</h1>
-        <label class="level-picker">Niveau
+    <header class="coach-head">
+      <div>
+        <span class="eyebrow">Salle de répétition</span>
+        <h1>Répète en <em>{{ (languages[auth.profile()?.targetLanguage ?? 'en'] || '').toLowerCase() }}</em></h1>
+      </div>
+      <div class="coach-controls">
+        <label class="level-picker"><span class="eyebrow">Niveau</span>
           <select name="level" [ngModel]="auth.profile()?.level" (ngModelChange)="changeLevel($event)" [disabled]="savingLevel()">
             @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
           </select>
@@ -25,51 +41,59 @@ import { SessionSummaryComponent } from './session-summary.component';
         @if (speech.canSpeak) {
           <button type="button" class="chip" [class.selected]="speech.autoRead()"
                   [attr.aria-pressed]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())"
-                  title="Lire automatiquement les réponses du coach">
-            {{ speech.autoRead() ? '🔊 Lecture auto' : '🔈 Lecture auto' }}
+                  title="Lire automatiquement les répliques de ton partenaire">
+            {{ speech.autoRead() ? '🔊' : '🔈' }} Lecture auto
           </button>
         }
         @if (session()?.usage; as u) {
           @if (u.dailyLimit !== null) {
-            <span class="muted small">{{ u.sessionsToday }}/{{ u.dailyLimit }} conversations aujourd'hui</span>
+            <span class="ticket-count" title="Répétitions gratuites aujourd'hui">
+              <strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }} répétitions
+            </span>
           }
         }
       </div>
-      @if (levelNotice()) { <p class="ok small">{{ levelNotice() }}</p> }
-      <div class="theme-list">
-        @for (s of scenarios(); track s.id) {
-          <button type="button" class="chip theme"
-                  [class.selected]="session()?.scenario?.id === s.id"
-                  [disabled]="starting() !== null || sending()"
-                  [title]="isAboveLevel(s) ? s.description + ' (plus difficile que ton niveau)' : s.description"
-                  (click)="startTheme(s)">
-            {{ s.title }}
+    </header>
+    @if (levelNotice()) { <p class="ok small">{{ levelNotice() }}</p> }
+
+    <nav class="scenes" aria-label="Scènes">
+      @for (s of scenarios(); track s.id; let i = $index) {
+        <button type="button" class="scene-ticket"
+                [class.selected]="session()?.scenario?.id === s.id"
+                [attr.aria-current]="session()?.scenario?.id === s.id ? 'true' : null"
+                [disabled]="starting() !== null || sending()"
+                [title]="isAboveLevel(s) ? s.description + ' (plus difficile que ton niveau)' : s.description"
+                (click)="startTheme(s)">
+          <span class="scene-no">
+            SC. {{ (i + 1).toString().padStart(2, '0') }}
             @if (isAboveLevel(s)) { <span class="badge">{{ s.minLevel }}</span> }
-            @if (starting() === s.id) { <span class="muted">…</span> }
-          </button>
-        }
-      </div>
-    </section>
+            @if (starting() === s.id) { <span>…</span> }
+          </span>
+          <span class="scene-title">{{ s.title }}</span>
+        </button>
+      }
+    </nav>
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (summary(); as sum) {
       <app-session-summary [summary]="sum" (restart)="summary.set(null)" />
     } @else if (session(); as s) {
-      <div class="theme-bar">
-        <p class="muted small theme-desc">{{ s.scenario.description }}</p>
+      <div class="scene-bar">
+        <p class="stage-direction">({{ s.scenario.description }})</p>
         @if (hasLearnerMessages()) {
           <button type="button" class="secondary" [disabled]="ending() || sending()" (click)="end()">
-            {{ ending() ? 'Bilan en cours…' : 'Terminer et voir le bilan' }}
+            {{ ending() ? 'La critique arrive…' : 'Rideau · voir la critique' }}
           </button>
         }
       </div>
 
-      <div class="chat-layout">
-        <div class="messages" #scroller>
+      <div class="stage">
+        <div class="script" #scroller aria-live="polite">
           @for (m of messages(); track m.id) {
-            <div class="bubble" [class.me]="m.role === 'User'">
-              <p>
+            <div class="line" [class.learner]="m.role === 'User'" [class.coach]="m.role === 'Assistant'">
+              <span class="speaker">{{ m.role === 'User' ? 'Toi' : roleOf(s.scenario.slug) }}</span>
+              <p class="line-text">
                 {{ m.content }}
                 @if (m.role === 'Assistant' && speech.canSpeak) {
                   <button type="button" class="speak" [class.playing]="speech.speakingText() === m.content"
@@ -80,36 +104,42 @@ import { SessionSummaryComponent } from './session-summary.component';
                 }
               </p>
               @if (m.corrections.length) {
-                <ul class="corrections">
+                <div class="margin-notes">
                   @for (c of m.corrections; track $index) {
-                    <li>
+                    <div class="note">
                       <s>{{ c.original }}</s> → <strong>{{ c.corrected }}</strong>
-                      <span class="muted">{{ c.explanation }}</span>
-                    </li>
+                      <span class="why">{{ c.explanation }}</span>
+                    </div>
                   }
-                </ul>
+                </div>
               } @else if (m.role === 'User' && m.id !== 'pending') {
-                <span class="ok">✓ Parfait</span>
+                <div class="margin-notes perfect">✓ Parfait !</div>
               }
             </div>
           }
-          @if (sending()) { <div class="bubble typing">…</div> }
+          @if (sending()) {
+            <div class="line thinking">
+              <span class="speaker">{{ roleOf(s.scenario.slug) }}</span>
+              <p class="line-text">(réfléchit à sa réplique…)</p>
+            </div>
+          }
         </div>
 
-        <aside class="card words">
-          <h2>Mots nouveaux</h2>
+        <aside class="notebook" aria-label="Mots de la scène">
+          <h2>Carnet de la scène</h2>
           @for (w of words(); track w.term) {
             <div class="word">
               <strong>{{ w.term }}</strong> — {{ w.translation }}
-              @if (w.example) { <p class="muted">{{ w.example }}</p> }
+              @if (w.example) { <p>{{ w.example }}</p> }
             </div>
           } @empty {
-            <p class="muted">Les mots utiles de la conversation apparaîtront ici.</p>
+            <p class="muted small">Les mots utiles de la scène s’inscrivent ici au fil de la conversation.</p>
           }
         </aside>
       </div>
 
       <form class="composer" (ngSubmit)="send()">
+        <span class="composer-label">TOI —</span>
         @if (speech.canListen) {
           <button type="button" class="mic" [class.listening]="speech.listening()"
                   [disabled]="sending() || speech.transcribing()"
@@ -119,17 +149,19 @@ import { SessionSummaryComponent } from './session-summary.component';
             {{ speech.transcribing() ? '⏳' : speech.listening() ? '⏹' : '🎤' }}
           </button>
         }
-        <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off"
+        <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off" aria-label="Ta réplique"
                [disabled]="sending() || speech.transcribing()" [placeholder]="micPlaceholder()" />
-        <button class="primary" type="submit" [disabled]="sending() || !text.trim()">Envoyer</button>
+        <button class="primary" type="submit" [disabled]="sending() || !text.trim()">Répliquer →</button>
       </form>
     } @else if (!loading()) {
-      <div class="card empty">
-        <h2>Choisis un thème ci-dessus pour commencer</h2>
-        <p class="muted">Le coach joue le rôle de ton interlocuteur et corrige tes phrases au fil de la conversation.</p>
+      <div class="curtain">
+        <app-logo size="large" [wordmark]="false" />
+        <h2>Le rideau est fermé.</h2>
+        <p class="muted">Choisis une scène ci-dessus : ton partenaire entre en jeu, tu lui donnes la réplique,
+          et il corrige tes phrases au stylo rouge.</p>
       </div>
     }
-  `,
+`,
 })
 export class CoachPage implements OnInit, OnDestroy {
   private api = inject(ApiService);
@@ -272,6 +304,11 @@ export class CoachPage implements OnInit, OnDestroy {
     }
   }
 
+  /** Nom du personnage joué par le partenaire de scène, affiché comme dans un script. */
+  roleOf(slug: string) {
+    return SCENE_ROLES[slug] ?? 'Partenaire';
+  }
+
   micPlaceholder() {
     if (this.speech.transcribing()) return 'Transcription en cours…';
     if (this.speech.listening()) {
@@ -279,7 +316,7 @@ export class CoachPage implements OnInit, OnDestroy {
         ? 'Enregistrement… parle puis clique sur ⏹ pour terminer'
         : 'Parle maintenant, je t’écoute…';
     }
-    return 'Écris ou dicte ta réponse…';
+    return 'Écris ou dicte ta réplique…';
   }
 
   toggleSpeak(text: string) {
@@ -323,5 +360,8 @@ export class CoachPage implements OnInit, OnDestroy {
     this.session.set(s);
     this.messages.set(s.messages);
     this.words.set([...s.words].reverse());
+    // Amène le billet de la scène en cours dans la zone visible.
+    setTimeout(() => document.querySelector('.scene-ticket.selected')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }));
   }
 }
