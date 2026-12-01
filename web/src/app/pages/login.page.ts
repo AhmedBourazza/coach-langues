@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/models';
 
@@ -55,7 +55,9 @@ export class LoginPage {
   private auth = inject(AuthService);
   private router = inject(Router);
 
-  mode = signal<'login' | 'register'>('login');
+  // /login?mode=register ouvre directement l'inscription (liens « Commencer » de l'accueil).
+  mode = signal<'login' | 'register'>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'register' ? 'register' : 'login');
   loading = signal(false);
   error = signal<string | null>(null);
   email = '';

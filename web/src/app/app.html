@@ -7,6 +7,11 @@
       <a routerLink="/onboarding" routerLinkActive="active" class="who">{{ p.displayName }}</a>
       <button type="button" class="nav-out" (click)="auth.logout()">Sortir</button>
     </nav>
+  } @else {
+    <nav class="nav" aria-label="Compte">
+      <a routerLink="/login">Connexion</a>
+      <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="nav-out">Commencer</a>
+    </nav>
   }
 </header>
 
