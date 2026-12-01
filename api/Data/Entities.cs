@@ -1,0 +1,71 @@
+namespace CoachLangues.Api.Data;
+
+public enum CefrLevel { A1, A2, B1, B2, C1 }
+
+public class User
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Email { get; set; }
+    public string PasswordHash { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+
+    // Profil d'apprentissage (rempli à l'onboarding)
+    public string? NativeLanguage { get; set; }   // ex. "fr", "ar"
+    public string? TargetLanguage { get; set; }   // ex. "en", "fr"
+    public CefrLevel Level { get; set; } = CefrLevel.A2;
+    public string? Goal { get; set; }             // voyage, travail, examen...
+
+    public bool IsPremium { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Scenario
+{
+    public int Id { get; set; }
+    public required string Slug { get; set; }
+    public required string Title { get; set; }
+    public required string Description { get; set; }
+    /// <summary>Rôle joué par l'IA et contexte de la situation (en anglais, pour le prompt).</summary>
+    public required string AiRole { get; set; }
+    public CefrLevel MinLevel { get; set; } = CefrLevel.A1;
+}
+
+public class ConversationSession
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+    public int ScenarioId { get; set; }
+    public Scenario Scenario { get; set; } = null!;
+    public required string TargetLanguage { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? EndedAt { get; set; }
+    public List<ChatMessage> Messages { get; set; } = [];
+}
+
+public enum ChatRole { User, Assistant }
+
+public class ChatMessage
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid SessionId { get; set; }
+    public ChatRole Role { get; set; }
+    public required string Content { get; set; }
+    /// <summary>Corrections du message utilisateur, sérialisées en JSON (rempli sur le message user).</summary>
+    public string? CorrectionsJson { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class VocabularyItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Language { get; set; }
+    public required string Term { get; set; }
+    public required string Translation { get; set; }
+    public string? Example { get; set; }
+    // Répétition espacée (simple Leitner) — utilisée en semaine 4
+    public int Box { get; set; } = 1;
+    public DateTime NextReviewAt { get; set; } = DateTime.UtcNow.AddDays(1);
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
