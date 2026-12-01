@@ -19,6 +19,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Scenario>().Property(s => s.MinLevel).HasConversion<string>();
 
         b.Entity<ConversationSession>().HasIndex(s => new { s.UserId, s.StartedAt });
+        b.Entity<ConversationSession>()
+            .HasMany(s => s.Messages).WithOne()
+            .HasForeignKey(m => m.SessionId)
+            .OnDelete(DeleteBehavior.Cascade);
         b.Entity<ChatMessage>().Property(m => m.Role).HasConversion<string>();
         b.Entity<ChatMessage>().HasIndex(m => new { m.SessionId, m.CreatedAt });
 

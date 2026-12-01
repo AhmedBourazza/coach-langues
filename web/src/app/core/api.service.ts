@@ -15,6 +15,11 @@ export class ApiService {
     return firstValueFrom(this.http.post<Session>('/api/sessions', { scenarioId }));
   }
 
+  /** Conversation en cours, ou null s'il n'y en a pas. */
+  currentSession() {
+    return firstValueFrom(this.http.get<Session | null>('/api/sessions/current'));
+  }
+
   session(id: string) {
     return firstValueFrom(this.http.get<Session>(`/api/sessions/${id}`));
   }

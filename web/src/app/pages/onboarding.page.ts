@@ -79,7 +79,7 @@ export class OnboardingPage {
         level: this.level,
         goal: this.goal || null,
       });
-      this.router.navigateByUrl('/scenarios');
+      this.router.navigateByUrl('/coach');
     } catch (e) {
       this.error.set(apiError(e));
     } finally {

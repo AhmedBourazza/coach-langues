@@ -20,5 +20,5 @@ export const onboardingGuard: CanActivateFn = async () => {
 /** Page de connexion : redirige si déjà connecté. */
 export const guestGuard: CanActivateFn = async () => {
   const profile = await inject(AuthService).ensureProfile();
-  return profile ? inject(Router).parseUrl('/scenarios') : true;
+  return profile ? inject(Router).parseUrl('/coach') : true;
 };

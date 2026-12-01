@@ -1,0 +1,177 @@
+import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
+import { LANGUAGES, Message, NewWord, Scenario, Session, apiError } from '../core/models';
+
+/**
+ * Page unique du coach : les thèmes sont affichés en haut, la conversation en dessous.
+ * Choisir un thème démarre une nouvelle conversation (et clôt la précédente).
+ */
+@Component({
+  selector: 'app-coach',
+  imports: [FormsModule],
+  template: `
+    <section class="themes" aria-label="Thèmes">
+      <div class="themes-head">
+        <h1>Coach — {{ languages[auth.profile()?.targetLanguage ?? 'en'] }}</h1>
+        @if (session()?.usage; as u) {
+          @if (u.dailyLimit !== null) {
+            <span class="muted small">{{ u.sessionsToday }}/{{ u.dailyLimit }} conversations aujourd'hui</span>
+          }
+        }
+      </div>
+      <div class="theme-list">
+        @for (s of scenarios(); track s.id) {
+          <button type="button" class="chip theme"
+                  [class.selected]="session()?.scenario?.id === s.id"
+                  [disabled]="starting() !== null || sending()"
+                  [title]="s.description"
+                  (click)="startTheme(s)">
+            {{ s.title }}
+            @if (starting() === s.id) { <span class="muted">…</span> }
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (error()) { <p class="error">{{ error() }}</p> }
+
+    @if (session(); as s) {
+      <p class="muted small theme-desc">{{ s.scenario.description }}</p>
+
+      <div class="chat-layout">
+        <div class="messages" #scroller>
+          @for (m of messages(); track m.id) {
+            <div class="bubble" [class.me]="m.role === 'User'">
+              <p>{{ m.content }}</p>
+              @if (m.corrections.length) {
+                <ul class="corrections">
+                  @for (c of m.corrections; track $index) {
+                    <li>
+                      <s>{{ c.original }}</s> → <strong>{{ c.corrected }}</strong>
+                      <span class="muted">{{ c.explanation }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else if (m.role === 'User' && m.id !== 'pending') {
+                <span class="ok">✓ Parfait</span>
+              }
+            </div>
+          }
+          @if (sending()) { <div class="bubble typing">…</div> }
+        </div>
+
+        <aside class="card words">
+          <h2>Mots nouveaux</h2>
+          @for (w of words(); track w.term) {
+            <div class="word">
+              <strong>{{ w.term }}</strong> — {{ w.translation }}
+              @if (w.example) { <p class="muted">{{ w.example }}</p> }
+            </div>
+          } @empty {
+            <p class="muted">Les mots utiles de la conversation apparaîtront ici.</p>
+          }
+        </aside>
+      </div>
+
+      <form class="composer" (ngSubmit)="send()">
+        <input name="text" [(ngModel)]="text" placeholder="Écris ta réponse…" maxlength="1000"
+               autocomplete="off" [disabled]="sending()" />
+        <button class="primary" type="submit" [disabled]="sending() || !text.trim()">Envoyer</button>
+      </form>
+    } @else if (!loading()) {
+      <div class="card empty">
+        <h2>Choisis un thème ci-dessus pour commencer</h2>
+        <p class="muted">Le coach joue le rôle de ton interlocuteur et corrige tes phrases au fil de la conversation.</p>
+      </div>
+    }
+  `,
+})
+export class CoachPage implements OnInit {
+  private api = inject(ApiService);
+  auth = inject(AuthService);
+
+  languages = LANGUAGES;
+  scenarios = signal<Scenario[]>([]);
+  session = signal<Session | null>(null);
+  messages = signal<Message[]>([]);
+  words = signal<NewWord[]>([]);
+  loading = signal(true);
+  starting = signal<number | null>(null);
+  sending = signal(false);
+  error = signal<string | null>(null);
+  text = '';
+
+  private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  constructor() {
+    // Fait défiler vers le dernier message à chaque nouveau message.
+    effect(() => {
+      this.messages();
+      this.sending();
+      const el = this.scroller()?.nativeElement;
+      if (el) queueMicrotask(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }));
+    });
+  }
+
+  async ngOnInit() {
+    try {
+      const [scenarios, current] = await Promise.all([this.api.scenarios(), this.api.currentSession()]);
+      this.scenarios.set(scenarios);
+      if (current) this.show(current);
+    } catch (e) {
+      this.error.set(apiError(e, 'Impossible de charger le coach.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async startTheme(s: Scenario) {
+    const current = this.session();
+    const hasExchange = current?.messages.some(m => m.role === 'User');
+    if (current?.scenario.id === s.id && !hasExchange) return; // déjà au début de ce thème
+    if (hasExchange && !confirm(`Commencer une nouvelle conversation « ${s.title} » ?`)) return;
+
+    this.starting.set(s.id);
+    this.error.set(null);
+    try {
+      this.show(await this.api.startSession(s.id));
+      this.words.set([]);
+    } catch (e) {
+      this.error.set(apiError(e));
+    } finally {
+      this.starting.set(null);
+    }
+  }
+
+  async send() {
+    const session = this.session();
+    const text = this.text.trim();
+    if (!session || !text) return;
+    this.sending.set(true);
+    this.error.set(null);
+
+    // Affiche immédiatement le message (remplacé par la version corrigée renvoyée par le serveur).
+    const pending: Message = { id: 'pending', role: 'User', content: text, corrections: [], createdAt: '' };
+    this.messages.update(ms => [...ms, pending]);
+    this.text = '';
+
+    try {
+      const turn = await this.api.send(session.id, text);
+      this.messages.update(ms => [...ms.filter(m => m.id !== 'pending'), turn.userMessage, turn.assistantMessage]);
+      this.words.update(ws => [...turn.newWords.filter(n => !ws.some(w => w.term === n.term)), ...ws]);
+    } catch (e) {
+      this.messages.update(ms => ms.filter(m => m.id !== 'pending'));
+      this.text = text;
+      this.error.set(apiError(e));
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
+  private show(s: Session) {
+    this.session.set(s);
+    this.messages.set(s.messages);
+  }
+}

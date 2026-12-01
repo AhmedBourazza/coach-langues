@@ -43,10 +43,29 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
         session.Messages.Add(new ChatMessage { Role = ChatRole.Assistant, Content = opening.Reply });
         db.Sessions.Add(session);
+
+        // Une seule conversation ouverte à la fois : changer de thème clôt la précédente.
+        var now = DateTime.UtcNow;
+        await db.Sessions.Where(s => s.UserId == user.Id && s.EndedAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, now), ct);
         await SaveVocabulary(user, session.TargetLanguage, opening.NewWords, ct);
         await db.SaveChangesAsync(ct);
 
         return ToDto(session, usage with { SessionsToday = usage.SessionsToday + 1 });
+    }
+
+    /// <summary>Conversation en cours (la plus récente non terminée), ou 204 s'il n'y en a pas.</summary>
+    [HttpGet("current")]
+    public async Task<ActionResult<SessionDto>> Current(CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var session = await db.Sessions
+            .Include(s => s.Scenario).Include(s => s.User).Include(s => s.Messages)
+            .Where(s => s.UserId == userId && s.EndedAt == null)
+            .OrderByDescending(s => s.StartedAt)
+            .FirstOrDefaultAsync(ct);
+        if (session is null) return NoContent();
+        return ToDto(session, await GetUsage(session.User, ct));
     }
 
     [HttpGet("{id:guid}")]
