@@ -1,8 +1,9 @@
-import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, SessionSummary, apiError } from '../core/models';
+import { SpeechService } from '../core/speech.service';
 import { SessionSummaryComponent } from './session-summary.component';
 
 /**
@@ -21,6 +22,13 @@ import { SessionSummaryComponent } from './session-summary.component';
             @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
           </select>
         </label>
+        @if (speech.canSpeak) {
+          <button type="button" class="chip" [class.selected]="speech.autoRead()"
+                  [attr.aria-pressed]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())"
+                  title="Lire automatiquement les réponses du coach">
+            {{ speech.autoRead() ? '🔊 Lecture auto' : '🔈 Lecture auto' }}
+          </button>
+        }
         @if (session()?.usage; as u) {
           @if (u.dailyLimit !== null) {
             <span class="muted small">{{ u.sessionsToday }}/{{ u.dailyLimit }} conversations aujourd'hui</span>
@@ -61,7 +69,16 @@ import { SessionSummaryComponent } from './session-summary.component';
         <div class="messages" #scroller>
           @for (m of messages(); track m.id) {
             <div class="bubble" [class.me]="m.role === 'User'">
-              <p>{{ m.content }}</p>
+              <p>
+                {{ m.content }}
+                @if (m.role === 'Assistant' && speech.canSpeak) {
+                  <button type="button" class="speak" [class.playing]="speech.speakingText() === m.content"
+                          (click)="toggleSpeak(m.content)"
+                          [attr.aria-label]="speech.speakingText() === m.content ? 'Arrêter la lecture' : 'Écouter'">
+                    {{ speech.speakingText() === m.content ? '⏹' : '🔊' }}
+                  </button>
+                }
+              </p>
               @if (m.corrections.length) {
                 <ul class="corrections">
                   @for (c of m.corrections; track $index) {
@@ -93,8 +110,16 @@ import { SessionSummaryComponent } from './session-summary.component';
       </div>
 
       <form class="composer" (ngSubmit)="send()">
-        <input name="text" [(ngModel)]="text" placeholder="Écris ta réponse…" maxlength="1000"
-               autocomplete="off" [disabled]="sending()" />
+        @if (speech.canListen) {
+          <button type="button" class="mic" [class.listening]="speech.listening()" [disabled]="sending()"
+                  (click)="toggleMic()"
+                  [attr.aria-label]="speech.listening() ? 'Arrêter la dictée' : 'Parler'"
+                  [title]="speech.listening() ? 'Arrêter la dictée' : 'Parler (dictée vocale)'">
+            {{ speech.listening() ? '⏺' : '🎤' }}
+          </button>
+        }
+        <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off" [disabled]="sending()"
+               [placeholder]="speech.listening() ? 'Parle maintenant, je t’écoute…' : 'Écris ou dicte ta réponse…'" />
         <button class="primary" type="submit" [disabled]="sending() || !text.trim()">Envoyer</button>
       </form>
     } @else if (!loading()) {
@@ -105,9 +130,10 @@ import { SessionSummaryComponent } from './session-summary.component';
     }
   `,
 })
-export class CoachPage implements OnInit {
+export class CoachPage implements OnInit, OnDestroy {
   private api = inject(ApiService);
   auth = inject(AuthService);
+  speech = inject(SpeechService);
 
   languages = LANGUAGES;
   levels = LEVELS;
@@ -150,6 +176,11 @@ export class CoachPage implements OnInit {
     }
   }
 
+  ngOnDestroy() {
+    this.speech.stopListening();
+    this.speech.stopSpeaking();
+  }
+
   async startTheme(s: Scenario) {
     const current = this.session();
     const hasExchange = current?.messages.some(m => m.role === 'User');
@@ -159,8 +190,11 @@ export class CoachPage implements OnInit {
     this.starting.set(s.id);
     this.error.set(null);
     try {
-      this.show(await this.api.startSession(s.id));
+      const session = await this.api.startSession(s.id);
+      this.show(session);
       this.summary.set(null);
+      const opening = session.messages.at(-1);
+      if (opening) this.readAloudIfAuto(opening.content);
     } catch (e) {
       this.error.set(apiError(e));
     } finally {
@@ -172,6 +206,7 @@ export class CoachPage implements OnInit {
     const session = this.session();
     const text = this.text.trim();
     if (!session || !text) return;
+    this.speech.stopListening();
     this.sending.set(true);
     this.error.set(null);
 
@@ -184,6 +219,7 @@ export class CoachPage implements OnInit {
       const turn = await this.api.send(session.id, text);
       this.messages.update(ms => [...ms.filter(m => m.id !== 'pending'), turn.userMessage, turn.assistantMessage]);
       this.words.update(ws => [...turn.newWords.filter(n => !ws.some(w => w.term === n.term)), ...ws]);
+      this.readAloudIfAuto(turn.assistantMessage.content);
     } catch (e) {
       this.messages.update(ms => ms.filter(m => m.id !== 'pending'));
       this.text = text;
@@ -217,10 +253,47 @@ export class CoachPage implements OnInit {
     return order.indexOf(s.minLevel) > order.indexOf(this.auth.profile()?.level ?? 'A1');
   }
 
+  /** Dictée : le texte reconnu remplit le champ ; l'apprenant le relit avant d'envoyer. */
+  async toggleMic() {
+    if (this.speech.listening()) {
+      this.speech.stopListening();
+      return;
+    }
+    const language = this.session()?.targetLanguage ?? this.auth.profile()?.targetLanguage ?? 'en';
+    const before = this.text.trim();
+    this.error.set(null);
+    try {
+      await this.speech.listen(language, heard => {
+        this.text = before ? `${before} ${heard}` : heard;
+      });
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+
+  toggleSpeak(text: string) {
+    if (this.speech.speakingText() === text) {
+      this.speech.stopSpeaking();
+      return;
+    }
+    this.speak(text);
+  }
+
+  private readAloudIfAuto(text: string) {
+    if (this.speech.autoRead()) this.speak(text);
+  }
+
+  private speak(text: string) {
+    const language = this.session()?.targetLanguage ?? this.auth.profile()?.targetLanguage ?? 'en';
+    this.speech.speak(text, language, this.auth.profile()?.level);
+  }
+
   /** Termine la conversation et affiche son bilan. */
   async end() {
     const s = this.session();
     if (!s) return;
+    this.speech.stopListening();
+    this.speech.stopSpeaking();
     this.ending.set(true);
     this.error.set(null);
     try {

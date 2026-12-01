@@ -11,6 +11,10 @@ qui joue des situations réelles, corrige ses erreurs, relève le vocabulaire ut
   modifiable à tout moment depuis la page du coach.
 - **Bilan de fin de conversation** : score, points forts, erreurs récurrentes, conseil et mots appris.
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
+- **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),
+  lecture des réponses du coach et prononciation des mots, à un débit adapté au niveau.
+  Utilise l'API Web Speech du navigateur : la dictée fonctionne sur Chrome, Edge et Safari
+  (sur Chrome et Edge, l'audio est transcrit par les serveurs de Google ou Microsoft) ; la lecture fonctionne partout.
 - **Offre gratuite** : nombre de conversations par jour limité.
 
 ## Stack
@@ -68,6 +72,5 @@ web/src/app/
 
 ## Prochaines étapes
 
-- Voix : parler au coach au micro et entendre ses réponses (API Web Speech du navigateur)
 - Réponses affichées au fur et à mesure (streaming)
 - Mise en production : PostgreSQL, hébergement, paiement, politique de confidentialité

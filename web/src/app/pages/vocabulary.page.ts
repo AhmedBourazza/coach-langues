@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
+import { SpeechService } from '../core/speech.service';
 import { LANGUAGES, MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/models';
 
 type Mode = 'list' | 'review' | 'done';
@@ -36,7 +38,12 @@ type Mode = 'list' | 'review' | 'done';
             <div class="progress"><span [style.width.%]="(position() - 1) / total() * 100"></span></div>
 
             <div class="card flashcard">
-              <p class="term">{{ w.term }}</p>
+              <p class="term">
+                {{ w.term }}
+                @if (speech.canSpeak) {
+                  <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
+                }
+              </p>
               @if (w.example) { <p class="muted example">« {{ w.example }} »</p> }
               @if (revealed()) {
                 <p class="translation">{{ w.translation }}</p>
@@ -78,7 +85,11 @@ type Mode = 'list' | 'review' | 'done';
               @for (w of filtered(); track w.id) {
                 <li class="card vocab-item">
                   <div class="vocab-main">
-                    <strong>{{ w.term }}</strong> — {{ w.translation }}
+                    <strong>{{ w.term }}</strong>
+                    @if (speech.canSpeak) {
+                      <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
+                    }
+                    — {{ w.translation }}
                     @if (w.example) { <p class="muted small">{{ w.example }}</p> }
                   </div>
                   <div class="vocab-side">
@@ -107,8 +118,10 @@ type Mode = 'list' | 'review' | 'done';
     }
   `,
 })
-export class VocabularyPage implements OnInit {
+export class VocabularyPage implements OnInit, OnDestroy {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
+  speech = inject(SpeechService);
 
   languages = LANGUAGES;
   maxBox = MAX_BOX;
@@ -138,6 +151,16 @@ export class VocabularyPage implements OnInit {
 
   async ngOnInit() {
     await this.load();
+  }
+
+  ngOnDestroy() {
+    this.speech.stopSpeaking();
+  }
+
+  /** Prononce un mot dans la langue apprise. */
+  say(term: string) {
+    const language = this.data()?.language ?? this.auth.profile()?.targetLanguage ?? 'en';
+    this.speech.speak(term, language, this.auth.profile()?.level);
   }
 
   async startReview() {
