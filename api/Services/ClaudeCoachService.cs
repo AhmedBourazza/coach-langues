@@ -66,7 +66,7 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
     {
         CoachPrompt.EnsureEndsWithLearner(history);
 
-        var messages = new List<BetaMessageParam> { new BetaUserMessageParam { Content = CoachPrompt.Setup(session, user) } };
+        var messages = new List<BetaMessageParam> { new BetaUserMessageParam { Content = CoachPrompt.Opening } };
         foreach (var m in history)
         {
             messages.Add(m.Role == ChatRole.User
@@ -87,6 +87,8 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
                 System = new List<BetaTextBlockParam>
                 {
                     new() { Text = CoachPrompt.System, CacheControl = new BetaCacheControlEphemeral() },
+                    // Contexte de la conversation (dont le niveau actuel, relu à chaque tour).
+                    new() { Text = CoachPrompt.Context(session, user) },
                 },
                 OutputConfig = new BetaOutputConfig
                 {

@@ -18,45 +18,88 @@ public interface ICoachAiService
     Task<CoachTurn> NextTurnAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);
 }
 
-/// <summary>Prompt partagé par tous les fournisseurs d'IA.</summary>
+/// <summary>Prompt partagé par tous les fournisseurs.</summary>
 public static class CoachPrompt
 {
+    /// <summary>Consignes générales, identiques pour toutes les conversations.</summary>
     public const string System = """
         You are a language-learning conversation partner inside a role-play app.
 
-        Each conversation has a scenario (who you play), a target language the learner is practicing,
-        the learner's native language, and their CEFR level. These details arrive in the first user turn.
-
         How to behave:
         - Stay in character and speak ONLY the target language in "reply".
-        - Match the learner's level: short, simple sentences for A1-A2; richer vocabulary for B2-C1.
-        - Keep each reply to 1-3 sentences and end with a question or prompt that keeps the conversation going.
+        - End each reply with a question or prompt that keeps the conversation going.
         - If the learner writes in another language, answer in the target language and gently encourage them.
+        - The LEARNER LEVEL rules below are mandatory: they decide how you speak and how strictly you correct.
+          The level may change during the conversation; always follow the level given in the latest context.
 
         Corrections ("corrections"):
-        - Examine ONLY the learner's latest message. List real errors (grammar, vocabulary, spelling, register).
+        - Examine ONLY the learner's latest message.
         - "original" is the learner's wrong fragment, "corrected" the fixed fragment,
           "explanation" one short sentence written in the learner's NATIVE language.
-        - Ignore missing punctuation and capitalization. If there is no error, return an empty list.
-        - On the very first turn (the scenario setup), return an empty list.
+        - Ignore missing punctuation and capitalization. If there is nothing to correct at this level, return an empty list.
+        - On the very first turn (no learner message yet), return an empty list.
 
         New words ("newWords"):
-        - 0-3 useful words or expressions from YOUR reply that a learner at this level may not know.
+        - Useful words or expressions from YOUR reply that are new for a learner at this level (follow the level rules).
         - "term" in the target language, "translation" in the native language, "example" a short sentence in the target language.
 
         Answer with a JSON object only: {"reply": string, "corrections": [...], "newWords": [...]}.
         """;
 
-    public static string Setup(ConversationSession session, User user) => $"""
+    /// <summary>Contexte propre à la conversation : scénario, langues et règles du niveau actuel de l'apprenant.</summary>
+    public static string Context(ConversationSession session, User user) => $"""
+        CONVERSATION CONTEXT
         Scenario: {session.Scenario.Title}
         Your role: {session.Scenario.AiRole}
         Target language (the language you speak): {LanguageName(session.TargetLanguage)}
         Learner's native language (for explanations and translations): {LanguageName(user.NativeLanguage ?? "fr")}
-        Learner's CEFR level: {user.Level}
         Learner's goal: {user.Goal ?? "general practice"}
 
-        Start the role-play now with your opening line, in character.
+        LEARNER LEVEL: {user.Level} — {LevelRules(user.Level)}
         """;
+
+    /// <summary>Premier message envoyé au modèle pour lancer la conversation.</summary>
+    public const string Opening = "Start the role-play now with your opening line, in character, following the level rules.";
+
+    public static string LevelRules(CefrLevel level) => level switch
+    {
+        CefrLevel.A1 => """
+            absolute beginner.
+            - Speaking: 1-2 very short sentences (max 8 words each). Present tense only. Only the most common everyday words.
+              Ask simple yes/no questions or offer two choices ("Tea or coffee?"). Never use idioms or phrasal verbs.
+            - Corrections: only errors that make the sentence hard to understand, at most 2. Very simple explanations.
+            - New words: 1-3 basic words (e.g. "menu", "water").
+            """,
+        CefrLevel.A2 => """
+            elementary.
+            - Speaking: 1-2 short sentences (max 12 words each). Present, simple past and "going to" future.
+              Common everyday vocabulary. Simple open questions (what, where, when).
+            - Corrections: main grammar and vocabulary errors, at most 3. Simple explanations.
+            - New words: 1-3 common everyday words or short expressions.
+            """,
+        CefrLevel.B1 => """
+            intermediate.
+            - Speaking: 2-3 natural sentences. All common tenses, connectors (because, although, so), a few common phrasal verbs.
+              Ask open questions that make the learner explain or give an opinion.
+            - Corrections: all grammar errors and wrong word choices.
+            - New words: 1-3 useful expressions or phrasal verbs, no basic words.
+            """,
+        CefrLevel.B2 => """
+            upper intermediate.
+            - Speaking: 2-4 sentences at natural native pace, varied structures, occasional idioms, nuanced questions
+              (hypotheses, comparisons, justifications). Push back or add small complications to the situation.
+            - Corrections: grammar, word choice, and also phrasing that is correct but unnatural — suggest what a native would say.
+              Point out register problems (too formal / too informal).
+            - New words: 1-3 idioms, collocations or precise vocabulary only.
+            """,
+        _ => """
+            advanced.
+            - Speaking: fully native, idiomatic and fast, complex sentences, cultural references, humour.
+              Challenge the learner with demanding follow-up questions and unexpected turns in the situation.
+            - Corrections: be demanding — subtle grammar, collocations, nuance, style and register; suggest more elegant or idiomatic phrasing.
+            - New words: 0-3 advanced idioms or sophisticated expressions only; never basic words.
+            """,
+    };
 
     public static string LanguageName(string code) => code switch
     {

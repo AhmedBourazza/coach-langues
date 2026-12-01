@@ -2,7 +2,7 @@ import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { LANGUAGES, Message, NewWord, Scenario, Session, apiError } from '../core/models';
+import { CefrLevel, LANGUAGES, LEVELS, Message, NewWord, Scenario, Session, apiError } from '../core/models';
 
 /**
  * Page unique du coach : les thèmes sont affichés en haut, la conversation en dessous.
@@ -15,20 +15,27 @@ import { LANGUAGES, Message, NewWord, Scenario, Session, apiError } from '../cor
     <section class="themes" aria-label="Thèmes">
       <div class="themes-head">
         <h1>Coach — {{ languages[auth.profile()?.targetLanguage ?? 'en'] }}</h1>
+        <label class="level-picker">Niveau
+          <select name="level" [ngModel]="auth.profile()?.level" (ngModelChange)="changeLevel($event)" [disabled]="savingLevel()">
+            @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
+          </select>
+        </label>
         @if (session()?.usage; as u) {
           @if (u.dailyLimit !== null) {
             <span class="muted small">{{ u.sessionsToday }}/{{ u.dailyLimit }} conversations aujourd'hui</span>
           }
         }
       </div>
+      @if (levelNotice()) { <p class="ok small">{{ levelNotice() }}</p> }
       <div class="theme-list">
         @for (s of scenarios(); track s.id) {
           <button type="button" class="chip theme"
                   [class.selected]="session()?.scenario?.id === s.id"
                   [disabled]="starting() !== null || sending()"
-                  [title]="s.description"
+                  [title]="isAboveLevel(s) ? s.description + ' (plus difficile que ton niveau)' : s.description"
                   (click)="startTheme(s)">
             {{ s.title }}
+            @if (isAboveLevel(s)) { <span class="badge">{{ s.minLevel }}</span> }
             @if (starting() === s.id) { <span class="muted">…</span> }
           </button>
         }
@@ -93,7 +100,10 @@ export class CoachPage implements OnInit {
   auth = inject(AuthService);
 
   languages = LANGUAGES;
+  levels = LEVELS;
   scenarios = signal<Scenario[]>([]);
+  savingLevel = signal(false);
+  levelNotice = signal<string | null>(null);
   session = signal<Session | null>(null);
   messages = signal<Message[]>([]);
   words = signal<NewWord[]>([]);
@@ -168,6 +178,30 @@ export class CoachPage implements OnInit {
     } finally {
       this.sending.set(false);
     }
+  }
+
+  /** Change le niveau : le coach l'applique dès sa prochaine réplique, même en pleine conversation. */
+  async changeLevel(level: CefrLevel) {
+    const p = this.auth.profile();
+    if (!p || !p.nativeLanguage || !p.targetLanguage || p.level === level) return;
+    this.savingLevel.set(true);
+    this.error.set(null);
+    try {
+      await this.auth.updateProfile({
+        displayName: p.displayName, nativeLanguage: p.nativeLanguage, targetLanguage: p.targetLanguage,
+        level, goal: p.goal,
+      });
+      this.levelNotice.set(`Niveau ${level} : le coach s'adapte dès sa prochaine réplique.`);
+    } catch (e) {
+      this.error.set(apiError(e));
+    } finally {
+      this.savingLevel.set(false);
+    }
+  }
+
+  isAboveLevel(s: Scenario) {
+    const order: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    return order.indexOf(s.minLevel) > order.indexOf(this.auth.profile()?.level ?? 'A1');
   }
 
   private show(s: Session) {

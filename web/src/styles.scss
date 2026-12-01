@@ -138,7 +138,15 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   padding-bottom: 6px;
   scrollbar-width: thin;
 }
-.theme { white-space: nowrap; flex-shrink: 0; }
+.theme { white-space: nowrap; flex-shrink: 0; .badge { margin-left: 4px; font-size: .7rem; } }
+.level-picker {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  margin-left: auto;
+  select { padding: 6px 10px; }
+}
 .theme-desc { margin: 0 0 10px; }
 .empty { text-align: center; padding: 40px 20px; }
 .chat-layout {

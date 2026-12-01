@@ -63,13 +63,21 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         CoachPrompt.EnsureEndsWithLearner(history);
 
         // Gemini : rôles "user" et "model".
-        var contents = new JsonArray { Turn("user", CoachPrompt.Setup(session, user)) };
+        var contents = new JsonArray { Turn("user", CoachPrompt.Opening) };
         foreach (var m in history)
             contents.Add(Turn(m.Role == ChatRole.User ? "user" : "model", m.Content));
 
         var body = new JsonObject
         {
-            ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = CoachPrompt.System } } },
+            // Consignes générales + contexte de la conversation (dont le niveau actuel, relu à chaque tour).
+            ["systemInstruction"] = new JsonObject
+            {
+                ["parts"] = new JsonArray
+                {
+                    new JsonObject { ["text"] = CoachPrompt.System },
+                    new JsonObject { ["text"] = CoachPrompt.Context(session, user) },
+                },
+            },
             ["contents"] = contents,
             ["generationConfig"] = new JsonObject
             {
