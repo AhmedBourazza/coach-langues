@@ -55,6 +55,10 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
+    /// <summary>L'API Messages n'accepte pas d'audio : la transcription serveur n'est disponible qu'avec Gemini.</summary>
+    public Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default) =>
+        throw new CoachAiException("La dictée n'est pas disponible dans ce navigateur. Essaie Chrome ou Edge.");
+
     private async Task<string> GenerateJsonAsync(
         List<BetaTextBlockParam> system, List<BetaMessageParam> messages,
         Dictionary<string, JsonElement> schema, int maxTokens, CancellationToken ct)

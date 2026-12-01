@@ -45,6 +45,28 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         return CoachPrompt.Normalize(Parse<SessionFeedback>(text));
     }
 
+    public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default)
+    {
+        var contents = new JsonArray
+        {
+            new JsonObject
+            {
+                ["role"] = "user",
+                ["parts"] = new JsonArray
+                {
+                    new JsonObject { ["inlineData"] = new JsonObject { ["mimeType"] = mimeType, ["data"] = Convert.ToBase64String(audio) } },
+                    new JsonObject { ["text"] = CoachPrompt.TranscriptionInstruction(language) },
+                },
+            },
+        };
+        var text = await GenerateJsonAsync(
+            ["You are a precise speech-to-text transcriber."], contents, TranscriptionSchema, 1000, ct);
+        return Parse<Transcription>(text).Text?.Trim() ?? "";
+    }
+
+    private static readonly JsonNode TranscriptionSchema = JsonNode.Parse(CoachPrompt.TranscriptionSchema)!;
+    private record Transcription(string? Text);
+
     /// <summary>Appelle generateContent avec une réponse JSON contrainte par <paramref name="schema"/> et renvoie le texte JSON.</summary>
     private async Task<string> GenerateJsonAsync(
         string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct)

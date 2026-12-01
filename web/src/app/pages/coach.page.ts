@@ -111,15 +111,16 @@ import { SessionSummaryComponent } from './session-summary.component';
 
       <form class="composer" (ngSubmit)="send()">
         @if (speech.canListen) {
-          <button type="button" class="mic" [class.listening]="speech.listening()" [disabled]="sending()"
+          <button type="button" class="mic" [class.listening]="speech.listening()"
+                  [disabled]="sending() || speech.transcribing()"
                   (click)="toggleMic()"
                   [attr.aria-label]="speech.listening() ? 'Arrêter la dictée' : 'Parler'"
                   [title]="speech.listening() ? 'Arrêter la dictée' : 'Parler (dictée vocale)'">
-            {{ speech.listening() ? '⏺' : '🎤' }}
+            {{ speech.transcribing() ? '⏳' : speech.listening() ? '⏹' : '🎤' }}
           </button>
         }
-        <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off" [disabled]="sending()"
-               [placeholder]="speech.listening() ? 'Parle maintenant, je t’écoute…' : 'Écris ou dicte ta réponse…'" />
+        <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off"
+               [disabled]="sending() || speech.transcribing()" [placeholder]="micPlaceholder()" />
         <button class="primary" type="submit" [disabled]="sending() || !text.trim()">Envoyer</button>
       </form>
     } @else if (!loading()) {
@@ -269,6 +270,16 @@ export class CoachPage implements OnInit, OnDestroy {
     } catch (e) {
       this.error.set((e as Error).message);
     }
+  }
+
+  micPlaceholder() {
+    if (this.speech.transcribing()) return 'Transcription en cours…';
+    if (this.speech.listening()) {
+      return this.speech.recordMode()
+        ? 'Enregistrement… parle puis clique sur ⏹ pour terminer'
+        : 'Parle maintenant, je t’écoute…';
+    }
+    return 'Écris ou dicte ta réponse…';
   }
 
   toggleSpeak(text: string) {

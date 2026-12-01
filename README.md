@@ -13,8 +13,10 @@ qui joue des situations réelles, corrige ses erreurs, relève le vocabulaire ut
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
 - **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),
   lecture des réponses du coach et prononciation des mots, à un débit adapté au niveau.
-  Utilise l'API Web Speech du navigateur : la dictée fonctionne sur Chrome, Edge et Safari
-  (sur Chrome et Edge, l'audio est transcrit par les serveurs de Google ou Microsoft) ; la lecture fonctionne partout.
+  La dictée utilise la reconnaissance vocale du navigateur quand elle existe (Chrome, Edge, Safari ;
+  l'audio est alors transcrit par Google, Microsoft ou Apple). Sur les autres navigateurs (Brave, Firefox…),
+  la voix est enregistrée puis transcrite par l'API (`POST /api/speech/transcribe`, Gemini), fautes comprises.
+  La lecture utilise la synthèse vocale du navigateur et fonctionne partout.
 - **Offre gratuite** : nombre de conversations par jour limité.
 
 ## Stack

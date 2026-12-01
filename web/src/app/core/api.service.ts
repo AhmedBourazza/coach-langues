@@ -37,6 +37,13 @@ export class ApiService {
     return firstValueFrom(this.http.get<SessionSummary>(`/api/sessions/${sessionId}/summary`));
   }
 
+  /** Transcrit un enregistrement WAV de l'apprenant (dans sa langue apprise). */
+  transcribe(wav: Blob) {
+    const form = new FormData();
+    form.append('audio', wav, 'dictee.wav');
+    return firstValueFrom(this.http.post<{ text: string }>('/api/speech/transcribe', form));
+  }
+
   vocabulary() {
     return firstValueFrom(this.http.get<VocabularyList>('/api/vocabulary'));
   }

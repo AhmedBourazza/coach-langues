@@ -24,6 +24,12 @@ public interface ICoachAiService
 
     /// <summary>Analyse la conversation terminée et rédige le bilan dans la langue maternelle de l'apprenant.</summary>
     Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);
+
+    /// <summary>
+    /// Transcrit un enregistrement audio de l'apprenant, tel qu'il a été prononcé (fautes comprises).
+    /// Utilisé quand le navigateur ne sait pas faire la dictée lui-même (Brave, Firefox…).
+    /// </summary>
+    Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default);
 }
 
 /// <summary>Prompt partagé par tous les fournisseurs.</summary>
@@ -159,6 +165,22 @@ public static class CoachPrompt
             {string.Join("\n", lines)}
             """;
     }
+
+    public static string TranscriptionInstruction(string language) => $"""
+        Transcribe this recording of a language learner speaking {LanguageName(language)}.
+        Write exactly what is said, word for word, in {LanguageName(language)}.
+        Keep the learner's grammar and vocabulary mistakes: do NOT correct, rephrase, translate or complete anything.
+        Add normal punctuation. If there is no intelligible speech, return an empty text.
+        """;
+
+    public const string TranscriptionSchema = """
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": { "text": { "type": "string" } }
+        }
+        """;
 
     /// <summary>Schéma JSON du bilan (JSON Schema standard).</summary>
     public const string SummarySchema = """
