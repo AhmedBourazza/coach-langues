@@ -35,14 +35,31 @@ public class SpeechController(AppDbContext db, ICoachAiService ai) : ControllerB
 
         using var buffer = new MemoryStream();
         await audio.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+
+        // Le type annoncé par le client ne prouve rien : on vérifie la signature réelle du fichier
+        // avant de l'envoyer (et de le facturer) au modèle.
+        if (DetectAudioType(bytes) is not { } realType)
+            return BadRequest(new { message = "Ce fichier n'est pas un enregistrement audio valide." });
 
         try
         {
-            return new TranscriptionDto(await ai.TranscribeAsync(buffer.ToArray(), mimeType, language, ct));
+            return new TranscriptionDto(await ai.TranscribeAsync(bytes, realType, language, ct));
         }
         catch (CoachAiException ex)
         {
             return StatusCode(503, new { message = ex.Message });
         }
+    }
+
+    /// <summary>Reconnaît WAV, Ogg, FLAC et MP3 à leurs premiers octets ; null si ce n'est aucun d'eux.</summary>
+    internal static string? DetectAudioType(ReadOnlySpan<byte> b)
+    {
+        if (b.Length < 12) return null;
+        if (b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WAVE"u8)) return "audio/wav";
+        if (b[..4].SequenceEqual("OggS"u8)) return "audio/ogg";
+        if (b[..4].SequenceEqual("fLaC"u8)) return "audio/flac";
+        if (b[..3].SequenceEqual("ID3"u8) || (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0)) return "audio/mpeg";
+        return null;
     }
 }

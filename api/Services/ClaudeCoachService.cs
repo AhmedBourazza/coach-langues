@@ -116,7 +116,7 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         }
         catch (JsonException ex)
         {
-            logger.LogError(ex, "Réponse JSON invalide: {Json}", json);
+            logger.LogError(ex, "Réponse JSON invalide: {Json}", CoachPrompt.ForLog(json));
             throw new CoachAiException("Réponse invalide, réessaie.", ex);
         }
     }

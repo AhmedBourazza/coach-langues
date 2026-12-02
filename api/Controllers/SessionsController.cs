@@ -25,35 +25,71 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         if (user is null) return Unauthorized();
         if (user.TargetLanguage is null) return BadRequest(new { message = "Complète ton profil d'abord." });
 
-        var usage = await GetUsage(user, ct);
-        if (usage.DailyLimit is { } limit && usage.SessionsToday >= limit)
-            return StatusCode(402, new { message = $"Tu as utilisé tes {limit} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
-
         var scenario = await db.Scenarios.FindAsync([req.ScenarioId], ct);
         if (scenario is null) return NotFound(new { message = "Scénario introuvable." });
 
-        var session = new ConversationSession
-        {
-            UserId = user.Id, User = user, ScenarioId = scenario.Id, Scenario = scenario,
-            TargetLanguage = user.TargetLanguage,
-        };
+        // La place dans le quota est réservée AVANT l'appel au modèle, de façon atomique :
+        // des démarrages simultanés ne peuvent pas dépasser la limite.
+        var reserved = await ReserveSessionAsync(user, scenario, ct);
+        if (reserved is not { } r)
+            return StatusCode(402, new { message = $"Tu as utilisé tes {FreeDailySessions} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
+        var (session, usage) = r;
 
-        // L'IA ouvre la conversation avec sa première réplique.
+        // Le partenaire ouvre la conversation avec sa première réplique.
         CoachTurn opening;
-        try { opening = await ai.NextTurnAsync(session, user, [], ct); }
-        catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
+        try
+        {
+            opening = await ai.NextTurnAsync(session, user, [], ct);
+        }
+        catch (CoachAiException ex)
+        {
+            // Échec : la place réservée est rendue.
+            await db.Sessions.Where(s => s.Id == session.Id).ExecuteDeleteAsync(CancellationToken.None);
+            return StatusCode(503, new { message = ex.Message });
+        }
 
-        session.Messages.Add(new ChatMessage { Role = ChatRole.Assistant, Content = opening.Reply });
-        db.Sessions.Add(session);
+        // La scène existe déjà en base (réservée) : le message est ajouté explicitement comme nouvelle ligne.
+        var openingMessage = new ChatMessage { SessionId = session.Id, Role = ChatRole.Assistant, Content = opening.Reply };
+        db.Messages.Add(openingMessage);
 
         // Une seule conversation ouverte à la fois : changer de thème clôt la précédente.
         var now = DateTime.UtcNow;
-        await db.Sessions.Where(s => s.UserId == user.Id && s.EndedAt == null)
+        await db.Sessions.Where(s => s.UserId == user.Id && s.EndedAt == null && s.Id != session.Id)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, now), ct);
         await SaveVocabulary(user, session.Id, session.TargetLanguage, opening.NewWords, ct);
         await SaveTurnAsync(ct);
 
-        return ToDto(session, await SessionWords(session.Id, ct), usage with { SessionsToday = usage.SessionsToday + 1 });
+        return ToDto(session, await SessionWords(session.Id, ct), usage);
+    }
+
+    /// <summary>
+    /// Compte les scènes du jour et crée la nouvelle sous un verrou PostgreSQL propre à l'utilisateur
+    /// (pg_advisory_xact_lock) : deux requêtes simultanées du même utilisateur passent l'une après l'autre.
+    /// Renvoie null si le quota est atteint.
+    /// </summary>
+    private async Task<(ConversationSession Session, UsageDto Usage)?> ReserveSessionAsync(User user, Scenario scenario, CancellationToken ct)
+    {
+        var lockKey = BitConverter.ToInt64(user.Id.ToByteArray(), 0);
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({lockKey})", ct);
+
+            var usage = await GetUsage(user, ct);
+            if (usage.DailyLimit is { } limit && usage.SessionsToday >= limit)
+                return ((ConversationSession, UsageDto)?)null;
+
+            var session = new ConversationSession
+            {
+                UserId = user.Id, User = user, ScenarioId = scenario.Id, Scenario = scenario,
+                TargetLanguage = user.TargetLanguage!,
+            };
+            db.Sessions.Add(session);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (session, usage with { SessionsToday = usage.SessionsToday + 1 });
+        });
     }
 
     /// <summary>Conversation en cours (la plus récente non terminée), ou 204 s'il n'y en a pas.</summary>
