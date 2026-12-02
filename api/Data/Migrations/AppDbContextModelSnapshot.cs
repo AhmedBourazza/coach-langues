@@ -94,6 +94,26 @@ namespace CoachLangues.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoachLangues.Api.Data.LoginThrottle", b =>
+                {
+                    b.Property<string>("EmailHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("WindowStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("EmailHash");
+
+                    b.ToTable("LoginThrottles");
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.Scenario", b =>
                 {
                     b.Property<int>("Id")

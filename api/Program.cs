@@ -15,6 +15,14 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+// Serveur web : ne pas annoncer la technologie, et limiter la taille des requêtes à 1 Mo
+// (la dictée a sa propre limite, plus haute, sur son endpoint).
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.AddServerHeader = false;
+    k.Limits.MaxRequestBodySize = 1024 * 1024;
+});
+
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
@@ -53,11 +61,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ValidAudience = config["Jwt:Audience"],
         ValidateIssuerSigningKey = true,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // seul l'algorithme utilisé pour signer est accepté
+        RequireExpirationTime = true,
+        ClockSkew = TimeSpan.FromMinutes(1),
     });
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<LoginGuard>();
 
 // ---------- Limitation de débit ----------
 // "ai" : par utilisateur, protège le quota et le coût du modèle de langage.
@@ -148,6 +160,11 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 
 if (behindProxy) app.UseForwardedHeaders();
+
+// En-têtes de sécurité sur toutes les réponses (API et, en production, le site Angular servi par l'API).
+app.UseMiddleware<SecurityHeadersMiddleware>();
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
+    app.UseHsts(); // le navigateur n'utilisera plus que HTTPS pour ce domaine
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();

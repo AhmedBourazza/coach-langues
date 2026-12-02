@@ -75,3 +75,16 @@ public class VocabularyItem
     public DateTime NextReviewAt { get; set; } = DateTime.UtcNow;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>
+/// Échecs de connexion par email (empreinte SHA-256, jamais l'email en clair), y compris pour les emails
+/// sans compte : le verrouillage se comporte pareil dans les deux cas et ne révèle pas qui est inscrit.
+/// En base pour être partagé entre toutes les instances de l'API.
+/// </summary>
+public class LoginThrottle
+{
+    public required string EmailHash { get; set; }
+    public int Failures { get; set; }
+    public DateTime WindowStart { get; set; }
+    public DateTime? LockedUntil { get; set; }
+}

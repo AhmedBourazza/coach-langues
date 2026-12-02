@@ -5,11 +5,11 @@ using CoachLangues.Api.Services;
 namespace CoachLangues.Api.Contracts;
 
 public record RegisterRequest(
-    [Required, EmailAddress] string Email,
-    [Required, MinLength(8)] string Password,
+    [Required, EmailAddress, MaxLength(254)] string Email,
+    [Required, MinLength(8), MaxLength(128)] string Password,
     [Required, MaxLength(50)] string DisplayName);
 
-public record LoginRequest([Required] string Email, [Required] string Password);
+public record LoginRequest([Required, MaxLength(254)] string Email, [Required, MaxLength(128)] string Password);
 
 public record AuthResponse(string Token, ProfileDto Profile);
 

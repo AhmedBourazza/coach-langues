@@ -11,8 +11,14 @@ namespace CoachLangues.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [EnableRateLimiting("auth")]
-public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher) : ControllerBase
+public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher, LoginGuard guard) : ControllerBase
 {
+    // Hash factice : vérifié quand l'email n'existe pas, pour que la réponse prenne le même temps
+    // et ne révèle pas si un compte existe.
+    private static readonly User DummyUser = new() { Email = "absent@example.invalid" };
+    private static readonly Lazy<string> DummyHash = new(() =>
+        new PasswordHasher<User>().HashPassword(DummyUser, Guid.NewGuid().ToString()));
+
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest req)
     {
@@ -40,10 +46,33 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest req)
     {
         var email = req.Email.Trim().ToLowerInvariant();
-        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
-        if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
-            return Unauthorized(new { message = "Email ou mot de passe incorrect." });
 
-        return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
+        // Même réponse pour un compte existant ou non : le blocage ne révèle pas qui est inscrit.
+        if (await guard.LockedUntilAsync(email) is { } until)
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = $"Trop de tentatives. Réessaie dans {Math.Max(1, (int)Math.Ceiling((until - DateTime.UtcNow).TotalMinutes))} minute(s).",
+            });
+
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
+        bool valid;
+        if (user is null)
+        {
+            hasher.VerifyHashedPassword(DummyUser, DummyHash.Value, req.Password); // même coût, résultat ignoré
+            valid = false;
+        }
+        else
+        {
+            valid = hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) != PasswordVerificationResult.Failed;
+        }
+
+        if (!valid)
+        {
+            await guard.RecordFailureAsync(email);
+            return Unauthorized(new { message = "Email ou mot de passe incorrect." });
+        }
+
+        await guard.ResetAsync(email);
+        return new AuthResponse(tokens.CreateToken(user!), ProfileDto.From(user!));
     }
 }

@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ConversationSession> Sessions => Set<ConversationSession>();
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<VocabularyItem> Vocabulary => Set<VocabularyItem>();
+    public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -68,6 +69,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             v.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             v.HasOne<ConversationSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.SetNull);
             v.ToTable(t => t.HasCheckConstraint("CK_Vocabulary_Box", "\"Box\" BETWEEN 1 AND 5"));
+        });
+
+        b.Entity<LoginThrottle>(t =>
+        {
+            t.HasKey(x => x.EmailHash);
+            t.Property(x => x.EmailHash).HasMaxLength(64);
         });
     }
 }
