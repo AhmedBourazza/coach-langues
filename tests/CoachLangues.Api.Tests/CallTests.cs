@@ -29,6 +29,12 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var ready = await ReceiveJsonAsync(ws);
         Assert.Equal("ready", ready.GetProperty("type").GetString());
 
+        // Le partenaire parle en premier, sans attendre l'apprenant : il reprend sa dernière question.
+        var opening = (await ReceiveUntilAsync(ws, "turn")).Last().Json!.Value;
+        Assert.Equal("So, what would you like?", opening.GetProperty("partner").GetString());
+        Assert.Equal("", opening.GetProperty("learner").GetString());
+        Assert.Contains("repeat or rephrase your last question", Assert.Single(Factory.LiveVoice.Kickoffs));
+
         await ws.SendAsync(new byte[3200], WebSocketMessageType.Binary, true, CancellationToken.None); // 100 ms de micro
 
         var received = await ReceiveUntilAsync(ws, "correction");

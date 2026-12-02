@@ -11,17 +11,37 @@ namespace CoachLangues.Api.Tests.Infrastructure;
 public sealed class FakeLiveVoiceClient : ILiveVoiceClient
 {
     public LiveSetup? LastSetup { get; private set; }
+    internal object? LastSession { get; private set; }
+    public IReadOnlyList<string> Kickoffs => (LastSession as Session)?.Kickoffs ?? [];
 
     public Task<ILiveVoiceSession> ConnectAsync(LiveSetup setup, CancellationToken ct)
     {
         LastSetup = setup;
-        return Task.FromResult<ILiveVoiceSession>(new Session());
+        var session = new Session();
+        LastSession = session;
+        return Task.FromResult<ILiveVoiceSession>(session);
     }
 
     private sealed class Session : ILiveVoiceSession
     {
         private readonly Channel<LiveEvent> _events = Channel.CreateUnbounded<LiveEvent>();
         private bool _answered;
+
+        /// <summary>Le partenaire parle en premier : il relance la conversation.</summary>
+        public Task SendTextAsync(string text, CancellationToken ct)
+        {
+            Kickoffs.Add(text);
+            foreach (var ev in new LiveEvent[]
+            {
+                new LiveOutputTranscript("So, what would you like?"),
+                new LiveAudio(new byte[2400]),
+                new LiveTurnComplete(),
+            })
+                _events.Writer.TryWrite(ev);
+            return Task.CompletedTask;
+        }
+
+        public List<string> Kickoffs { get; } = [];
 
         public Task SendAudioAsync(ReadOnlyMemory<byte> pcm16k, CancellationToken ct)
         {

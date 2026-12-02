@@ -173,6 +173,9 @@ export const EN = {
   'scene.stopDictation': 'Stop dictation',
   'scene.dictate': 'Speak (voice dictation)',
   'scene.notFound': 'Scene not found.',
+  'scene.goal': 'Your goal:',
+  'scene.perfectShort': 'Perfect',
+  'scene.sendShort': 'Send',
 
   // Appel
   'call.aria': 'Call with {role}',
@@ -252,6 +255,18 @@ export const EN = {
   'vocab.emptySub': 'Play a scene to fill it.',
   'vocab.emptyCta': 'Play a scene',
   'vocab.confirmRemove': 'Remove “{term}” from your notebook?',
+  'vocab.tabAll': 'All',
+  'vocab.tabDue': 'To review',
+  'vocab.tabMastered': 'Mastered',
+  'vocab.statusNew': 'New',
+  'vocab.statusLearning': 'Learning {box}/{max}',
+  'vocab.statusMastered': 'Mastered',
+  'vocab.progress': '{p}% of your words mastered',
+  'vocab.allDone': 'All caught up!',
+  'vocab.hint': 'Words you know come back later and later; the ones you forget come back sooner.',
+  'vocab.start': 'Review now',
+  'vocab.otherWords': 'Other words',
+  'vocab.noneInTab': 'No words here yet.',
   'vocab.loadError': 'Couldn’t load your notebook.',
 
   // Profil

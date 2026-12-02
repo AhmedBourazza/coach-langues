@@ -97,6 +97,10 @@ public class CallRelay(
                 if (endReason == "hangup" && !cts.IsCancellationRequested) endReason = "service";
             }, cts.Token);
 
+            // Le partenaire parle en premier : il relance la conversation dès que l'appel commence.
+            try { await call.SendTextAsync(KickOff(session), cts.Token); }
+            catch (Exception ex) when (ex is OperationCanceledException or WebSocketException) { }
+
             await Task.WhenAny(upstream, downstream, timer);
             await cts.CancelAsync();
             try { await Task.WhenAll(upstream, downstream); } catch { /* arrêt de l'appel */ }
@@ -208,6 +212,14 @@ public class CallRelay(
             {(transcript.Length > 0 ? transcript : "(nothing yet)")}
             """;
     }
+
+    /// <summary>Consigne de démarrage (jamais affichée) : reprendre la dernière question, ou accueillir l'apprenant.</summary>
+    internal static string KickOff(ConversationSession session) =>
+        session.Messages.Any(m => m.Role == ChatRole.Assistant)
+            ? "[The learner has just picked up the phone. Speak first, in character and in the target language: " +
+              "briefly repeat or rephrase your last question so the conversation continues. Never mention this note.]"
+            : "[The learner has just picked up the phone. Speak first, in character and in the target language: " +
+              "greet them and open the scene with one short question. Never mention this note.]";
 
     private static string Clip(string text) => text.Length > 2000 ? text[..2000] : text;
 

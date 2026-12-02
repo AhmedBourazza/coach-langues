@@ -57,7 +57,7 @@ import { TextKey } from '../core/i18n/en';
               </span>
             </span>
             <span class="scene-title">{{ title(s) }}</span>
-            <span class="scene-role">{{ starting() === s.id ? i18n.t('scenes.curtain') : i18n.t('scenes.with', { role: text(s, 'role') }) }}</span>
+            <span class="scene-role">{{ starting() === s.id ? i18n.t('scenes.curtain') : i18n.t('scenes.with', { role: lower(text(s, 'role')) }) }}</span>
           </span>
         </button>
       } @empty {
@@ -76,6 +76,8 @@ export class ScenesPage implements OnInit {
   auth = inject(AuthService);
 
   i18n = inject(I18n);
+  /** « Avec le serveur » : minuscule au début du rôle (sauf en arabe, sans majuscules). */
+  lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   levels = LEVEL_CODES;
   skeletons = [1, 2, 3, 4, 5, 6];
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);

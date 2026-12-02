@@ -106,6 +106,7 @@ export interface VocabularyItem {
   due: boolean;
   nextReviewAt: string;
   createdAt: string;
+  sceneSlug?: string | null;
 }
 
 export interface VocabularyList {

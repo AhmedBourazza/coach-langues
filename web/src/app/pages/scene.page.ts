@@ -4,7 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { Message, NewWord, Session, SessionSummary, apiError } from '../core/models';
-import { sceneText } from '../core/scenes';
+import { sceneImage, sceneText } from '../core/scenes';
+import { IconComponent, SCENE_ICON } from '../core/icon.component';
 import { I18n } from '../core/i18n';
 import { SpeechService } from '../core/speech.service';
 import { CallService } from '../core/call';
@@ -14,37 +15,38 @@ import { SessionSummaryComponent } from './session-summary.component';
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent],
   template: `
-    <header class="scene-head">
-      <a routerLink="/scenes" class="back-link">{{ i18n.t('scene.back') }}</a>
-      @if (session(); as s) {
-        <div class="scene-heading">
+    @if (session(); as s) {
+      <header class="sc-head">
+        <a routerLink="/scenes" class="sc-back" [attr.aria-label]="i18n.t('scene.back')"><app-icon name="back" /></a>
+        <img class="sc-thumb" [src]="image()" alt="" width="64" height="64" />
+        <div class="sc-title">
           <h1>{{ sceneTitle() }}</h1>
-          <span class="ai-tag" [title]="i18n.t('common.aiTagTitle')">{{ i18n.t('common.aiTag') }}</span>
-          <p class="stage-direction">({{ sceneDesc() }})</p>
+          <p class="sc-meta">
+            <span>{{ i18n.t('scenes.with', { role: lower(role()) }) }}</span>
+            <span class="ai-tag" [title]="i18n.t('common.aiTagTitle')">{{ i18n.t('common.aiTag') }}</span>
+          </p>
         </div>
-        <div class="coach-controls">
-          @if (call.supported && !summary()) {
-            <button type="button" class="call-button" [disabled]="sending() || ending()" (click)="askCall()" [title]="i18n.t('scene.callTitle')">
-              {{ i18n.t('scene.call') }}
-            </button>
-          }
+        <div class="sc-actions">
           @if (speech.canSpeak && !summary()) {
-            <button type="button" class="chip" [class.selected]="speech.autoRead()"
-                    [attr.aria-pressed]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())"
-                    [title]="i18n.t('scene.autoTitle')">
-              {{ speech.autoRead() ? '🔊' : '🔈' }} {{ i18n.t('scene.auto') }}
+            <button type="button" class="sc-chip" [class.on]="speech.autoRead()" [attr.aria-pressed]="speech.autoRead()"
+                    (click)="speech.setAutoRead(!speech.autoRead())" [title]="i18n.t('scene.autoTitle')">
+              <app-icon [name]="speech.autoRead() ? 'volume' : 'volume-off'" [size]="18" /> {{ i18n.t('scene.auto') }}
             </button>
           }
           @if (hasLearnerMessages() && !summary()) {
-            <button type="button" class="secondary" [disabled]="ending() || sending()" (click)="end()">
-              @if (ending()) { <span class="spinner" aria-hidden="true"></span> } @else { {{ i18n.t('scene.review') }} }
+            <button type="button" class="sc-chip strong" [disabled]="ending() || sending()" (click)="end()">
+              @if (ending()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="flag" [size]="18" /> }
+              {{ i18n.t('scene.review') }}
             </button>
           }
         </div>
+      </header>
+      @if (!summary()) {
+        <p class="sc-goal"><app-icon name="target" [size]="18" /> <span><strong>{{ i18n.t('scene.goal') }}</strong> {{ sceneDesc() }}</span></p>
       }
-    </header>
+    }
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
@@ -58,82 +60,105 @@ import { SessionSummaryComponent } from './session-summary.component';
     @if (summary(); as sum) {
       <app-session-summary [summary]="sum" (restart)="router.navigate(['/scenes'])" />
     } @else if (session(); as s) {
-      <div class="stage">
-        <div class="script" #scroller aria-live="polite">
+      <div class="sc-layout">
+        <section class="sc-chat" #scroller aria-live="polite">
           @for (m of messages(); track m.id) {
-            <div class="line" [class.learner]="m.role === 'User'" [class.coach]="m.role === 'Assistant'">
-              <span class="speaker">{{ m.role === 'User' ? i18n.t('common.you') : role() }}</span>
-              <p class="line-text">
-                {{ m.content }}
-                @if (m.role === 'Assistant' && speech.canSpeak) {
-                  <button type="button" class="speak" [class.playing]="speech.speakingText() === m.content"
-                          (click)="toggleSpeak(m.content)"
-                          [attr.aria-label]="speech.speakingText() === m.content ? i18n.t('common.stopListening') : i18n.t('common.listen')">
-                    {{ speech.speakingText() === m.content ? '⏹' : '🔊' }}
-                  </button>
-                }
-              </p>
-              @if (m.corrections.length) {
-                <div class="margin-notes">
-                  @for (c of m.corrections; track $index) {
-                    <div class="note">
-                      <s>{{ c.original }}</s> → <strong>{{ c.corrected }}</strong>
-                      <span class="why" dir="auto">{{ c.explanation }}</span>
+            @if (m.role === 'Assistant') {
+              <div class="sc-row partner">
+                <span class="sc-avatar partner" aria-hidden="true"><app-icon [name]="partnerIcon()" [size]="20" /></span>
+                <div class="sc-bubble-wrap">
+                  <span class="sc-name">{{ role() }}</span>
+                  <div class="sc-bubble" dir="auto">
+                    {{ m.content }}
+                    @if (speech.canSpeak) {
+                      <button type="button" class="sc-listen" [class.playing]="speech.speakingText() === m.content" (click)="toggleSpeak(m.content)"
+                              [attr.aria-label]="speech.speakingText() === m.content ? i18n.t('common.stopListening') : i18n.t('common.listen')">
+                        <app-icon [name]="speech.speakingText() === m.content ? 'stop' : 'volume'" [size]="16" />
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="sc-row me">
+                <div class="sc-bubble-wrap">
+                  <div class="sc-bubble" dir="auto">{{ m.content }}</div>
+                  @if (m.corrections.length) {
+                    <div class="sc-fixes">
+                      @for (c of m.corrections; track $index) {
+                        <div class="sc-fix">
+                          <p><s>{{ c.original }}</s> <app-icon name="send" [size]="14" /> <strong>{{ c.corrected }}</strong></p>
+                          <p class="why" dir="auto">{{ c.explanation }}</p>
+                        </div>
+                      }
                     </div>
+                  } @else if (m.id !== 'pending' && !m.id.startsWith('call-')) {
+                    <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
                   }
                 </div>
-              } @else if (m.role === 'User' && m.id !== 'pending') {
-                <div class="margin-notes perfect">{{ i18n.t('scene.perfect') }}</div>
-              }
-            </div>
+                <span class="sc-avatar me" aria-hidden="true">{{ initial() }}</span>
+              </div>
+            }
           }
           @if (sending()) {
-            <div class="line thinking">
-              <span class="speaker">{{ role() }}</span>
-              <p class="line-text"><span class="typing" [attr.aria-label]="i18n.t('scene.thinking')"><i></i><i></i><i></i></span></p>
+            <div class="sc-row partner">
+              <span class="sc-avatar partner" aria-hidden="true"><app-icon [name]="partnerIcon()" [size]="20" /></span>
+              <div class="sc-bubble typing-bubble"><span class="typing" [attr.aria-label]="i18n.t('scene.thinking')"><i></i><i></i><i></i></span></div>
             </div>
           }
-        </div>
+        </section>
 
-        <aside class="notebook" [attr.aria-label]="i18n.t('scene.notebookAria')">
-          <h2>{{ i18n.t('scene.notebook') }}</h2>
-          @for (w of words(); track w.term) {
-            <div class="word">
-              <strong>{{ w.term }}</strong> — <bdi>{{ w.translation }}</bdi>
-              @if (w.example) { <p>{{ w.example }}</p> }
-            </div>
-          } @empty {
-            <p class="muted small">{{ i18n.t('scene.notebookEmpty') }}</p>
-          }
+        <aside class="sc-words" [class.open]="wordsOpen()" [attr.aria-label]="i18n.t('scene.notebookAria')">
+          <button type="button" class="sc-words-head" (click)="wordsOpen.set(!wordsOpen())" [attr.aria-expanded]="wordsOpen()">
+            <app-icon name="book" [size]="18" />
+            <span>{{ i18n.t('scene.notebookAria') }}</span>
+            <span class="count">{{ words().length }}</span>
+          </button>
+          <div class="sc-words-list">
+            @for (w of words(); track w.term) {
+              <div class="sc-word">
+                <p><strong>{{ w.term }}</strong> <bdi class="muted">{{ w.translation }}</bdi></p>
+                @if (w.example) { <p class="ex">{{ w.example }}</p> }
+              </div>
+            } @empty {
+              <p class="muted small">{{ i18n.t('scene.notebookEmpty') }}</p>
+            }
+          </div>
         </aside>
       </div>
 
-      <form class="composer" (ngSubmit)="send()">
-        <span class="composer-label">{{ i18n.t('scene.composer') }}</span>
+      <form class="sc-composer" (ngSubmit)="send()">
         @if (speech.canListen) {
-          <button type="button" class="mic" [class.listening]="speech.listening()"
-                  [disabled]="sending() || speech.transcribing()"
-                  (click)="toggleMic()"
+          <button type="button" class="sc-round" [class.rec]="speech.listening()"
+                  [disabled]="sending() || speech.transcribing()" (click)="toggleMic()"
                   [attr.aria-label]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.speak')"
                   [title]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.dictate')">
-            {{ speech.transcribing() ? '⏳' : speech.listening() ? '⏹' : '🎤' }}
+            @if (speech.transcribing()) { <span class="spinner" aria-hidden="true"></span> }
+            @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
           </button>
         }
         <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off" [attr.aria-label]="i18n.t('scene.inputAria')"
-               [disabled]="sending() || speech.transcribing()" [placeholder]="micPlaceholder()" />
-        <button class="primary" type="submit" [disabled]="sending() || !text.trim()">{{ i18n.t('scene.send') }}</button>
+               [disabled]="sending() || speech.transcribing()" [placeholder]="micPlaceholder()" dir="auto" />
+        @if (call.supported) {
+          <button type="button" class="sc-round call" [disabled]="sending() || ending()" (click)="askCall()"
+                  [attr.aria-label]="i18n.t('scene.callTitle')" [title]="i18n.t('scene.callTitle')">
+            <app-icon name="phone" />
+          </button>
+        }
+        <button class="sc-send" type="submit" [disabled]="sending() || !text.trim()" [attr.aria-label]="i18n.t('scene.send')">
+          <span>{{ i18n.t('scene.sendShort') }}</span> <app-icon name="send" [size]="18" />
+        </button>
       </form>
     } @else if (!error()) {
-      <div class="stage" aria-busy="true">
-        <div class="script">
-          <div class="skeleton sk-bubble"></div>
-          <div class="skeleton sk-bubble me"></div>
-          <div class="skeleton sk-bubble"></div>
+      <div aria-busy="true">
+        <div class="sc-head"><span class="skeleton" style="width:64px;height:64px;border-radius:12px"></span><div style="flex:1"><div class="skeleton sk-title"></div><div class="skeleton sk-line w-30"></div></div></div>
+        <div class="sc-layout">
+          <div class="sc-chat"><div class="skeleton sk-bubble"></div><div class="skeleton sk-bubble me"></div><div class="skeleton sk-bubble"></div></div>
+          <aside class="sc-words"><div class="skeleton sk-line w-50"></div><div class="skeleton sk-line w-90"></div></aside>
         </div>
-        <aside class="notebook"><div class="skeleton sk-line w-50"></div><div class="skeleton sk-line w-90"></div><div class="skeleton sk-line w-70"></div></aside>
       </div>
     }
-  `,
+`,
 })
 export class ScenePage implements OnInit, OnDestroy {
   private api = inject(ApiService);
@@ -142,7 +167,10 @@ export class ScenePage implements OnInit, OnDestroy {
   speech = inject(SpeechService);
   call = inject(CallService);
   i18n = inject(I18n);
+  /** « Avec le serveur » : minuscule au début du rôle (sauf en arabe, sans majuscules). */
+  lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   consentOpen = signal(false);
+  wordsOpen = signal(false);
 
   /** Identifiant de la conversation, lié au paramètre de route :id. */
   id = input.required<string>();
@@ -159,6 +187,9 @@ export class ScenePage implements OnInit, OnDestroy {
   role = computed(() => sceneText(this.i18n, this.session()?.scenario.slug ?? '', 'role'));
   sceneTitle = computed(() => { const s = this.session()?.scenario; return s ? sceneText(this.i18n, s.slug, 'title', s.title) : ''; });
   sceneDesc = computed(() => { const s = this.session()?.scenario; return s ? sceneText(this.i18n, s.slug, 'desc', s.description) : ''; });
+  image = computed(() => sceneImage(this.session()?.scenario.slug ?? ''));
+  partnerIcon = computed(() => SCENE_ICON[this.session()?.scenario.slug ?? ''] ?? 'user');
+  initial = computed(() => (this.auth.profile()?.displayName.trim()[0] ?? '?').toUpperCase());
   hasLearnerMessages = computed(() => this.messages().some(m => m.role === 'User' && m.id !== 'pending'));
 
   private scroller = viewChild<ElementRef<HTMLElement>>('scroller');

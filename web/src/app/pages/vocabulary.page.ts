@@ -6,9 +6,12 @@ import { AuthService } from '../core/auth.service';
 import { SpeechService } from '../core/speech.service';
 import { MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/models';
 import { I18n } from '../core/i18n';
+import { IconComponent } from '../core/icon.component';
+import { sceneImage, sceneText } from '../core/scenes';
 import { TextKey } from '../core/i18n/en';
 
 type Mode = 'list' | 'review' | 'done';
+type Tab = 'all' | 'due' | 'mastered';
 
 /**
  * Vocabulaire relevé pendant les conversations, avec une révision en flashcards.
@@ -16,112 +19,148 @@ type Mode = 'list' | 'review' | 'done';
  */
 @Component({
   selector: 'app-vocabulary',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   template: `
-    <header class="page-head">
-      <div>
-        <span class="eyebrow">{{ data() ? lang(data()!.language) : '' }}</span>
-        <h1>{{ i18n.t('vocab.title') }} <em>{{ i18n.t('vocab.titleEm') }}</em></h1>
-      </div>
-      @if (mode() === 'list' && data(); as d) {
-        <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
-          {{ d.stats.due ? i18n.plural('vocab.review', d.stats.due) : i18n.t('vocab.nothingDue') }}
-        </button>
-      }
-    </header>
-
-    @if (error()) { <p class="error">{{ error() }}</p> }
-
-    @switch (mode()) {
-      @case ('review') {
-        @if (current(); as w) {
-          <div class="review-deck">
-            <p class="eyebrow">{{ i18n.t('vocab.card', { pos: position(), total: total() }) }}</p>
-            <div class="progress"><span [style.width.%]="(position() - 1) / total() * 100"></span></div>
-
-            <div class="flashcard">
-              <p class="term">
-                {{ w.term }}
-                @if (speech.canSpeak) {
-                  <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">🔊</button>
-                }
-              </p>
-              @if (w.example) { <p class="example">« {{ w.example }} »</p> }
-              @if (revealed()) {
-                <p class="translation" dir="auto">{{ w.translation }}</p>
-              }
-            </div>
-
-            @if (!revealed()) {
-              <button class="primary wide" type="button" (click)="revealed.set(true)">{{ i18n.t('vocab.flip') }}</button>
-            } @else {
-              <div class="answer">
-                <button class="secondary" type="button" [disabled]="answering()" (click)="answer(false)">{{ i18n.t('vocab.didntKnow') }}</button>
-                <button class="primary" type="button" [disabled]="answering()" (click)="answer(true)">{{ i18n.t('vocab.knew') }}</button>
-              </div>
-            }
-            <button class="link" type="button" (click)="stopReview()">{{ i18n.t('vocab.stop') }}</button>
-          </div>
-        }
-      }
-
-      @case ('done') {
-        <div class="curtain">
-          <h2>{{ i18n.t('vocab.done') }}</h2>
-          <p class="muted">{{ i18n.t('vocab.doneStat', { known: knownCount(), total: reviewedCount() }) }}</p>
-          <p><button class="primary" type="button" (click)="backToList()">{{ i18n.t('vocab.back') }}</button></p>
+    <div class="nb">
+      <header class="nb-head">
+        <div>
+          <span class="eyebrow">{{ data() ? lang(data()!.language) : '' }}</span>
+          <h1>{{ i18n.t('vocab.title') }} <em>{{ i18n.t('vocab.titleEm') }}</em></h1>
         </div>
-      }
+      </header>
 
-      @default {
-        @if (data(); as d) {
-          <div class="tally">
-            <div><strong>{{ d.stats.total }}</strong><span class="eyebrow">{{ i18n.t('vocab.words') }}</span></div>
-            <div><strong>{{ d.stats.due }}</strong><span class="eyebrow">{{ i18n.t('vocab.due') }}</span></div>
-            <div><strong>{{ d.stats.mastered }}</strong><span class="eyebrow">{{ i18n.t('vocab.mastered') }}</span></div>
-          </div>
+      @if (error()) { <p class="error">{{ error() }}</p> }
 
-          @if (d.items.length) {
-            <input class="search" type="search" name="q" [(ngModel)]="query" [placeholder]="i18n.t('vocab.search')" [attr.aria-label]="i18n.t('vocab.searchAria')" />
-            <ul class="vocab-list">
-              @for (w of filtered(); track w.id) {
-                <li class="index-card">
-                  <div>
-                    <span class="term">{{ w.term }}</span>
-                    @if (speech.canSpeak) {
-                      <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">🔊</button>
-                    }
-                  </div>
-                  <div class="translation" dir="auto">{{ w.translation }}</div>
-                  @if (w.example) { <p class="example">{{ w.example }}</p> }
-                  <div class="card-foot">
-                    <span class="dots" [title]="i18n.t('vocab.memory', { box: w.box, max: maxBox })">
-                      @for (i of boxes; track i) { <span class="dot" [class.on]="i <= w.box"></span> }
-                    </span>
-                    @if (w.due) { <span class="badge">{{ i18n.t('vocab.dueBadge') }}</span> }
-                    <button class="link danger small" type="button" (click)="remove(w)" [attr.aria-label]="i18n.t('vocab.removeAria', { term: w.term })">{{ i18n.t('vocab.remove') }}</button>
-                  </div>
-                </li>
-              } @empty {
-                <p class="muted">{{ i18n.t('vocab.noMatch', { q: query }) }}</p>
+      @switch (mode()) {
+        @case ('review') {
+          @if (current(); as w) {
+            <div class="nb-review">
+              <div class="nb-review-top">
+                <span>{{ i18n.t('vocab.card', { pos: position(), total: total() }) }}</span>
+                <button class="nb-close" type="button" (click)="stopReview()" [attr.aria-label]="i18n.t('vocab.stop')"><app-icon name="x" /></button>
+              </div>
+              <div class="progress"><span [style.width.%]="(position() - 1) / total() * 100"></span></div>
+
+              <div class="nb-flash" [class.flipped]="revealed()">
+                <p class="term">{{ w.term }}</p>
+                @if (speech.canSpeak) {
+                  <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })"><app-icon name="volume" /></button>
+                }
+                @if (w.example) { <p class="example">« {{ w.example }} »</p> }
+                @if (revealed()) { <p class="translation" dir="auto">{{ w.translation }}</p> }
+              </div>
+
+              @if (!revealed()) {
+                <button class="primary nb-wide" type="button" (click)="revealed.set(true)">{{ i18n.t('vocab.flip') }}</button>
+              } @else {
+                <div class="nb-answer">
+                  <button class="nb-no" type="button" [disabled]="answering()" (click)="answer(false)"><app-icon name="x" /> {{ i18n.t('vocab.didntKnow') }}</button>
+                  <button class="nb-yes" type="button" [disabled]="answering()" (click)="answer(true)"><app-icon name="check" /> {{ i18n.t('vocab.knew') }}</button>
+                </div>
               }
-            </ul>
-          } @else {
-            <div class="curtain">
-              <h2>{{ i18n.t('vocab.emptyTitle') }}</h2>
-              <p class="muted">{{ i18n.t('vocab.emptySub') }}</p>
-              <p><a class="primary" routerLink="/scenes">{{ i18n.t('vocab.emptyCta') }}</a></p>
             </div>
           }
-        } @else if (!error()) {
-          <div aria-busy="true">
-            <div class="sk-grid-3"><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div></div>
-            <div class="skeleton sk-line w-90" style="height:42px"></div>
-            <div class="sk-grid-3"><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div></div>
+        }
+
+        @case ('done') {
+          <div class="nb-empty">
+            <span class="nb-empty-icon"><app-icon name="trophy" [size]="40" /></span>
+            <h2>{{ i18n.t('vocab.done') }}</h2>
+            <p class="muted">{{ i18n.t('vocab.doneStat', { known: knownCount(), total: reviewedCount() }) }}</p>
+            <button class="primary" type="button" (click)="backToList()">{{ i18n.t('vocab.back') }}</button>
           </div>
         }
+
+        @default {
+          @if (data(); as d) {
+            @if (d.items.length) {
+              <section class="nb-stats">
+                <div class="nb-stat"><app-icon name="book" [size]="22" /><strong>{{ d.stats.total }}</strong><span>{{ i18n.t('vocab.words') }}</span></div>
+                <div class="nb-stat due"><app-icon name="cards" [size]="22" /><strong>{{ d.stats.due }}</strong><span>{{ i18n.t('vocab.due') }}</span></div>
+                <div class="nb-stat ok"><app-icon name="trophy" [size]="22" /><strong>{{ d.stats.mastered }}</strong><span>{{ i18n.t('vocab.mastered') }}</span></div>
+              </section>
+
+              <section class="nb-cta">
+                <div class="nb-cta-text">
+                  <strong>{{ d.stats.due ? i18n.plural('vocab.review', d.stats.due) : i18n.t('vocab.allDone') }}</strong>
+                  <span class="muted small">{{ i18n.t('vocab.hint') }}</span>
+                  <div class="nb-bar" [attr.aria-label]="i18n.t('vocab.progress', { p: masteredPct() })">
+                    <span [style.width.%]="masteredPct()"></span>
+                  </div>
+                  <span class="muted small">{{ i18n.t('vocab.progress', { p: masteredPct() }) }}</span>
+                </div>
+                <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
+                  @if (loadingReview()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="cards" [size]="18" /> }
+                  {{ i18n.t('vocab.start') }}
+                </button>
+              </section>
+
+              <div class="nb-toolbar">
+                <div class="nb-tabs" role="tablist">
+                  @for (t of tabs; track t) {
+                    <button type="button" role="tab" [class.on]="filter() === t" [attr.aria-selected]="filter() === t" (click)="filter.set(t)">
+                      {{ i18n.t(tabLabel[t]) }} <span>{{ count(t) }}</span>
+                    </button>
+                  }
+                </div>
+                <label class="nb-search">
+                  <app-icon name="search" [size]="18" />
+                  <input type="search" name="q" [(ngModel)]="query" [placeholder]="i18n.t('vocab.search')" [attr.aria-label]="i18n.t('vocab.searchAria')" />
+                </label>
+              </div>
+
+              @for (g of groups(); track g.slug) {
+                <section class="nb-group">
+                  <h2 class="nb-group-title">
+                    @if (g.slug) { <img [src]="img(g.slug)" alt="" width="32" height="32" /> }
+                    {{ g.title }} <span class="muted">· {{ g.items.length }}</span>
+                  </h2>
+                  <ul class="nb-list">
+                    @for (w of g.items; track w.id) {
+                      <li class="nb-row">
+                        <div class="nb-main">
+                          <p class="nb-term">
+                            <strong>{{ w.term }}</strong>
+                            @if (speech.canSpeak) {
+                              <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })"><app-icon name="volume" [size]="16" /></button>
+                            }
+                            <span class="nb-sep" aria-hidden="true">—</span>
+                            <bdi class="nb-tr">{{ w.translation }}</bdi>
+                          </p>
+                          @if (w.example) { <p class="nb-ex">{{ w.example }}</p> }
+                        </div>
+                        <div class="nb-side">
+                          <span class="nb-status" [class]="'nb-status ' + status(w)" [title]="i18n.t('vocab.memory', { box: w.box, max: maxBox })">
+                            {{ statusLabel(w) }}
+                          </span>
+                          @if (w.due) { <span class="nb-due" [title]="i18n.t('vocab.dueBadge')"></span> }
+                          <button class="nb-icon-btn danger" type="button" (click)="remove(w)" [attr.aria-label]="i18n.t('vocab.removeAria', { term: w.term })"><app-icon name="trash" [size]="16" /></button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              } @empty {
+                <p class="muted nb-nomatch">{{ query ? i18n.t('vocab.noMatch', { q: query }) : i18n.t('vocab.noneInTab') }}</p>
+              }
+            } @else {
+              <div class="nb-empty">
+                <span class="nb-empty-icon"><app-icon name="book" [size]="40" /></span>
+                <h2>{{ i18n.t('vocab.emptyTitle') }}</h2>
+                <p class="muted">{{ i18n.t('vocab.emptySub') }}</p>
+                <a class="primary" routerLink="/scenes">{{ i18n.t('vocab.emptyCta') }}</a>
+              </div>
+            }
+          } @else if (!error()) {
+            <div aria-busy="true">
+              <div class="sk-grid-3"><div class="skeleton sk-tile" style="height:90px"></div><div class="skeleton sk-tile" style="height:90px"></div><div class="skeleton sk-tile" style="height:90px"></div></div>
+              <div class="skeleton" style="height:90px;border-radius:14px;margin-bottom:18px"></div>
+              @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-line w-90" style="height:56px;border-radius:10px"></div> }
+            </div>
+          }
+        }
       }
-    }
+    </div>
 `,
 })
 export class VocabularyPage implements OnInit, OnDestroy {
@@ -137,6 +176,51 @@ export class VocabularyPage implements OnInit, OnDestroy {
   data = signal<VocabularyList | null>(null);
   error = signal<string | null>(null);
   query = '';
+
+  readonly tabs = ['all', 'due', 'mastered'] as const;
+  readonly tabLabel: Record<Tab, TextKey> = { all: 'vocab.tabAll', due: 'vocab.tabDue', mastered: 'vocab.tabMastered' };
+  filter = signal<Tab>('all');
+  img = sceneImage;
+
+  masteredPct = computed(() => {
+    const s = this.data()?.stats;
+    return s && s.total ? Math.round((s.mastered / s.total) * 100) : 0;
+  });
+
+  private matches(w: VocabularyItem, tab: Tab) {
+    return tab === 'all' || (tab === 'due' ? w.due : w.box >= MAX_BOX);
+  }
+
+  count(tab: Tab) {
+    return (this.data()?.items ?? []).filter(w => this.matches(w, tab)).length;
+  }
+
+  status(w: VocabularyItem) {
+    return w.box >= MAX_BOX ? 'mastered' : w.box === 1 ? 'new' : 'learning';
+  }
+
+  statusLabel(w: VocabularyItem) {
+    const st = this.status(w);
+    return st === 'mastered' ? this.i18n.t('vocab.statusMastered')
+      : st === 'new' ? this.i18n.t('vocab.statusNew')
+      : this.i18n.t('vocab.statusLearning', { box: w.box, max: MAX_BOX });
+  }
+
+  /** Mots filtrés, regroupés par scène d'origine (les mots sans scène à la fin). */
+  groups() {
+    const map = new Map<string, VocabularyItem[]>();
+    for (const w of this.filtered().filter(w => this.matches(w, this.filter()))) {
+      const key = w.sceneSlug ?? '';
+      map.set(key, [...(map.get(key) ?? []), w]);
+    }
+    return [...map.entries()]
+      .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : 0))
+      .map(([slug, items]) => ({
+        slug,
+        title: slug ? sceneText(this.i18n, slug, 'title', slug) : this.i18n.t('vocab.otherWords'),
+        items,
+      }));
+  }
 
   mode = signal<Mode>('list');
   queue = signal<VocabularyItem[]>([]);

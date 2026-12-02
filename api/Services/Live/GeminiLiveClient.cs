@@ -121,6 +121,25 @@ public class GeminiLiveClient(IConfiguration config, ILogger<GeminiLiveClient> l
             finally { _sendLock.Release(); }
         }
 
+        public async Task SendTextAsync(string text, CancellationToken ct)
+        {
+            var message = new JsonObject
+            {
+                ["clientContent"] = new JsonObject
+                {
+                    ["turns"] = new JsonArray(new JsonObject
+                    {
+                        ["role"] = "user",
+                        ["parts"] = new JsonArray(new JsonObject { ["text"] = text }),
+                    }),
+                    ["turnComplete"] = true,
+                },
+            };
+            await _sendLock.WaitAsync(ct);
+            try { await SendJsonAsync(ws, message, ct); }
+            finally { _sendLock.Release(); }
+        }
+
         public async IAsyncEnumerable<LiveEvent> ReadEventsAsync([EnumeratorCancellation] CancellationToken ct)
         {
             while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)

@@ -26,6 +26,9 @@ public interface ILiveVoiceSession : IAsyncDisposable
     /// <summary>Envoie un morceau de micro : PCM 16 bits mono, 16 kHz.</summary>
     Task SendAudioAsync(ReadOnlyMemory<byte> pcm16k, CancellationToken ct);
 
+    /// <summary>Envoie une consigne écrite qui déclenche une réplique (ex. : le partenaire parle en premier).</summary>
+    Task SendTextAsync(string text, CancellationToken ct);
+
     IAsyncEnumerable<LiveEvent> ReadEventsAsync(CancellationToken ct);
 }
 

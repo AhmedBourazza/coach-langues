@@ -7,10 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace CoachLangues.Api.Controllers;
 
 public record VocabularyItemDto(
-    Guid Id, string Term, string Translation, string? Example, int Box, bool Due, DateTime NextReviewAt, DateTime CreatedAt)
+    Guid Id, string Term, string Translation, string? Example, int Box, bool Due, DateTime NextReviewAt, DateTime CreatedAt,
+    string? SceneSlug = null)
 {
-    public static VocabularyItemDto From(VocabularyItem v, DateTime now) =>
-        new(v.Id, v.Term, v.Translation, v.Example, v.Box, v.NextReviewAt <= now, v.NextReviewAt, v.CreatedAt);
+    public static VocabularyItemDto From(VocabularyItem v, DateTime now, string? sceneSlug = null) =>
+        new(v.Id, v.Term, v.Translation, v.Example, v.Box, v.NextReviewAt <= now, v.NextReviewAt, v.CreatedAt, sceneSlug);
 }
 
 public record VocabularyStatsDto(int Total, int Due, int Mastered);
@@ -50,11 +51,18 @@ public class VocabularyController(AppDbContext db) : ControllerBase
             .OrderByDescending(v => v.CreatedAt)
             .ToListAsync(ct);
 
+        // Scène d'origine de chaque mot (pour regrouper le carnet par scène).
+        var sessionIds = items.Where(v => v.SessionId != null).Select(v => v.SessionId!.Value).Distinct().ToList();
+        var slugs = await db.Sessions.Where(x => sessionIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Scenario.Slug }).ToDictionaryAsync(x => x.Id, x => x.Slug, ct);
+
         var stats = new VocabularyStatsDto(
             items.Count,
             items.Count(v => v.NextReviewAt <= now),
             items.Count(v => v.Box >= MaxBox));
-        return new VocabularyListDto(language, stats, items.Select(v => VocabularyItemDto.From(v, now)).ToList());
+        return new VocabularyListDto(language, stats, items
+            .Select(v => VocabularyItemDto.From(v, now, v.SessionId is { } sid && slugs.TryGetValue(sid, out var slug) ? slug : null))
+            .ToList());
     }
 
     /// <summary>Mots à réviser maintenant, les plus en retard d'abord.</summary>
