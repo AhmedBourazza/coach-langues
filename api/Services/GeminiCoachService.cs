@@ -45,17 +45,35 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         return CoachPrompt.Normalize(Parse<SessionFeedback>(text));
     }
 
-    public async Task<List<Correction>> CorrectSpokenLineAsync(
-        ConversationSession session, User user, string line, CancellationToken ct = default)
+    private readonly string _correctionModel = config["Gemini:CorrectionModel"] ?? config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
+    private readonly int _correctionSamples = Math.Clamp(config.GetValue("Corrections:Samples", 2), 1, 3);
+
+    public async Task<List<Correction>> CheckLineAsync(
+        ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {
-        var contents = new JsonArray { Turn("user", $"LEARNER LINE (spoken): {line}") };
-        var text = await GenerateJsonAsync(
-            [CoachPrompt.SpokenLineSystem, CoachPrompt.Context(session, user)], contents, CorrectionsSchemaNode, 800, ct);
-        return Parse<SpokenCorrections>(text).Corrections ?? [];
+        var request = Corrections.Request(session, user, partnerLine, line, spoken);
+        // Plusieurs essais indépendants en parallèle ; seules les corrections présentes dans chacun sont gardées.
+        var samples = await Task.WhenAll(Enumerable.Range(0, _correctionSamples).Select(async _ =>
+        {
+            try
+            {
+                var contents = new JsonArray { Turn("user", request) };
+                var text = await GenerateJsonAsync([Corrections.System], contents, CorrectionsSchemaNode, 1200, ct, _correctionModel);
+                return Corrections.Clean(line, Parse<CorrectionList>(text).Corrections ?? [], user.Level);
+            }
+            catch (CoachAiException) { return null; } // un essai raté n'empêche pas les autres
+        }));
+
+        var ok = samples.Where(s => s is not null).ToList();
+        if (ok.Count == 0) throw new CoachAiException("Le service est indisponible pour le moment.");
+        var result = ok[0]!;
+        foreach (var other in ok.Skip(1)) result = Corrections.Vote(result, other);
+        logger.LogInformation("Correction : {Samples} essai(s), {Kept} correction(s) gardée(s)", ok.Count, result.Count);
+        return result;
     }
 
-    private static readonly JsonNode CorrectionsSchemaNode = JsonNode.Parse(CoachPrompt.CorrectionsSchema)!;
-    private record SpokenCorrections(List<Correction>? Corrections);
+    private static readonly JsonNode CorrectionsSchemaNode = JsonNode.Parse(Corrections.Schema)!;
+    private record CorrectionList(List<Correction>? Corrections);
 
     public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default)
     {
@@ -81,7 +99,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
 
     /// <summary>Appelle generateContent avec une réponse JSON contrainte par <paramref name="schema"/> et renvoie le texte JSON.</summary>
     private async Task<string> GenerateJsonAsync(
-        string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct)
+        string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct, string? model = null)
     {
         if (string.IsNullOrEmpty(_apiKey))
         {
@@ -104,7 +122,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             },
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{_model}:generateContent")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model ?? _model}:generateContent")
         {
             Content = JsonContent.Create(body),
         };

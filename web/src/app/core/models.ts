@@ -30,6 +30,9 @@ export interface Correction {
   original: string;
   corrected: string;
   explanation: string;
+  /** « error » (faute) ou « suggestion » (correct mais peu naturel). */
+  kind?: 'error' | 'suggestion';
+  category?: string | null;
 }
 
 export interface NewWord {

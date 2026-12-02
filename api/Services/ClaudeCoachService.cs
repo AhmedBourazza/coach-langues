@@ -55,17 +55,16 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
-    public async Task<List<Correction>> CorrectSpokenLineAsync(
-        ConversationSession session, User user, string line, CancellationToken ct = default)
+    public async Task<List<Correction>> CheckLineAsync(
+        ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {
-        var system = new List<BetaTextBlockParam>
+        var system = new List<BetaTextBlockParam> { new() { Text = Corrections.System } };
+        var messages = new List<BetaMessageParam>
         {
-            new() { Text = CoachPrompt.SpokenLineSystem },
-            new() { Text = CoachPrompt.Context(session, user) },
+            new BetaUserMessageParam { Content = Corrections.Request(session, user, partnerLine, line, spoken) },
         };
-        var messages = new List<BetaMessageParam> { new BetaUserMessageParam { Content = $"LEARNER LINE (spoken): {line}" } };
-        var json = await GenerateJsonAsync(system, messages, ToSchema(CoachPrompt.CorrectionsSchema), 2000, ct);
-        return Parse<SpokenCorrections>(json).Corrections ?? [];
+        var json = await GenerateJsonAsync(system, messages, ToSchema(Corrections.Schema), 2000, ct);
+        return Corrections.Clean(line, Parse<SpokenCorrections>(json).Corrections ?? [], user.Level);
     }
 
     private record SpokenCorrections(List<Correction>? Corrections);

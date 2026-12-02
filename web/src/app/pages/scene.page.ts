@@ -7,6 +7,7 @@ import { Message, NewWord, Session, SessionSummary, apiError } from '../core/mod
 import { sceneImage, sceneText } from '../core/scenes';
 import { IconComponent, SCENE_ICON } from '../core/icon.component';
 import { I18n } from '../core/i18n';
+import { TextKey } from '../core/i18n/en';
 import { SpeechService } from '../core/speech.service';
 import { CallService } from '../core/call';
 import { CallPanelComponent } from './call-panel.component';
@@ -86,7 +87,8 @@ import { SessionSummaryComponent } from './session-summary.component';
                   @if (m.corrections.length) {
                     <div class="sc-fixes">
                       @for (c of m.corrections; track $index) {
-                        <div class="sc-fix">
+                        <div class="sc-fix" [class.suggestion]="c.kind === 'suggestion'">
+                          <span class="sc-fix-tag">{{ c.kind === 'suggestion' ? i18n.t('fix.suggestion') : i18n.t('fix.error') }}@if (c.category) { · {{ category(c.category) }} }</span>
                           <p><s>{{ c.original }}</s> <app-icon name="send" [size]="14" /> <strong>{{ c.corrected }}</strong></p>
                           <p class="why" dir="auto">{{ c.explanation }}</p>
                         </div>
@@ -168,6 +170,7 @@ export class ScenePage implements OnInit, OnDestroy {
   call = inject(CallService);
   i18n = inject(I18n);
   /** « Avec le serveur » : minuscule au début du rôle (sauf en arabe, sans majuscules). */
+  category = (c: string) => this.i18n.t(`cat.${c}` as TextKey);
   lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   consentOpen = signal(false);
   wordsOpen = signal(false);

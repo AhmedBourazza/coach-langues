@@ -185,7 +185,7 @@ public class CallRelay(
             var session = await scopedDb.Sessions.Include(s => s.Scenario).Include(s => s.User)
                 .SingleAsync(s => s.Id == sessionId && s.UserId == userId);
 
-            var corrections = await ai.CorrectSpokenLineAsync(session, session.User, line);
+            var corrections = await ai.CheckLineAsync(session, session.User, null, line, spoken: true);
             var correctionsJson = JsonSerializer.Serialize(corrections);
             await scopedDb.Messages.Where(m => m.Id == messageId)
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson));

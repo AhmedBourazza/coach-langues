@@ -1,0 +1,77 @@
+using CoachLangues.Api.Data;
+using CoachLangues.Api.Services;
+
+namespace CoachLangues.Api.Tests;
+
+/// <summary>Vérifications du moteur de correction qui ne dépendent pas du modèle.</summary>
+public class CorrectionEngineTests
+{
+    private const string Line = "Yesterday I go to the cinema and I want eat a pizza.";
+
+    [Fact]
+    public void Une_correction_qui_ne_change_rien_est_rejetee()
+    {
+        var kept = Corrections.Clean("Yes, I would like a chocolate cake.",
+            [new("Yes, I would like a chocolate cake.", "Yes, I would like a chocolate cake", "…")], CefrLevel.B1);
+        Assert.Empty(kept);
+    }
+
+    [Fact]
+    public void Un_passage_absent_de_la_phrase_est_rejete()
+    {
+        var kept = Corrections.Clean(Line, [new("he goes", "he went", "…")], CefrLevel.B1);
+        Assert.Empty(kept);
+    }
+
+    [Fact]
+    public void Une_reecriture_de_toute_la_phrase_est_rejetee()
+    {
+        var kept = Corrections.Clean(Line,
+            [new("Yesterday I go to the cinema and I want eat a pizza", "Yesterday I went to the cinema and wanted to eat a pizza", "…")],
+            CefrLevel.B1);
+        Assert.Empty(kept);
+    }
+
+    [Fact]
+    public void Les_vraies_corrections_sont_gardees_sans_doublon_ni_chevauchement()
+    {
+        var kept = Corrections.Clean(Line,
+        [
+            new("go", "went", "passé", "error", "verb-tense"),
+            new("Go", "went", "doublon", "error", "verb-tense"),
+            new("want eat", "want to eat", "to + verbe", "error", "verb-form"),
+            new("want", "wanted", "chevauche", "error", "verb-tense"),
+        ], CefrLevel.B1);
+
+        Assert.Equal(["go", "want eat"], kept.Select(c => c.Original));
+        Assert.Equal("verb-form", kept[1].Category);
+    }
+
+    [Fact]
+    public void Les_suggestions_ne_sont_pas_montrees_aux_debutants()
+    {
+        var suggestion = new Correction("I want", "I'd like", "plus poli", Corrections.Suggestion, "register");
+        Assert.Empty(Corrections.Clean(Line, [suggestion], CefrLevel.A2));
+        Assert.Single(Corrections.Clean(Line, [suggestion], CefrLevel.B2));
+    }
+
+    [Fact]
+    public void Une_categorie_inconnue_est_ignoree_et_la_ponctuation_ne_compte_pas()
+    {
+        var kept = Corrections.Clean("I want eat, please", [new("want eat,", "want to eat,", "…", "error", "inventée")], CefrLevel.A2);
+        var c = Assert.Single(kept);
+        Assert.Null(c.Category);
+    }
+
+    [Fact]
+    public void Le_vote_ne_garde_que_ce_que_les_deux_essais_proposent()
+    {
+        List<Correction> a = [new("go", "went", "x"), new("a pizza", "the pizza", "y")];
+        List<Correction> b = [new("Go", "went", "z"), new("want eat", "want to eat", "w")];
+
+        var voted = Corrections.Vote(a, b);
+
+        Assert.Equal("go", Assert.Single(voted).Original);
+        Assert.Equal(a, Corrections.Vote(a, null));   // un essai raté : l'autre suffit
+    }
+}

@@ -12,7 +12,7 @@ namespace CoachLangues.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/sessions")]
-public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config) : ControllerBase
+public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<SessionsController> logger) : ControllerBase
 {
     private int FreeDailySessions => config.GetValue("Plans:FreeDailySessions", 3);
     private int DemoDailySessions => config.GetValue("Plans:DemoDailySessions", 2);
@@ -144,9 +144,24 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         var userMsg = new ChatMessage { SessionId = session.Id, Role = ChatRole.User, Content = req.Text.Trim() };
         var history = session.Messages.OrderBy(m => m.CreatedAt).Append(userMsg).ToList();
 
+        // La réponse du partenaire et la correction tournent en parallèle : la correction n'allonge pas l'attente.
+        var partnerLine = session.Messages.Where(m => m.Role == ChatRole.Assistant).OrderBy(m => m.CreatedAt).LastOrDefault()?.Content;
+        var turnTask = ai.NextTurnAsync(session, session.User, history, ct);
+        var checkTask = ai.CheckLineAsync(session, session.User, partnerLine, userMsg.Content, spoken: false, ct);
+
         CoachTurn turn;
-        try { turn = await ai.NextTurnAsync(session, session.User, history, ct); }
+        try { turn = await turnTask; }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
+
+        List<Correction> corrections;
+        try { corrections = await checkTask; }
+        catch (CoachAiException ex)
+        {
+            // Sans correction, la conversation continue quand même.
+            logger.LogWarning(ex, "Correction indisponible pour ce message");
+            corrections = [];
+        }
+        turn = turn with { Corrections = corrections };
 
         userMsg.CorrectionsJson = JsonSerializer.Serialize(turn.Corrections);
         var aiMsg = new ChatMessage

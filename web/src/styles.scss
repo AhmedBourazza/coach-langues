@@ -1642,3 +1642,7 @@ form.sc-composer {
   .nb-tabs { width: 100%; button { flex: 1; padding: 7px 8px; } }
   .nb-row { align-items: flex-start; }
 }
+.sc-fix-tag { display: block; font-family: var(--mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--vermilion-ink); margin-bottom: 2px; }
+.sc-fix.suggestion { border-inline-start-color: var(--mustard); background: color-mix(in srgb, var(--mustard) 14%, var(--paper-2));
+  .sc-fix-tag { color: color-mix(in srgb, var(--mustard) 55%, var(--ink)); }
+  strong { color: color-mix(in srgb, var(--mustard) 45%, var(--ink)); } }
