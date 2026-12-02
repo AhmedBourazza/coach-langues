@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Scenario, Session, SessionSummary, TurnResponse, VocabularyItem, VocabularyList } from './models';
+import { Scenario, Session, SessionSummary, TurnResponse, Usage, VocabularyItem, VocabularyList } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -13,6 +13,11 @@ export class ApiService {
 
   startSession(scenarioId: number) {
     return firstValueFrom(this.http.post<Session>('/api/sessions', { scenarioId }));
+  }
+
+  /** Scènes démarrées aujourd'hui et limite de l'offre gratuite. */
+  usage() {
+    return firstValueFrom(this.http.get<Usage>('/api/sessions/usage'));
   }
 
   /** Conversation en cours, ou null s'il n'y en a pas. */

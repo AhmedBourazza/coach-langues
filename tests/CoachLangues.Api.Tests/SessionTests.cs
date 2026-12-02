@@ -81,6 +81,18 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Le_compteur_du_jour_est_disponible_sans_scene_en_cours()
+    {
+        var user = await NewUserAsync();
+        var before = await user.GetAsync<UsageDto>("/api/sessions/usage");
+        await user.StartSessionAsync();
+        var after = await user.GetAsync<UsageDto>("/api/sessions/usage");
+
+        Assert.Equal(new UsageDto(0, 3), before);
+        Assert.Equal(new UsageDto(1, 3), after);
+    }
+
+    [Fact]
     public async Task Un_compte_premium_n_a_pas_de_limite()
     {
         var user = await NewUserAsync();

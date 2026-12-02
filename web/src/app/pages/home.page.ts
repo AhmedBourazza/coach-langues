@@ -18,7 +18,7 @@ interface SceneCard { title: string; img: string; alt: string; level: string }
         <p class="hero-sub">Joue des scènes du quotidien.<br />Progresse en parlant.</p>
         <div class="hero-cta">
           @if (auth.profile()) {
-            <a class="primary" routerLink="/coach">Aller en scène →</a>
+            <a class="primary" routerLink="/scenes">Aller en scène →</a>
           } @else {
             <a class="primary" routerLink="/login" [queryParams]="{ mode: 'register' }">Commencer gratuitement</a>
             <a class="link" routerLink="/login">J’ai un compte</a>
@@ -86,7 +86,7 @@ interface SceneCard { title: string; img: string; alt: string; level: string }
       <app-logo size="large" [wordmark]="false" />
       <h2>Ton prochain rôle t’attend.</h2>
       @if (auth.profile()) {
-        <a class="primary inverse" routerLink="/coach">Aller en scène →</a>
+        <a class="primary inverse" routerLink="/scenes">Aller en scène →</a>
       } @else {
         <a class="primary inverse" routerLink="/login" [queryParams]="{ mode: 'register' }">Monter sur scène</a>
       }

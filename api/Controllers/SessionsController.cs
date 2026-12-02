@@ -92,6 +92,15 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         });
     }
 
+    /// <summary>Scènes démarrées aujourd'hui et limite de l'offre (null si Premium).</summary>
+    [HttpGet("usage")]
+    public async Task<ActionResult<UsageDto>> Usage(CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([User.UserId()], ct);
+        if (user is null) return Unauthorized();
+        return await GetUsage(user, ct);
+    }
+
     /// <summary>Conversation en cours (la plus récente non terminée), ou 204 s'il n'y en a pas.</summary>
     [HttpGet("current")]
     public async Task<ActionResult<SessionDto>> Current(CancellationToken ct)

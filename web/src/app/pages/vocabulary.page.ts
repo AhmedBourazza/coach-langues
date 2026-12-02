@@ -108,7 +108,7 @@ type Mode = 'list' | 'review' | 'done';
             <div class="curtain">
               <h2>Ton carnet est vide.</h2>
               <p class="muted">Joue une scène pour le remplir.</p>
-              <p><a class="primary" routerLink="/coach">Jouer une scène</a></p>
+              <p><a class="primary" routerLink="/scenes">Jouer une scène</a></p>
             </div>
           }
         } @else if (!error()) {

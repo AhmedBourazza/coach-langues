@@ -2,7 +2,7 @@
   <a routerLink="/" class="brand" aria-label="Réplique — accueil"><app-logo /></a>
   @if (auth.profile(); as p) {
     <nav class="nav" aria-label="Navigation principale">
-      <a routerLink="/coach" routerLinkActive="active">Scène</a>
+      <a routerLink="/scenes" routerLinkActive="active">Scènes</a>
       <a routerLink="/vocabulaire" routerLinkActive="active">Carnet</a>
       <a routerLink="/onboarding" routerLinkActive="active" class="who"><bdi>{{ p.displayName }}</bdi></a>
       <button type="button" class="nav-out" (click)="auth.logout()">Sortir</button>
