@@ -25,8 +25,17 @@ builder.Services.AddOpenApi();
 var connectionString = config.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Configure 'ConnectionStrings:Default' avec une chaîne de connexion PostgreSQL.");
+
+// Plafond de connexions par instance : (nombre d'instances × plafond) doit rester sous max_connections
+// de PostgreSQL (100 par défaut). Au-delà, la base refuse les connexions (« too many clients »).
+// Les requêtes en surplus attendent une connexion libre dans le pool au lieu d'échouer.
+var npgsqlBuilder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+if (!connectionString.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase)
+    && !connectionString.Contains("Max Pool Size", StringComparison.OrdinalIgnoreCase))
+    npgsqlBuilder.MaxPoolSize = config.GetValue("Database:MaxPoolSize", 30);
+
 builder.Services.AddDbContextPool<AppDbContext>(o =>
-    o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
+    o.UseNpgsql(npgsqlBuilder.ConnectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

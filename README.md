@@ -90,7 +90,10 @@ web/src/app/
 
 - **API sans état** : authentification par jeton JWT, aucune session en mémoire → on peut lancer plusieurs instances
   derrière un équilibreur de charge (même `Jwt:Key` partout).
-- **PostgreSQL** (dev, test et production) : `ConnectionStrings__Default`. Clés étrangères et contraintes de validation en base. Pool de connexions,
+- **PostgreSQL** (dev, test et production) : `ConnectionStrings__Default`. Clés étrangères et contraintes de validation en base.
+  Chaque instance ouvre au plus `Database:MaxPoolSize` connexions (30 par défaut) : garder
+  *nombre d'instances × MaxPoolSize* sous `max_connections` de PostgreSQL (100 par défaut),
+  ou passer par un pooler (PgBouncer, pooler de l'hébergeur) au-delà de 3 instances. Pool de connexions,
   nouvelles tentatives automatiques sur erreur passagère, migrations appliquées au démarrage avec verrou
   (plusieurs instances peuvent démarrer en même temps). Base locale : `docker compose up -d`.
 - **Limitation de débit** : 20 actions coûteuses par minute et par utilisateur (conversation, critique, dictée),
@@ -101,8 +104,10 @@ web/src/app/
 - **Santé** : `GET /health` (vérifie la base) pour l'hébergeur ou l'équilibreur de charge.
 - **Front** : fichiers statiques (`ng build`), à servir depuis un CDN.
 
-Mesure locale (ancienne base SQLite, une instance) : 60 inscriptions simultanées sans erreur en 4,4 s ;
-3 000 lectures authentifiées avec 100 clients en parallèle : ~1 700 req/s, p95 90 ms, 0 erreur.
+Mesures locales (PostgreSQL 16 dans Docker, poste de développement) :
+- 2 instances démarrées en même temps sur une base vide : migrations appliquées une seule fois (verrou EF).
+- 120 inscriptions simultanées sur 2 instances : 0 erreur.
+- 6 000 lectures authentifiées, 100 clients, 2 instances : ~3 400 req/s, p99 74 ms, 0 erreur.
 
 ## Prochaines étapes
 
