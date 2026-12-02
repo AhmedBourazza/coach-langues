@@ -11,8 +11,8 @@ export class ApiService {
     return firstValueFrom(this.http.get<Scenario[]>('/api/scenarios'));
   }
 
-  startSession(scenarioId: number, unitId?: number) {
-    return firstValueFrom(this.http.post<Session>('/api/sessions', { scenarioId, unitId }));
+  startSession(scenarioId: number) {
+    return firstValueFrom(this.http.post<Session>('/api/sessions', { scenarioId }));
   }
 
   /** Scènes démarrées aujourd'hui et limite de l'offre gratuite. */

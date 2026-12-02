@@ -73,7 +73,6 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
-builder.Services.AddScoped<LessonService>();
 builder.Services.AddScoped<PrivacyMaintenance>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées

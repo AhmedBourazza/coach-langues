@@ -33,8 +33,6 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
         var scenario = await db.Scenarios.FindAsync([req.ScenarioId], ct);
         if (scenario is null) return NotFound(new { message = "Scénario introuvable." });
-        if (req.UnitId is { } unitId && Curriculum.Find(unitId)?.ScenarioId != scenario.Id)
-            return BadRequest(new { message = "Scénario introuvable." });
 
         if (GlobalDailySessions > 0
             && await db.Sessions.CountAsync(s => s.StartedAt >= DateTime.UtcNow.Date, ct) >= GlobalDailySessions)
@@ -42,7 +40,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
         // La place dans le quota est réservée AVANT l'appel au modèle, de façon atomique :
         // des démarrages simultanés ne peuvent pas dépasser la limite.
-        var reserved = await ReserveSessionAsync(user, scenario, req.UnitId, ct);
+        var reserved = await ReserveSessionAsync(user, scenario, ct);
         if (reserved is not { } r)
             return StatusCode(402, new { message = $"Tu as utilisé tes {(user.IsDemo ? DemoDailySessions : FreeDailySessions)} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
         var (session, usage) = r;
@@ -79,7 +77,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     /// (pg_advisory_xact_lock) : deux requêtes simultanées du même utilisateur passent l'une après l'autre.
     /// Renvoie null si le quota est atteint.
     /// </summary>
-    private async Task<(ConversationSession Session, UsageDto Usage)?> ReserveSessionAsync(User user, Scenario scenario, int? unitId, CancellationToken ct)
+    private async Task<(ConversationSession Session, UsageDto Usage)?> ReserveSessionAsync(User user, Scenario scenario, CancellationToken ct)
     {
         var lockKey = BitConverter.ToInt64(user.Id.ToByteArray(), 0);
         var strategy = db.Database.CreateExecutionStrategy();
@@ -95,7 +93,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             var session = new ConversationSession
             {
                 UserId = user.Id, User = user, ScenarioId = scenario.Id, Scenario = scenario,
-                TargetLanguage = user.TargetLanguage!, UnitId = unitId,
+                TargetLanguage = user.TargetLanguage!,
             };
             db.Sessions.Add(session);
             await db.SaveChangesAsync(ct);
@@ -190,7 +188,6 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         if (session is null) return NotFound();
 
         session.EndedAt ??= DateTime.UtcNow;
-        if (session.UnitId is { } sceneUnit) await UnitsController.MarkSceneDoneAsync(db, session.User, sceneUnit, ct);
         var history = session.Messages.OrderBy(m => m.CreatedAt).ToList();
         var hasLearnerMessages = history.Any(m => m.Role == ChatRole.User);
 
@@ -310,5 +307,5 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
     private static SessionDto ToDto(ConversationSession s, List<NewWord> words, UsageDto usage) => new(
         s.Id, ScenarioDto.From(s.Scenario), s.TargetLanguage, s.StartedAt, s.EndedAt,
-        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), words, usage, s.UnitId);
+        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), words, usage);
 }

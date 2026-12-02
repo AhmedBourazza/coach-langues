@@ -11,7 +11,6 @@ import { TextKey } from '../core/i18n/en';
 import { SpeechService } from '../core/speech.service';
 import { CallService } from '../core/call';
 import { CallPanelComponent } from './call-panel.component';
-import { PathService } from '../core/path';
 import { SessionSummaryComponent } from './session-summary.component';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
@@ -45,16 +44,7 @@ import { SessionSummaryComponent } from './session-summary.component';
           }
         </div>
       </header>
-      @if (!summary() && missions().length) {
-        <div class="sc-goal sc-missions">
-          <app-icon name="target" [size]="18" />
-          <div>
-            <strong>{{ i18n.t('unit.missions') }}</strong>
-            <ol>@for (m of missions(); track $index) { <li dir="auto">{{ m }}</li> }</ol>
-          </div>
-          <a class="sc-unit-link" [routerLink]="['/parcours', s.unitId]">{{ i18n.t('unit.backToUnit') }}</a>
-        </div>
-      } @else if (!summary()) {
+      @if (!summary()) {
         <p class="sc-goal"><app-icon name="target" [size]="18" /> <span><strong>{{ i18n.t('scene.goal') }}</strong> {{ sceneDesc() }}</span></p>
       }
     }
@@ -69,7 +59,7 @@ import { SessionSummaryComponent } from './session-summary.component';
     }
 
     @if (summary(); as sum) {
-      <app-session-summary [summary]="sum" [missions]="missions()" [unitId]="session()?.unitId ?? null" (restart)="router.navigate(['/scenes'])" />
+      <app-session-summary [summary]="sum" (restart)="router.navigate(['/scenes'])" />
     } @else if (session(); as s) {
       <div class="sc-layout">
         <section class="sc-chat" #scroller aria-live="polite">
@@ -200,9 +190,6 @@ export class ScenePage implements OnInit, OnDestroy {
   category = (c: string) => this.i18n.t(`cat.${c}` as TextKey);
   lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   consentOpen = signal(false);
-  /** Missions de l'unité (scène jouée depuis le parcours). */
-  missions = signal<string[]>([]);
-  private path = inject(PathService);
   wordsOpen = signal(false);
 
   /** Identifiant de la conversation, lié au paramètre de route :id. */
@@ -242,7 +229,6 @@ export class ScenePage implements OnInit, OnDestroy {
     try {
       const s = await this.api.session(this.id());
       this.session.set(s);
-      if (s.unitId) this.path.unit(s.unitId).then(u => this.missions.set(u.content.missions)).catch(() => {});
       if (s.endedAt) {
         // Scène terminée (lien ou rechargement) : on affiche directement sa critique.
         this.summary.set(await this.api.summary(s.id));

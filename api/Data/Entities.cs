@@ -38,8 +38,6 @@ public class Scenario
     /// <summary>Rôle joué par l'IA et contexte de la situation (en anglais, pour le prompt).</summary>
     public required string AiRole { get; set; }
     public CefrLevel MinLevel { get; set; } = CefrLevel.A1;
-    /// <summary>False pour les scènes propres au parcours (absentes de la grille des scènes libres).</summary>
-    public bool Listed { get; set; } = true;
 }
 
 public class ConversationSession
@@ -57,9 +55,6 @@ public class ConversationSession
     /// <summary>Bilan généré à la fin de la conversation (JSON), null tant qu'elle n'est pas terminée.</summary>
     public string? SummaryJson { get; set; }
     public int? Score { get; set; }
-
-    /// <summary>Unité du parcours jouée dans cette scène (null pour une scène libre).</summary>
-    public int? UnitId { get; set; }
 
     /// <summary>Durée cumulée des appels vocaux de cette scène, en secondes (quota de minutes par jour).</summary>
     public int CallSeconds { get; set; }
@@ -107,29 +102,4 @@ public class LoginThrottle
     public int Failures { get; set; }
     public DateTime WindowStart { get; set; }
     public DateTime? LockedUntil { get; set; }
-}
-
-/// <summary>Contenu généré d'une unité (mots, leçon, exercices, test), une fois par langue apprise et langue maternelle.</summary>
-public class UnitContent
-{
-    public int Id { get; set; }
-    public int UnitId { get; set; }
-    public required string TargetLanguage { get; set; }
-    public required string NativeLanguage { get; set; }
-    public required string Json { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-
-/// <summary>Avancement d'un apprenant dans une unité du parcours.</summary>
-public class UnitProgress
-{
-    public Guid UserId { get; set; }
-    public int UnitId { get; set; }
-    public required string TargetLanguage { get; set; }
-    public bool LessonDone { get; set; }
-    public int? PracticeBest { get; set; }
-    public bool SceneDone { get; set; }
-    public int? QuizBest { get; set; }
-    public DateTime? CompletedAt { get; set; }
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

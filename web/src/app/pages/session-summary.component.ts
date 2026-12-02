@@ -29,20 +29,6 @@ import { sceneText } from '../core/scenes';
         }
       </header>
 
-      @if (missions().length && s.feedback?.missions?.length) {
-        <section class="review-missions">
-          <h3>{{ i18n.t('unit.missions') }}</h3>
-          <ul>
-            @for (m of missions(); track $index) {
-              <li [class.done]="s.feedback?.missions?.[$index]">
-                <span class="mk" [attr.aria-label]="s.feedback?.missions?.[$index] ? i18n.t('unit.missionDone') : i18n.t('unit.missionTodo')">{{ s.feedback?.missions?.[$index] ? '✓' : '○' }}</span>
-                <span dir="auto">{{ m }}</span>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
       <div class="review-stats">
         <div><strong>{{ s.stats.learnerMessages }}</strong><span class="eyebrow">{{ i18n.t('review.lines') }}</span></div>
         <div><strong>{{ s.stats.messagesWithoutError }}</strong><span class="eyebrow">{{ i18n.t('review.clean') }}</span></div>
@@ -106,11 +92,7 @@ import { sceneText } from '../core/scenes';
 
       <div class="review-actions">
         @if (s.words.length) { <a class="secondary" routerLink="/vocabulaire">{{ i18n.t('review.toNotebook') }}</a> }
-        @if (unitId()) {
-          <a class="primary" [routerLink]="['/parcours', unitId()]">{{ i18n.t('unit.backToUnit') }}</a>
-        } @else {
-          <button class="primary" type="button" (click)="restart.emit()">{{ i18n.t('review.newScene') }}</button>
-        }
+        <button class="primary" type="button" (click)="restart.emit()">{{ i18n.t('review.newScene') }}</button>
       </div>
     </article>
   `,
@@ -118,8 +100,6 @@ import { sceneText } from '../core/scenes';
 export class SessionSummaryComponent {
   summary = input.required<SessionSummary>();
   restart = output<void>();
-  missions = input<string[]>([]);
-  unitId = input<number | null>(null);
   i18n = inject(I18n);
 
   title = computed(() => sceneText(this.i18n, this.summary().scenarioSlug ?? '', 'title', this.summary().scenarioTitle));
