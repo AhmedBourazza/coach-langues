@@ -19,7 +19,10 @@ public class GeminiLiveClient(IConfiguration config, ILogger<GeminiLiveClient> l
     {
         var apiKey = config["Gemini:ApiKey"] ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
         if (string.IsNullOrEmpty(apiKey))
-            throw new CoachAiException("Le service vocal n'est pas configuré (clé Gemini manquante).");
+        {
+            logger.LogError("Clé Gemini:ApiKey manquante");
+            throw new CoachAiException("Le service vocal est indisponible pour le moment.");
+        }
         var model = config["Gemini:LiveModel"] ?? "gemini-3.8-live";
 
         var ws = new ClientWebSocket();

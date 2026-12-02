@@ -10,7 +10,7 @@ import { CallService } from '../core/call';
         @if (consent()) {
           <span class="eyebrow">Avant ton premier appel</span>
           <h2>Appel avec {{ role().toLowerCase() }}</h2>
-          <p>Ta voix est transmise à Google (Gemini) le temps de l’appel pour que ton partenaire te réponde.
+          <p>Ta voix est transmise à notre service vocal le temps de l’appel pour que ton partenaire te réponde.
             Seule la <strong>transcription</strong> est conservée, jamais l’enregistrement.</p>
           <p class="muted small">Conseil : mets des écouteurs pour une meilleure qualité.</p>
           <div class="call-actions">
@@ -29,8 +29,12 @@ import { CallService } from '../core/call';
           @if (call.state() === 'live') {
             <p class="call-time">{{ clock(call.seconds()) }} <span class="muted">/ {{ clock(call.maxSeconds()) }}</span></p>
             <div class="captions" aria-live="polite">
-              @if (call.partnerCaption()) { <p><span class="speaker">{{ role() }}</span> {{ call.partnerCaption() }}</p> }
-              @if (call.learnerCaption()) { <p class="me"><span class="speaker">Toi</span> {{ call.learnerCaption() }}</p> }
+              @if (call.partnerCaption()) {
+                <p><span class="speaker">{{ role() }}</span> <bdi dir="auto">{{ tail(call.partnerCaption()) }}</bdi></p>
+              }
+              @if (call.learnerCaption()) {
+                <p class="me"><span class="speaker">Toi</span> <bdi dir="auto">{{ tail(call.learnerCaption()) }}</bdi></p>
+              }
               @if (!call.partnerCaption() && !call.learnerCaption()) { <p class="muted">Parle quand tu veux…</p> }
             </div>
           }
@@ -74,6 +78,15 @@ export class CallPanelComponent {
     service: 'La communication a été coupée.',
     hangup: 'Tu as raccroché.',
   } as Record<string, string>)[this.call.endReason() ?? 'hangup'] ?? 'Appel terminé.');
+
+  /** Sous-titres façon film : seulement les derniers mots (le texte complet est dans le script). */
+  tail(text: string, max = 140) {
+    const t = text.trim();
+    if (t.length <= max) return t;
+    const cut = t.slice(-max);
+    const space = cut.indexOf(' ');
+    return '… ' + (space > 0 && space < 30 ? cut.slice(space + 1) : cut);
+  }
 
   clock(total: number) {
     const s = Math.max(0, total);

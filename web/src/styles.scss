@@ -692,6 +692,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .call-card {
   width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: var(--paper-2);
   border: 1.5px solid var(--ink);
   border-radius: 14px;
@@ -729,13 +731,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .call-time { font-family: var(--mono); font-size: 1.1rem; }
 .captions {
   min-height: 74px;
+  max-height: 168px;
+  overflow: hidden;
   text-align: left;
   border-top: 1px dashed var(--rule);
   border-bottom: 1px dashed var(--rule);
-  padding: 8px 2px;
+  padding: 10px 2px;
   font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.45;
   p { margin: 4px 0; }
-  .me { font-family: var(--body); font-weight: 700; }
+  .me { font-family: var(--body); font-size: .92rem; color: var(--ink-soft); }
   .speaker { font-family: var(--mono); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin-right: 6px; }
 }
 .call-actions {

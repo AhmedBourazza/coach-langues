@@ -84,7 +84,10 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(_apiKey))
-            throw new CoachAiException("Le service n'est pas configuré (clé Gemini manquante).");
+        {
+            logger.LogError("Clé Gemini:ApiKey manquante");
+            throw new CoachAiException("Le service est indisponible pour le moment.");
+        }
 
         var system = new JsonArray();
         foreach (var part in systemParts) system.Add(new JsonObject { ["text"] = part });

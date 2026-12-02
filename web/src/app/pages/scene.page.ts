@@ -189,7 +189,7 @@ export class ScenePage implements OnInit, OnDestroy {
     }
   }
 
-  /** Premier appel : on demande d'abord le consentement (voix transmise à Google le temps de l'appel). */
+  /** Premier appel : on demande d'abord le consentement (voix transmise au service vocal le temps de l'appel). */
   askCall() {
     if (this.call.hasConsent()) this.startCall();
     else this.consentOpen.set(true);
