@@ -55,6 +55,21 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
+    public async Task<List<Correction>> CorrectSpokenLineAsync(
+        ConversationSession session, User user, string line, CancellationToken ct = default)
+    {
+        var system = new List<BetaTextBlockParam>
+        {
+            new() { Text = CoachPrompt.SpokenLineSystem },
+            new() { Text = CoachPrompt.Context(session, user) },
+        };
+        var messages = new List<BetaMessageParam> { new BetaUserMessageParam { Content = $"LEARNER LINE (spoken): {line}" } };
+        var json = await GenerateJsonAsync(system, messages, ToSchema(CoachPrompt.CorrectionsSchema), 2000, ct);
+        return Parse<SpokenCorrections>(json).Corrections ?? [];
+    }
+
+    private record SpokenCorrections(List<Correction>? Corrections);
+
     /// <summary>L'API Messages n'accepte pas d'audio : la transcription serveur n'est disponible qu'avec Gemini.</summary>
     public Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default) =>
         throw new CoachAiException("La dictée n'est pas disponible dans ce navigateur. Essaie Chrome ou Edge.");

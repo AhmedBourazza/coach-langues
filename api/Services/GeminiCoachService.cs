@@ -45,6 +45,18 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         return CoachPrompt.Normalize(Parse<SessionFeedback>(text));
     }
 
+    public async Task<List<Correction>> CorrectSpokenLineAsync(
+        ConversationSession session, User user, string line, CancellationToken ct = default)
+    {
+        var contents = new JsonArray { Turn("user", $"LEARNER LINE (spoken): {line}") };
+        var text = await GenerateJsonAsync(
+            [CoachPrompt.SpokenLineSystem, CoachPrompt.Context(session, user)], contents, CorrectionsSchemaNode, 800, ct);
+        return Parse<SpokenCorrections>(text).Corrections ?? [];
+    }
+
+    private static readonly JsonNode CorrectionsSchemaNode = JsonNode.Parse(CoachPrompt.CorrectionsSchema)!;
+    private record SpokenCorrections(List<Correction>? Corrections);
+
     public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default)
     {
         var contents = new JsonArray

@@ -1,0 +1,36 @@
+namespace CoachLangues.Api.Services.Live;
+
+/// <summary>Paramètres d'un appel vocal : consignes du partenaire de scène et voix.</summary>
+public record LiveSetup(string SystemInstruction, string Voice);
+
+/// <summary>Événements renvoyés par le modèle vocal pendant un appel.</summary>
+public abstract record LiveEvent;
+/// <summary>Voix du partenaire : PCM 16 bits mono, 24 kHz.</summary>
+public sealed record LiveAudio(byte[] Pcm24k) : LiveEvent;
+/// <summary>Transcription (partielle) de ce que dit l'apprenant.</summary>
+public sealed record LiveInputTranscript(string Text) : LiveEvent;
+/// <summary>Transcription (partielle) de ce que dit le partenaire.</summary>
+public sealed record LiveOutputTranscript(string Text) : LiveEvent;
+/// <summary>Le partenaire a fini sa réplique.</summary>
+public sealed record LiveTurnComplete : LiveEvent;
+/// <summary>L'apprenant a coupé la parole : la voix en cours doit s'arrêter.</summary>
+public sealed record LiveInterrupted : LiveEvent;
+/// <summary>Compteurs de tokens renvoyés par le modèle (pour mesurer le coût réel).</summary>
+public sealed record LiveUsage(int PromptTokens, int ResponseTokens, int AudioPromptTokens, int AudioResponseTokens) : LiveEvent;
+/// <summary>Le service va bientôt fermer la connexion.</summary>
+public sealed record LiveGoAway : LiveEvent;
+
+/// <summary>Un appel ouvert avec le modèle vocal.</summary>
+public interface ILiveVoiceSession : IAsyncDisposable
+{
+    /// <summary>Envoie un morceau de micro : PCM 16 bits mono, 16 kHz.</summary>
+    Task SendAudioAsync(ReadOnlyMemory<byte> pcm16k, CancellationToken ct);
+
+    IAsyncEnumerable<LiveEvent> ReadEventsAsync(CancellationToken ct);
+}
+
+/// <summary>Ouvre des appels avec un modèle vocal temps réel (Gemini Live ; remplacé par un faux dans les tests).</summary>
+public interface ILiveVoiceClient
+{
+    Task<ILiveVoiceSession> ConnectAsync(LiveSetup setup, CancellationToken ct);
+}

@@ -45,6 +45,9 @@ public class ConversationSession
     /// <summary>Bilan généré à la fin de la conversation (JSON), null tant qu'elle n'est pas terminée.</summary>
     public string? SummaryJson { get; set; }
     public int? Score { get; set; }
+
+    /// <summary>Durée cumulée des appels vocaux de cette scène, en secondes (quota de minutes par jour).</summary>
+    public int CallSeconds { get; set; }
 }
 
 public enum ChatRole { User, Assistant }

@@ -30,6 +30,11 @@ public sealed class FakeCoachAiService : ICoachAiService
         return Task.FromResult(new CoachTurn($"Réplique {turn} du rôle {session.Scenario.Slug} (niveau {user.Level}).", corrections, words));
     }
 
+    public Task<List<Correction>> CorrectSpokenLineAsync(ConversationSession session, User user, string line, CancellationToken ct = default) =>
+        Task.FromResult(line.Contains(WrongFragment, StringComparison.OrdinalIgnoreCase)
+            ? new List<Correction> { new(WrongFragment, FixedFragment, "Ajoute « to » après « want ».") }
+            : []);
+
     public Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default) =>
         Task.FromResult(new SessionFeedback(
             82, "Bonne scène.", ["Tu as été clair."],

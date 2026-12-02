@@ -71,6 +71,11 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
 
+// Appels vocaux en direct (relais WebSocket vers Gemini Live).
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.CallTicketService>();
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.ILiveVoiceClient, CoachLangues.Api.Services.Live.GeminiLiveClient>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Live.CallRelay>();
+
 // ---------- Limitation de débit ----------
 // "ai" : par utilisateur, protège le quota et le coût du modèle de langage.
 // "auth" : par adresse IP, freine les tentatives de mot de passe en série.
@@ -169,6 +174,7 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

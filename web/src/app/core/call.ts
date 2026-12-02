@@ -1,0 +1,251 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, NgZone, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Correction, apiError } from './models';
+import { floatToPcm16, pcm16ToFloat, resample, rms } from './pcm';
+
+export type CallState = 'idle' | 'connecting' | 'live' | 'ended' | 'error';
+
+interface CallTicket { ticket: string; maxSeconds: number; secondsLeftToday: number }
+
+/** Messages JSON envoyés par l'API pendant l'appel. */
+type ServerMessage =
+  | { type: 'ready'; maxSeconds: number }
+  | { type: 'caption'; who: 'learner' | 'partner'; text: string }
+  | { type: 'interrupted' }
+  | { type: 'turn'; learner: string; partner: string; learnerMessageId: string | null }
+  | { type: 'correction'; messageId: string; corrections: Correction[] }
+  | { type: 'ended'; reason: 'hangup' | 'time' | 'service'; seconds: number }
+  | { type: 'error'; message: string };
+
+const MIC_RATE = 16000;     // attendu par le modèle
+const CHUNK_SAMPLES = 1600; // 100 ms de micro par envoi
+const CONSENT_KEY = 'coach.callConsent';
+
+/**
+ * Un appel vocal en direct avec le partenaire de scène :
+ * micro → API (PCM 16 kHz), voix du partenaire ← API (PCM 24 kHz), sous-titres et corrections en JSON.
+ */
+@Injectable({ providedIn: 'root' })
+export class CallService {
+  private http = inject(HttpClient);
+  private zone = inject(NgZone);
+
+  readonly state = signal<CallState>('idle');
+  readonly seconds = signal(0);
+  readonly maxSeconds = signal(0);
+  readonly muted = signal(false);
+  readonly level = signal(0);
+  readonly partnerSpeaking = signal(false);
+  readonly learnerCaption = signal('');
+  readonly partnerCaption = signal('');
+  readonly error = signal<string | null>(null);
+  readonly endReason = signal<string | null>(null);
+
+  /** Appelés à chaque échange terminé et à chaque correction reçue. */
+  onTurn: (t: { learner: string; partner: string; learnerMessageId: string | null }) => void = () => {};
+  onCorrection: (messageId: string, corrections: Correction[]) => void = () => {};
+  onEnded: () => void = () => {};
+
+  readonly supported =
+    typeof WebSocket !== 'undefined' && !!globalThis.navigator?.mediaDevices?.getUserMedia &&
+    typeof AudioWorkletNode !== 'undefined';
+
+  private ws: WebSocket | null = null;
+  private mic: MediaStream | null = null;
+  private inCtx: AudioContext | null = null;
+  private outCtx: AudioContext | null = null;
+  private pending: Float32Array[] = [];
+  private pendingLength = 0;
+  private playHead = 0;
+  private sources: AudioBufferSourceNode[] = [];
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  hasConsent() {
+    try { return localStorage.getItem(CONSENT_KEY) === '1'; } catch { return false; }
+  }
+
+  giveConsent() {
+    try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* stockage indisponible */ }
+  }
+
+  async start(sessionId: string) {
+    if (this.state() === 'connecting' || this.state() === 'live') return;
+    this.reset();
+    this.state.set('connecting');
+    try {
+      const ticket = await firstValueFrom(this.http.post<CallTicket>(`/api/sessions/${sessionId}/call`, {}));
+      this.maxSeconds.set(ticket.maxSeconds);
+      await this.openMicrophone();
+      this.outCtx = new AudioContext();
+      this.openSocket(ticket.ticket);
+    } catch (e) {
+      this.fail(e instanceof DOMException && e.name === 'NotAllowedError'
+        ? 'Accès au micro refusé. Autorise le micro pour ce site.'
+        : e instanceof DOMException && e.name === 'NotFoundError' ? 'Aucun micro détecté.'
+        : apiError(e, 'Impossible de démarrer l’appel.'));
+    }
+  }
+
+  hangUp() {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'hangup' }));
+    this.stopMicrophone();
+    // L'API confirme par un message « ended » ; filet de sécurité si elle ne répond plus.
+    setTimeout(() => { if (this.state() === 'live' || this.state() === 'connecting') this.finish('hangup'); }, 4000);
+  }
+
+  toggleMute() {
+    this.muted.update(m => !m);
+    this.mic?.getAudioTracks().forEach(t => (t.enabled = !this.muted()));
+  }
+
+  private async openMicrophone() {
+    this.mic = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    });
+    // Contexte à la fréquence native (exigé par certains navigateurs), rééchantillonné ensuite à 16 kHz.
+    this.inCtx = new AudioContext();
+    await this.inCtx.audioWorklet.addModule('audio/mic-capture.worklet.js');
+    const source = this.inCtx.createMediaStreamSource(this.mic);
+    const node = new AudioWorkletNode(this.inCtx, 'mic-capture');
+    const rate = this.inCtx.sampleRate;
+    node.port.onmessage = (e: MessageEvent<Float32Array>) => this.onMicBlock(resample(e.data, rate, MIC_RATE));
+    source.connect(node);
+  }
+
+  private onMicBlock(block: Float32Array) {
+    if (this.ws?.readyState !== WebSocket.OPEN || this.state() !== 'live' || this.muted()) return;
+    this.pending.push(block);
+    this.pendingLength += block.length;
+    if (this.pendingLength < CHUNK_SAMPLES) return;
+
+    const chunk = new Float32Array(this.pendingLength);
+    let offset = 0;
+    for (const b of this.pending) { chunk.set(b, offset); offset += b.length; }
+    this.pending = [];
+    this.pendingLength = 0;
+    this.ws.send(floatToPcm16(chunk));
+    this.zone.run(() => this.level.set(Math.min(1, rms(chunk) * 4)));
+  }
+
+  private openSocket(ticket: string) {
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${scheme}://${location.host}/api/calls/ws?ticket=${encodeURIComponent(ticket)}`);
+    ws.binaryType = 'arraybuffer';
+    this.ws = ws;
+
+    ws.onmessage = e => this.zone.run(() => {
+      if (e.data instanceof ArrayBuffer) this.play(e.data);
+      else this.onServerMessage(JSON.parse(e.data) as ServerMessage);
+    });
+    ws.onclose = () => this.zone.run(() => {
+      if (this.state() === 'connecting') this.fail('L’appel n’a pas pu démarrer. Réessaie dans un instant.');
+      else if (this.state() === 'live') this.finish('service');
+    });
+  }
+
+  private onServerMessage(msg: ServerMessage) {
+    switch (msg.type) {
+      case 'ready':
+        this.state.set('live');
+        this.maxSeconds.set(msg.maxSeconds);
+        this.timer = setInterval(() => this.zone.run(() => this.seconds.update(s => s + 1)), 1000);
+        break;
+      case 'caption':
+        (msg.who === 'learner' ? this.learnerCaption : this.partnerCaption).set(msg.text);
+        break;
+      case 'interrupted':
+        this.stopPlayback();
+        break;
+      case 'turn':
+        this.onTurn(msg);
+        this.learnerCaption.set('');
+        break;
+      case 'correction':
+        this.onCorrection(msg.messageId, msg.corrections);
+        break;
+      case 'ended':
+        this.finish(msg.reason);
+        break;
+      case 'error':
+        this.fail(msg.message);
+        break;
+    }
+  }
+
+  /** Joue un morceau de la voix du partenaire, à la suite du précédent. */
+  private play(buffer: ArrayBuffer) {
+    if (!this.outCtx) return;
+    const samples = pcm16ToFloat(buffer);
+    const audio = this.outCtx.createBuffer(1, samples.length, 24000);
+    audio.getChannelData(0).set(samples);
+    const src = this.outCtx.createBufferSource();
+    src.buffer = audio;
+    src.connect(this.outCtx.destination);
+    const startAt = Math.max(this.outCtx.currentTime + 0.02, this.playHead);
+    src.start(startAt);
+    this.playHead = startAt + audio.duration;
+    this.sources.push(src);
+    this.partnerSpeaking.set(true);
+    src.onended = () => this.zone.run(() => {
+      this.sources = this.sources.filter(s => s !== src);
+      if (!this.sources.length) this.partnerSpeaking.set(false);
+    });
+  }
+
+  /** L'apprenant coupe la parole : la voix en cours s'arrête immédiatement. */
+  private stopPlayback() {
+    this.sources.forEach(s => { try { s.stop(); } catch { /* déjà arrêté */ } });
+    this.sources = [];
+    this.playHead = 0;
+    this.partnerSpeaking.set(false);
+  }
+
+  private finish(reason: string) {
+    if (this.state() === 'ended') return;
+    this.endReason.set(reason);
+    this.state.set('ended');
+    this.cleanup();
+    this.onEnded();
+  }
+
+  private fail(message: string) {
+    this.error.set(message);
+    this.state.set('error');
+    this.cleanup();
+  }
+
+  private stopMicrophone() {
+    this.mic?.getTracks().forEach(t => t.stop());
+    this.mic = null;
+  }
+
+  private cleanup() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.stopMicrophone();
+    this.stopPlayback();
+    this.inCtx?.close().catch(() => {});
+    this.outCtx?.close().catch(() => {});
+    this.inCtx = this.outCtx = null;
+    if (this.ws && this.ws.readyState <= WebSocket.OPEN) this.ws.close();
+    this.ws = null;
+    this.level.set(0);
+  }
+
+  private reset() {
+    this.cleanup();
+    this.seconds.set(0);
+    this.muted.set(false);
+    this.error.set(null);
+    this.endReason.set(null);
+    this.learnerCaption.set('');
+    this.partnerCaption.set('');
+  }
+
+  /** Remise à zéro de l'écran d'appel (après lecture du message de fin). */
+  close() {
+    this.reset();
+    this.state.set('idle');
+  }
+}

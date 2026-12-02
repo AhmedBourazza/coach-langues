@@ -6,12 +6,14 @@ import { AuthService } from '../core/auth.service';
 import { Message, NewWord, Session, SessionSummary, apiError } from '../core/models';
 import { sceneMeta } from '../core/scenes';
 import { SpeechService } from '../core/speech.service';
+import { CallService } from '../core/call';
+import { CallPanelComponent } from './call-panel.component';
 import { SessionSummaryComponent } from './session-summary.component';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent],
   template: `
     <header class="scene-head">
       <a routerLink="/scenes" class="back-link">← Scènes</a>
@@ -21,6 +23,11 @@ import { SessionSummaryComponent } from './session-summary.component';
           <p class="stage-direction">({{ s.scenario.description }})</p>
         </div>
         <div class="coach-controls">
+          @if (call.supported && !summary()) {
+            <button type="button" class="call-button" [disabled]="sending() || ending()" (click)="askCall()" title="Parler en direct avec ton partenaire">
+              📞 Appeler
+            </button>
+          }
           @if (speech.canSpeak && !summary()) {
             <button type="button" class="chip" [class.selected]="speech.autoRead()"
                     [attr.aria-pressed]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())"
@@ -38,6 +45,13 @@ import { SessionSummaryComponent } from './session-summary.component';
     </header>
 
     @if (error()) { <p class="error">{{ error() }}</p> }
+
+    @if (consentOpen() || call.state() !== 'idle') {
+      <app-call-panel [role]="role()" [consent]="consentOpen()"
+                      (accept)="call.giveConsent(); consentOpen.set(false); startCall()"
+                      (cancel)="consentOpen.set(false)"
+                      (closed)="call.close()" />
+    }
 
     @if (summary(); as sum) {
       <app-session-summary [summary]="sum" (restart)="router.navigate(['/scenes'])" />
@@ -117,6 +131,8 @@ export class ScenePage implements OnInit, OnDestroy {
   router = inject(Router);
   auth = inject(AuthService);
   speech = inject(SpeechService);
+  call = inject(CallService);
+  consentOpen = signal(false);
 
   /** Identifiant de la conversation, lié au paramètre de route :id. */
   id = input.required<string>();
@@ -167,6 +183,44 @@ export class ScenePage implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.speech.stopListening();
     this.speech.stopSpeaking();
+    if (this.call.state() !== 'idle') {
+      this.call.hangUp();
+      this.call.close();
+    }
+  }
+
+  /** Premier appel : on demande d'abord le consentement (voix transmise à Google le temps de l'appel). */
+  askCall() {
+    if (this.call.hasConsent()) this.startCall();
+    else this.consentOpen.set(true);
+  }
+
+  /** Appel en direct : chaque échange s'ajoute au script, les corrections arrivent ensuite. */
+  startCall() {
+    const s = this.session();
+    if (!s) return;
+    this.speech.stopListening();
+    this.speech.stopSpeaking();
+    let temp = 0;
+    this.call.onTurn = t => {
+      const added: Message[] = [];
+      if (t.learner) added.push({ id: t.learnerMessageId ?? `call-${temp++}`, role: 'User', content: t.learner, corrections: [], createdAt: '' });
+      if (t.partner) added.push({ id: `call-${temp++}`, role: 'Assistant', content: t.partner, corrections: [], createdAt: '' });
+      this.messages.update(ms => [...ms, ...added]);
+    };
+    this.call.onCorrection = (id, corrections) =>
+      this.messages.update(ms => ms.map(m => (m.id === id ? { ...m, corrections } : m)));
+    this.call.onEnded = () => this.reload(s.id);
+    this.call.start(s.id);
+  }
+
+  /** Resynchronise le script avec la base (identifiants et corrections définitifs). */
+  private async reload(id: string) {
+    try {
+      const fresh = await this.api.session(id);
+      this.messages.set(fresh.messages);
+      this.words.set([...fresh.words].reverse());
+    } catch { /* le script affiché reste valable */ }
   }
 
   async send() {

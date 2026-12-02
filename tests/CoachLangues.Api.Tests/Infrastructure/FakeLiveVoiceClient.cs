@@ -1,0 +1,57 @@
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
+using CoachLangues.Api.Services.Live;
+
+namespace CoachLangues.Api.Tests.Infrastructure;
+
+/// <summary>
+/// Remplace Gemini Live dans les tests : au premier morceau de micro reçu, « entend » une phrase fautive
+/// (« I want eat a pizza »), répond en voix (un bloc PCM) et en texte, puis termine le tour.
+/// </summary>
+public sealed class FakeLiveVoiceClient : ILiveVoiceClient
+{
+    public LiveSetup? LastSetup { get; private set; }
+
+    public Task<ILiveVoiceSession> ConnectAsync(LiveSetup setup, CancellationToken ct)
+    {
+        LastSetup = setup;
+        return Task.FromResult<ILiveVoiceSession>(new Session());
+    }
+
+    private sealed class Session : ILiveVoiceSession
+    {
+        private readonly Channel<LiveEvent> _events = Channel.CreateUnbounded<LiveEvent>();
+        private bool _answered;
+
+        public Task SendAudioAsync(ReadOnlyMemory<byte> pcm16k, CancellationToken ct)
+        {
+            if (_answered) return Task.CompletedTask;
+            _answered = true;
+            foreach (var ev in new LiveEvent[]
+            {
+                new LiveInputTranscript($"Hello, {FakeCoachAiService.WrongFragment} "),
+                new LiveInputTranscript("a pizza"),
+                new LiveOutputTranscript("Sure, "),
+                new LiveAudio(new byte[4800]),
+                new LiveOutputTranscript("one pizza coming!"),
+                new LiveUsage(PromptTokens: 120, ResponseTokens: 60, AudioPromptTokens: 100, AudioResponseTokens: 50),
+                new LiveTurnComplete(),
+            })
+                _events.Writer.TryWrite(ev);
+            return Task.CompletedTask;
+        }
+
+        public async IAsyncEnumerable<LiveEvent> ReadEventsAsync([EnumeratorCancellation] CancellationToken ct)
+        {
+            while (await _events.Reader.WaitToReadAsync(ct))
+                while (_events.Reader.TryRead(out var ev))
+                    yield return ev;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            _events.Writer.TryComplete();
+            return ValueTask.CompletedTask;
+        }
+    }
+}

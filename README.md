@@ -25,6 +25,12 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 - **Niveau A1 à C1** : longueur des phrases, vocabulaire et exigence des corrections s'adaptent au niveau,
   modifiable à tout moment depuis la page du coach.
 - **Bilan de fin de conversation** : score, points forts, erreurs récurrentes, conseil et mots appris.
+- **Appel en direct** : bouton « 📞 Appeler » dans une scène. Conversation vocale temps réel avec le partenaire
+  (Gemini Live, `gemini-3.8-live`) : il répond en moins d'une seconde, on peut lui couper la parole, il ne corrige
+  pas à voix haute ; chaque échange est ajouté au script avec ses corrections au stylo rouge. Le navigateur passe par
+  l'API (WebSocket `/api/calls/ws`, ticket signé de 60 s) : la clé Gemini ne quitte jamais le serveur, seule la
+  transcription est conservée. Quota en minutes par jour (`Plans:FreeCallSecondsPerDay`, 3 min par défaut ;
+  `Plans:PremiumCallSecondsPerDay`), 10 min max par appel (`Calls:MaxSecondsPerCall`). Coût mesuré : environ 0,015 $/min.
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
 - **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),
   lecture des réponses du coach et prononciation des mots, à un débit adapté au niveau.

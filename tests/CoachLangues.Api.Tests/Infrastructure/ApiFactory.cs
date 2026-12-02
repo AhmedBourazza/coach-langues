@@ -1,5 +1,6 @@
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
+using CoachLangues.Api.Services.Live;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,7 +13,8 @@ namespace CoachLangues.Api.Tests.Infrastructure;
 /// L'API réelle, lancée en mémoire, sur une base PostgreSQL neuve, avec le faux coach.
 /// Environnement « Testing » : ni appsettings.Development.json ni user-secrets.
 /// </summary>
-public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, int authPerMinute = 1000)
+public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, int authPerMinute = 1000,
+    IReadOnlyDictionary<string, string>? settings = null)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -29,12 +31,20 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         // Les tests provoquent volontairement des erreurs de base (doublons, contraintes) : pas de bruit dans la sortie.
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "None");
 
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>())
+            builder.UseSetting(key, value);
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<ICoachAiService>();
             services.AddScoped<ICoachAiService, FakeCoachAiService>();
+            services.RemoveAll<ILiveVoiceClient>();
+            services.AddSingleton<ILiveVoiceClient>(LiveVoice);
         });
     }
+
+    /// <summary>Faux Gemini Live (consignes reçues consultables).</summary>
+    public FakeLiveVoiceClient LiveVoice { get; } = new();
 
     /// <summary>Accès direct à la base, pour préparer ou vérifier des données.</summary>
     public async Task WithDbAsync(Func<AppDbContext, Task> action)
