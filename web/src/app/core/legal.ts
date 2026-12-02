@@ -15,6 +15,8 @@ export interface LegalInfo {
   hostCountry: string | null;
   termsVersion: string;
   inactiveAccountDays: number;
+  aiProviderMayTrain?: boolean;
+  demoEnabled?: boolean;
 }
 
 

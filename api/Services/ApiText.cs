@@ -43,6 +43,8 @@ public static partial class ApiText
         ("Scène introuvable ou terminée.", "Scene not found or already over.", "المشهد غير موجود أو انتهى."),
         ("Le service vocal est indisponible pour le moment.", "The voice service is unavailable right now.", "الخدمة الصوتية غير متاحة حاليًا."),
         ("Le service vocal a fermé la connexion.", "The voice service closed the connection.", "أغلقت الخدمة الصوتية الاتصال."),
+        ("La démo a atteint sa limite du jour. Reviens demain !", "The demo has reached its daily limit. Come back tomorrow!", "بلغ العرض التجريبي حدّه اليومي. عُد غدًا!"),
+        ("La démo n'est pas disponible.", "The demo isn't available.", "العرض التجريبي غير متاح."),
         ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
     ];
 

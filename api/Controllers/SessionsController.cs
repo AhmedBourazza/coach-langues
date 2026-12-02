@@ -15,6 +15,9 @@ namespace CoachLangues.Api.Controllers;
 public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config) : ControllerBase
 {
     private int FreeDailySessions => config.GetValue("Plans:FreeDailySessions", 3);
+    private int DemoDailySessions => config.GetValue("Plans:DemoDailySessions", 2);
+    /// <summary>Plafond de scènes pour tout le site sur une journée (0 = sans limite) : protège le budget du modèle.</summary>
+    private int GlobalDailySessions => config.GetValue("Plans:GlobalDailySessions", 0);
     private int MaxMessagesPerSession => config.GetValue("Plans:MaxMessagesPerSession", 40);
 
     [HttpPost]
@@ -29,11 +32,15 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         var scenario = await db.Scenarios.FindAsync([req.ScenarioId], ct);
         if (scenario is null) return NotFound(new { message = "Scénario introuvable." });
 
+        if (GlobalDailySessions > 0
+            && await db.Sessions.CountAsync(s => s.StartedAt >= DateTime.UtcNow.Date, ct) >= GlobalDailySessions)
+            return StatusCode(503, new { message = "La démo a atteint sa limite du jour. Reviens demain !", code = "global_quota" });
+
         // La place dans le quota est réservée AVANT l'appel au modèle, de façon atomique :
         // des démarrages simultanés ne peuvent pas dépasser la limite.
         var reserved = await ReserveSessionAsync(user, scenario, ct);
         if (reserved is not { } r)
-            return StatusCode(402, new { message = $"Tu as utilisé tes {FreeDailySessions} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
+            return StatusCode(402, new { message = $"Tu as utilisé tes {(user.IsDemo ? DemoDailySessions : FreeDailySessions)} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
         var (session, usage) = r;
 
         // Le partenaire ouvre la conversation avec sa première réplique.
@@ -230,7 +237,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     {
         var today = DateTime.UtcNow.Date;
         var count = await db.Sessions.CountAsync(s => s.UserId == user.Id && s.StartedAt >= today, ct);
-        return new UsageDto(count, user.IsPremium ? null : FreeDailySessions);
+        return new UsageDto(count, user.IsPremium ? null : user.IsDemo ? DemoDailySessions : FreeDailySessions);
     }
 
     /// <summary>

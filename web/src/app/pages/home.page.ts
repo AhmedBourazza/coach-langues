@@ -1,6 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LegalService } from '../core/legal';
+import { apiError } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { LogoComponent } from '../core/logo.component';
 import { I18n } from '../core/i18n';
@@ -26,6 +28,15 @@ import { sceneImage, sceneText } from '../core/scenes';
             <a class="link" routerLink="/login">{{ i18n.t('home.haveAccount') }}</a>
           }
         </div>
+        @if (!auth.profile() && legal.info()?.demoEnabled) {
+          <div class="demo-cta">
+            <button type="button" class="secondary" (click)="tryDemo()" [disabled]="demoLoading()">
+              @if (demoLoading()) { <span class="spinner" aria-hidden="true"></span> {{ i18n.t('home.demoLoading') }} }
+              @else { ▶ {{ i18n.t('home.demo') }} }
+            </button>
+            @if (demoError()) { <p class="error small">{{ demoError() }}</p> }
+          </div>
+        }
       </div>
 
       <figure class="hero-photo">
@@ -98,6 +109,23 @@ import { sceneImage, sceneText } from '../core/scenes';
 export class HomePage implements OnInit {
   auth = inject(AuthService);
   i18n = inject(I18n);
+  legal = inject(LegalService);
+  private router = inject(Router);
+  demoLoading = signal(false);
+  demoError = signal<string | null>(null);
+
+  /** Démo pour les visiteurs (recruteurs) : un compte temporaire, directement sur les scènes. */
+  async tryDemo() {
+    this.demoLoading.set(true);
+    this.demoError.set(null);
+    try {
+      await this.auth.demo();
+      this.router.navigateByUrl('/scenes');
+    } catch (e) {
+      this.demoError.set(apiError(e));
+      this.demoLoading.set(false);
+    }
+  }
   img = sceneImage;
   text = (slug: string, field: 'title' | 'alt' | 'role') => sceneText(this.i18n, slug, field);
   private sanitizer = inject(DomSanitizer);
@@ -105,6 +133,7 @@ export class HomePage implements OnInit {
   ngOnInit() {
     // Charge le profil si un jeton existe, pour adapter les boutons (« Aller en scène »).
     this.auth.ensureProfile();
+    this.legal.load();
   }
 
   // Icônes SVG statiques écrites ici (aucune donnée externe), marquées comme sûres pour l'affichage.

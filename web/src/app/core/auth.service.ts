@@ -20,6 +20,11 @@ export class AuthService {
       this.http.post<AuthResponse>('/api/auth/register', { email, password, displayName, acceptTerms })));
   }
 
+  /** Compte de démonstration temporaire, sans inscription. */
+  async demo() {
+    this.setSession(await firstValueFrom(this.http.post<AuthResponse>('/api/auth/demo', {})));
+  }
+
   async login(email: string, password: string) {
     this.setSession(await firstValueFrom(
       this.http.post<AuthResponse>('/api/auth/login', { email, password })));

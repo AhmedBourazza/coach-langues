@@ -17,6 +17,9 @@ public class CallsController(AppDbContext db, CallTicketService tickets, IConfig
     private int MaxSecondsPerCall => config.GetValue("Calls:MaxSecondsPerCall", 600);
     private int FreeSecondsPerDay => config.GetValue("Plans:FreeCallSecondsPerDay", 180);
     private int PremiumSecondsPerDay => config.GetValue("Plans:PremiumCallSecondsPerDay", 1800);
+    private int DemoSecondsPerDay => config.GetValue("Plans:DemoCallSecondsPerDay", 120);
+    /// <summary>Plafond de secondes d'appel pour tout le site sur une journée (0 = sans limite).</summary>
+    private int GlobalCallSecondsPerDay => config.GetValue("Plans:GlobalCallSecondsPerDay", 0);
 
     /// <summary>Délivre un ticket (60 s) pour ouvrir l'appel de cette scène, si le quota du jour le permet.</summary>
     [HttpPost("api/sessions/{id:guid}/call")]
@@ -28,6 +31,9 @@ public class CallsController(AppDbContext db, CallTicketService tickets, IConfig
         var session = await db.Sessions.Include(s => s.User).SingleOrDefaultAsync(s => s.Id == id && s.UserId == userId, ct);
         if (session is null) return NotFound();
         if (session.EndedAt is not null) return BadRequest(new { message = "Cette scène est terminée." });
+
+        if (await GlobalCallSecondsLeftAsync(ct) < 10)
+            return StatusCode(503, new { message = "La démo a atteint sa limite du jour. Reviens demain !", code = "global_quota" });
 
         var left = await SecondsLeftTodayAsync(session.User, ct);
         if (left < 10)
@@ -68,7 +74,16 @@ public class CallsController(AppDbContext db, CallTicketService tickets, IConfig
         await relay.RunAsync(socket, t.UserId, t.SessionId, Math.Min(MaxSecondsPerCall, left), ct);
     }
 
-    private int DailyAllowance(User user) => user.IsPremium ? PremiumSecondsPerDay : FreeSecondsPerDay;
+    private int DailyAllowance(User user) =>
+        user.IsPremium ? PremiumSecondsPerDay : user.IsDemo ? DemoSecondsPerDay : FreeSecondsPerDay;
+
+    private async Task<int> GlobalCallSecondsLeftAsync(CancellationToken ct)
+    {
+        if (GlobalCallSecondsPerDay <= 0) return int.MaxValue;
+        var today = DateTime.UtcNow.Date;
+        var used = await db.Sessions.Where(s => s.StartedAt >= today).SumAsync(s => s.CallSeconds, ct);
+        return GlobalCallSecondsPerDay - used;
+    }
 
     private async Task<int> SecondsLeftTodayAsync(User user, CancellationToken ct)
     {

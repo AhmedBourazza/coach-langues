@@ -35,6 +35,10 @@ public class PrivacyMaintenance(AppDbContext db, IConfiguration config, ILogger<
         // Les scènes, messages et mots du carnet suivent (suppression en cascade).
         var accounts = await db.Users.Where(u => u.LastActiveAt < cutoff).ExecuteDeleteAsync(ct);
 
+        // Comptes de démo : effacés après quelques heures, quelle que soit leur activité.
+        var demoCutoff = DateTime.UtcNow.AddHours(-config.GetValue("Demo:LifetimeHours", 24));
+        accounts += await db.Users.Where(u => u.IsDemo && u.CreatedAt < demoCutoff).ExecuteDeleteAsync(ct);
+
         var stale = DateTime.UtcNow.AddDays(-1);
         var throttles = await db.LoginThrottles
             .Where(t => t.WindowStart < stale && (t.LockedUntil == null || t.LockedUntil < stale))
@@ -46,12 +50,12 @@ public class PrivacyMaintenance(AppDbContext db, IConfiguration config, ILogger<
     }
 }
 
-/// <summary>Lance le nettoyage au démarrage puis toutes les 24 h.</summary>
+/// <summary>Lance le nettoyage au démarrage puis toutes les heures.</summary>
 public class PrivacyMaintenanceService(IServiceScopeFactory scopes, ILogger<PrivacyMaintenanceService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromHours(24));
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
         do
         {
             try

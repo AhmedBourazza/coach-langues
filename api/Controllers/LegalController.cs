@@ -21,6 +21,7 @@ public class LegalController(IConfiguration config, PrivacyMaintenance privacy) 
             V("PublisherName"), V("PublisherStatus"), V("PublisherAddress"), V("Siret"),
             V("ContactEmail"), V("PublicationDirector"),
             V("HostName"), V("HostAddress"), V("HostPhone"), V("HostCountry"),
-            LegalTerms.Version, privacy.InactiveDays);
+            LegalTerms.Version, privacy.InactiveDays,
+            config.GetValue("Legal:AiProviderMayTrain", false), config.GetValue("Demo:Enabled", false));
     }
 }

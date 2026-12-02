@@ -1391,3 +1391,12 @@ label.check {
 
 /* L'arabe est une écriture liée : pas d'espacement entre les lettres ni de majuscules forcées. */
 :root[lang='ar'] * { letter-spacing: 0 !important; text-transform: none !important; }
+
+/* Démo publique */
+.demo-cta { margin-top: 14px; .secondary { display: inline-flex; align-items: center; gap: 8px; } }
+.demo-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+  padding: 8px 16px; font-size: .88rem; text-align: center;
+  background: var(--mustard); color: #1c1916;
+  .link { color: #1c1916; font-weight: 700; text-decoration: underline; }
+}

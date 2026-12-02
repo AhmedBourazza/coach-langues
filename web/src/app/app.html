@@ -53,6 +53,13 @@
   </div>
 </header>
 
+@if (auth.profile()?.isDemo) {
+  <div class="demo-banner" role="note">
+    <span>{{ i18n.t('demo.banner') }}</span>
+    <button type="button" class="link" (click)="logout()">{{ i18n.t('demo.signup') }}</button>
+  </div>
+}
+
 <main class="container">
   <router-outlet />
 </main>

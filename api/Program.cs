@@ -30,9 +30,12 @@ builder.Services.AddOpenApi();
 // ---------- Base de données : PostgreSQL dans tous les environnements ----------
 // Développement / test : base Docker locale (docker compose up -d), voir appsettings.Development.json.
 // Production : ConnectionStrings__Default="Host=…;Database=…;Username=…;Password=…" (secret de l'hébergeur).
-var connectionString = config.GetConnectionString("Default");
-if (string.IsNullOrWhiteSpace(connectionString))
+// L'adresse peut aussi être une URL postgresql://… (format des hébergeurs, ex. Neon) ou venir de DATABASE_URL.
+var rawConnection = config.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(rawConnection)) rawConnection = config["DATABASE_URL"];
+if (string.IsNullOrWhiteSpace(rawConnection))
     throw new InvalidOperationException("Configure 'ConnectionStrings:Default' avec une chaîne de connexion PostgreSQL.");
+var connectionString = ConnectionStrings.Normalize(rawConnection);
 
 // Plafond de connexions par instance : (nombre d'instances × plafond) doit rester sous max_connections
 // de PostgreSQL (100 par défaut). Au-delà, la base refuse les connexions (« too many clients »).
@@ -72,7 +75,7 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
 builder.Services.AddScoped<PrivacyMaintenance>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
-    builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs, traces de connexion périmées
+    builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 
 // Appels vocaux en direct (relais WebSocket vers Gemini Live).
 builder.Services.AddSingleton<CoachLangues.Api.Services.Live.CallTicketService>();
@@ -177,6 +180,15 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
+// Fichiers du site (production) servis avant le routage, pour ne pas être capturés par la route de repli.
+var serveSite = Directory.Exists(Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+if (serveSite)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+app.UseRouting();
+
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 app.UseAuthentication();
 app.UseRateLimiter();
@@ -184,6 +196,11 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapControllers();
+
+// En production, l'API sert aussi le site Angular (wwwroot) : une seule adresse, un seul service.
+// Toute adresse hors /api renvoie index.html (le routeur Angular prend le relais).
+if (serveSite)
+    app.MapFallbackToFile("{*path:regex(^(?!api/|health).*$)}", "index.html");
 
 app.Run();
 

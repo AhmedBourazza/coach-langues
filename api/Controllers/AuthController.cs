@@ -49,6 +49,34 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
     }
 
+    /// <summary>
+    /// « Essayer la démo » : crée un compte temporaire prêt à jouer (anglais, niveau A2), sans email ni mot de passe.
+    /// Quotas réduits ; le compte et ses données sont effacés au bout de 24 h.
+    /// </summary>
+    [HttpPost("demo")]
+    public async Task<ActionResult<AuthResponse>> Demo([FromServices] IConfiguration config)
+    {
+        if (!config.GetValue("Demo:Enabled", false))
+            return NotFound(new { message = "La démo n'est pas disponible." });
+
+        var native = ApiText.LanguageOf(HttpContext) switch { "fr" => "fr", "ar" => "ar", _ => "fr" };
+        var user = new User
+        {
+            Email = $"demo-{Guid.NewGuid():N}@demo.invalid",
+            DisplayName = "Demo",
+            NativeLanguage = native,
+            TargetLanguage = native == "en" ? "fr" : "en",
+            Level = CefrLevel.A2,
+            IsDemo = true,
+            TermsAcceptedAt = DateTime.UtcNow,
+            TermsVersion = LegalTerms.Version,
+        };
+        user.PasswordHash = hasher.HashPassword(user, Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest req)
     {

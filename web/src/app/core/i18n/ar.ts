@@ -97,6 +97,10 @@ export const AR: Record<TextKey, string> = {
   'home.finale': 'دورك القادم بانتظارك.',
   'home.finaleCta': 'اصعد إلى المسرح',
   'home.tagline': 'قُل دورك.',
+  'home.demo': 'جرّب العرض التجريبي — دون تسجيل',
+  'home.demoLoading': 'نُجهّز المسرح…',
+  'demo.banner': 'حساب تجريبي: مشاهد محدودة، ويُحذف بعد 24 ساعة. لا تكتب معلومات شخصية.',
+  'demo.signup': 'أنشئ حسابًا حقيقيًا',
 
   'login.poster1': 'قُل',
   'login.poster2': 'دورك.',

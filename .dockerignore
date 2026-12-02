@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/*.db
+.git
+.github
+tests
+**/.env*
+**/appsettings.Development.json
+**/*.user

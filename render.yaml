@@ -1,0 +1,50 @@
+# Déploiement sur Render (offre gratuite) : un seul service web, construit à partir du Dockerfile.
+# Les secrets (base de données, clé du modèle) se saisissent dans le tableau de bord Render, jamais ici.
+services:
+  - type: web
+    name: replique
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ReverseProxy__Enabled
+        value: "true"
+      - key: Jwt__Key
+        generateValue: true
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Gemini__ApiKey
+        sync: false
+      - key: Database__MaxPoolSize
+        value: "10"
+      # Démo publique (portfolio)
+      - key: Demo__Enabled
+        value: "true"
+      - key: Plans__DemoDailySessions
+        value: "2"
+      - key: Plans__DemoCallSecondsPerDay
+        value: "120"
+      - key: Plans__FreeDailySessions
+        value: "3"
+      - key: Plans__FreeCallSecondsPerDay
+        value: "120"
+      - key: Plans__GlobalDailySessions
+        value: "150"
+      - key: Plans__GlobalCallSecondsPerDay
+        value: "3600"
+      - key: Legal__AiProviderMayTrain
+        value: "true"
+      # Mentions légales
+      - key: Legal__PublisherStatus
+        value: "Particulier"
+      - key: Legal__ContactEmail
+        sync: false
+      - key: Legal__HostName
+        value: "Render Services, Inc."
+      - key: Legal__HostAddress
+        value: "525 Brannan Street, Suite 300, San Francisco, CA 94107, USA"
+      - key: Legal__HostCountry
+        value: "Frankfurt, EU"

@@ -97,6 +97,10 @@ export const FR: Record<TextKey, string> = {
   'home.finale': 'Ton prochain rôle t’attend.',
   'home.finaleCta': 'Monter sur scène',
   'home.tagline': 'Donne la réplique.',
+  'home.demo': 'Essayer la démo — sans inscription',
+  'home.demoLoading': 'On installe le décor…',
+  'demo.banner': 'Compte de démo : scènes limitées, supprimé après 24 h. N’écris pas d’informations personnelles.',
+  'demo.signup': 'Créer un vrai compte',
 
   'login.poster1': 'Donne la',
   'login.poster2': 'réplique.',

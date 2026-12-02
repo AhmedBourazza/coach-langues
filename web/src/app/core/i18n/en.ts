@@ -99,6 +99,10 @@ export const EN = {
   'home.finale': 'Your next role is waiting.',
   'home.finaleCta': 'Step on stage',
   'home.tagline': 'Say your line.',
+  'home.demo': 'Try the demo — no sign-up',
+  'home.demoLoading': 'Setting the stage…',
+  'demo.banner': 'Demo account: limited scenes, deleted after 24 h. Don’t write personal information.',
+  'demo.signup': 'Create a real account',
 
   // Connexion / inscription
   'login.poster1': 'Say your',

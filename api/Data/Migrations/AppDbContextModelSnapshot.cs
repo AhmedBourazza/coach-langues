@@ -250,6 +250,9 @@ namespace CoachLangues.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsPremium")
                         .HasColumnType("boolean");
 
@@ -288,6 +291,8 @@ namespace CoachLangues.Api.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("LastActiveAt");
+
+                    b.HasIndex("IsDemo", "CreatedAt");
 
                     b.ToTable("Users");
                 });

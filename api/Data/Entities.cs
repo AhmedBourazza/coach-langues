@@ -16,6 +16,9 @@ public class User
     public string? Goal { get; set; }             // voyage, travail, examen...
 
     public bool IsPremium { get; set; }
+
+    /// <summary>Compte de démonstration (bouton « Essayer la démo ») : quotas réduits, supprimé après 24 h.</summary>
+    public bool IsDemo { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>Acceptation des conditions d'utilisation (date et version acceptée).</summary>

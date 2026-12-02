@@ -121,6 +121,16 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
   `Legal__PublicationDirector`, `Legal__HostName`, `Legal__HostAddress`, `Legal__HostPhone`, `Legal__HostCountry`.
   Les champs vides s'affichent « [à renseigner] ».
 
+## Mise en ligne (démo publique)
+
+- `Dockerfile` : une seule image, l'API sert aussi le site Angular.
+- `render.yaml` : service web Render (offre gratuite, Francfort), vérification sur `/health`.
+- Base PostgreSQL hébergée (ex. Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
+- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Legal__ContactEmail`
+  (`Jwt__Key` est générée par Render).
+- Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire, 2 scènes et 2 min d'appel par jour, effacé après 24 h.
+- Plafonds globaux par jour (`Plans__GlobalDailySessions`, `Plans__GlobalCallSecondsPerDay`) pour protéger le budget du modèle.
+
 ## Montée en charge (plusieurs utilisateurs, plusieurs serveurs)
 
 - **API sans état** : authentification par jeton JWT, aucune session en mémoire → on peut lancer plusieurs instances

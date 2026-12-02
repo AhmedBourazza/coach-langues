@@ -10,6 +10,7 @@ export interface Profile {
   goal: string | null;
   isPremium: boolean;
   onboardingDone: boolean;
+  isDemo?: boolean;
 }
 
 export interface AuthResponse {
