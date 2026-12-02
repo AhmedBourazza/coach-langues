@@ -75,7 +75,7 @@ public class CallsController(AppDbContext db, CallTicketService tickets, IConfig
     }
 
     private int DailyAllowance(User user) =>
-        user.IsPremium ? PremiumSecondsPerDay : user.IsDemo ? DemoSecondsPerDay : FreeSecondsPerDay;
+        user.IsPremium || config.GetValue("Plans:Unlimited", false) ? PremiumSecondsPerDay : user.IsDemo ? DemoSecondsPerDay : FreeSecondsPerDay;
 
     private async Task<int> GlobalCallSecondsLeftAsync(CancellationToken ct)
     {

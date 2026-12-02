@@ -10,6 +10,9 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder()
         .WithImage("postgres:16-alpine")
+        // Chaque API de test a son propre pool de connexions : au-delà des 100 connexions par défaut,
+        // la base refuserait les nouvelles (« too many clients »).
+        .WithCommand("-c", "max_connections=400")
         .Build();
 
     public Task InitializeAsync() => _container.StartAsync();

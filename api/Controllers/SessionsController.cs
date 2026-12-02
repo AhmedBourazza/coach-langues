@@ -15,6 +15,8 @@ namespace CoachLangues.Api.Controllers;
 public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<SessionsController> logger) : ControllerBase
 {
     private int FreeDailySessions => config.GetValue("Plans:FreeDailySessions", 3);
+    /// <summary>Sans limite de scènes (développement local) : Plans:Unlimited=true.</summary>
+    private bool Unlimited => config.GetValue("Plans:Unlimited", false);
     private int DemoDailySessions => config.GetValue("Plans:DemoDailySessions", 2);
     /// <summary>Plafond de scènes pour tout le site sur une journée (0 = sans limite) : protège le budget du modèle.</summary>
     private int GlobalDailySessions => config.GetValue("Plans:GlobalDailySessions", 0);
@@ -252,7 +254,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     {
         var today = DateTime.UtcNow.Date;
         var count = await db.Sessions.CountAsync(s => s.UserId == user.Id && s.StartedAt >= today, ct);
-        return new UsageDto(count, user.IsPremium ? null : user.IsDemo ? DemoDailySessions : FreeDailySessions);
+        return new UsageDto(count, user.IsPremium || Unlimited ? null : user.IsDemo ? DemoDailySessions : FreeDailySessions);
     }
 
     /// <summary>

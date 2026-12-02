@@ -76,6 +76,17 @@ public class DemoTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Contains("limite du jour", await ApiClient.MessageOf(res));
     }
 
+    [Fact]
+    public async Task En_local_le_nombre_de_scenes_n_est_pas_limite()
+    {
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Plans:Unlimited"] = "true" });
+        var user = await ApiClient.NewUserAsync(factory);
+        for (var i = 1; i <= 5; i++) await user.StartSessionAsync(i);
+
+        var usage = await user.GetAsync<UsageDto>("/api/sessions/usage");
+        Assert.Null(usage.DailyLimit);
+    }
+
     [Theory]
     [InlineData("postgresql://alex:p%40ss@ep-x.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
         "ep-x.eu-central-1.aws.neon.tech", 5432, "neondb", "alex", "p@ss")]
