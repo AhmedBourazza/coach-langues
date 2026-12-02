@@ -162,3 +162,6 @@ app.MapControllers();
 app.Run();
 
 static string ClientIp(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "inconnue";
+
+/// <summary>Rendu public pour les tests d’intégration (WebApplicationFactory).</summary>
+public partial class Program;

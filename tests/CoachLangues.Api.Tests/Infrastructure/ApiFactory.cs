@@ -1,0 +1,45 @@
+using CoachLangues.Api.Data;
+using CoachLangues.Api.Services;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace CoachLangues.Api.Tests.Infrastructure;
+
+/// <summary>
+/// L'API réelle, lancée en mémoire, sur une base PostgreSQL neuve, avec le faux coach.
+/// Environnement « Testing » : ni appsettings.Development.json ni user-secrets.
+/// </summary>
+public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, int authPerMinute = 1000)
+    : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Default", connectionString);
+        builder.UseSetting("Database:MaxPoolSize", "10");
+        builder.UseSetting("Jwt:Key", "cle-de-test-uniquement-0123456789-abcdefghij");
+        builder.UseSetting("Ai:Provider", "gemini");
+        builder.UseSetting("RateLimits:AiPerMinute", aiPerMinute.ToString());
+        builder.UseSetting("RateLimits:AuthPerMinute", authPerMinute.ToString());
+        builder.UseSetting("Plans:FreeDailySessions", "3");
+        builder.UseSetting("Logging:LogLevel:Default", "Warning");
+        // Les tests provoquent volontairement des erreurs de base (doublons, contraintes) : pas de bruit dans la sortie.
+        builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "None");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ICoachAiService>();
+            services.AddScoped<ICoachAiService, FakeCoachAiService>();
+        });
+    }
+
+    /// <summary>Accès direct à la base, pour préparer ou vérifier des données.</summary>
+    public async Task WithDbAsync(Func<AppDbContext, Task> action)
+    {
+        using var scope = Services.CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+}
