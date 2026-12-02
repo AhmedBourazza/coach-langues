@@ -46,7 +46,7 @@ type Mode = 'list' | 'review' | 'done';
               </p>
               @if (w.example) { <p class="example">« {{ w.example }} »</p> }
               @if (revealed()) {
-                <p class="translation">{{ w.translation }}</p>
+                <p class="translation" dir="auto">{{ w.translation }}</p>
               }
             </div>
 
@@ -90,7 +90,7 @@ type Mode = 'list' | 'review' | 'done';
                       <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
                     }
                   </div>
-                  <div class="translation">{{ w.translation }}</div>
+                  <div class="translation" dir="auto">{{ w.translation }}</div>
                   @if (w.example) { <p class="example">{{ w.example }}</p> }
                   <div class="card-foot">
                     <span class="dots" [title]="'Mémorisation : ' + w.box + '/' + maxBox">

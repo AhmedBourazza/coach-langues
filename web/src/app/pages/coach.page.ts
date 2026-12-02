@@ -107,7 +107,7 @@ const SCENE_ROLES: Record<string, string> = {
                   @for (c of m.corrections; track $index) {
                     <div class="note">
                       <s>{{ c.original }}</s> → <strong>{{ c.corrected }}</strong>
-                      <span class="why">{{ c.explanation }}</span>
+                      <span class="why" dir="auto">{{ c.explanation }}</span>
                     </div>
                   }
                 </div>
@@ -128,7 +128,7 @@ const SCENE_ROLES: Record<string, string> = {
           <h2>Carnet</h2>
           @for (w of words(); track w.term) {
             <div class="word">
-              <strong>{{ w.term }}</strong> — {{ w.translation }}
+              <strong>{{ w.term }}</strong> — <bdi>{{ w.translation }}</bdi>
               @if (w.example) { <p>{{ w.example }}</p> }
             </div>
           } @empty {

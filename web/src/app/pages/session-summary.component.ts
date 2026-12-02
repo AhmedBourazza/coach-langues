@@ -13,7 +13,7 @@ import { SessionSummary } from '../core/models';
         <div>
           <span class="eyebrow">La critique · {{ s.scenarioTitle }}</span>
           @if (s.feedback; as f) {
-            <p class="review-headline">« {{ f.headline }} »</p>
+            <p class="review-headline" dir="auto">« {{ f.headline }} »</p>
           } @else {
             <p class="review-headline">Rideau. La scène est terminée.</p>
             <p class="muted">Aucune réplique, pas de critique.</p>
@@ -38,7 +38,7 @@ import { SessionSummary } from '../core/models';
           <section>
             <h3>Ce qui a marché</h3>
             @if (f.strengths.length) {
-              <ul>@for (x of f.strengths; track $index) { <li>{{ x }}</li> }</ul>
+              <ul>@for (x of f.strengths; track $index) { <li dir="auto">{{ x }}</li> }</ul>
             } @else {
               <p class="muted">—</p>
             }
@@ -47,9 +47,9 @@ import { SessionSummary } from '../core/models';
             <h3>À retravailler</h3>
             @for (e of f.recurringErrors; track $index) {
               <div class="error-pattern">
-                <strong>{{ e.pattern }}</strong>
-                <p class="example">{{ e.example }}</p>
-                <p class="muted small">{{ e.tip }}</p>
+                <p class="pattern" dir="auto"><strong>{{ e.pattern }}</strong></p>
+                <p class="example" dir="auto">{{ e.example }}</p>
+                <p class="muted small" dir="auto">{{ e.tip }}</p>
               </div>
             } @empty {
               <p class="muted">Rien à signaler, bravo.</p>
@@ -60,7 +60,7 @@ import { SessionSummary } from '../core/models';
         @if (f.advice) {
           <aside class="director-note">
             <span class="eyebrow">Pour la prochaine fois</span>
-            {{ f.advice }}
+            <span class="advice-text" dir="auto">{{ f.advice }}</span>
           </aside>
         }
       }
@@ -69,7 +69,7 @@ import { SessionSummary } from '../core/models';
         <section>
           <h3>Mots notés</h3>
           <ul class="review-words">
-            @for (w of s.words; track w.term) { <li><strong>{{ w.term }}</strong> — {{ w.translation }}</li> }
+            @for (w of s.words; track w.term) { <li><strong>{{ w.term }}</strong> — <bdi>{{ w.translation }}</bdi></li> }
           </ul>
         </section>
       }

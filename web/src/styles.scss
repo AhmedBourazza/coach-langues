@@ -675,6 +675,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   p { margin: 2px 0 0; }
   .example { font-family: var(--hand); font-size: 1.2rem; color: var(--vermilion-ink); }
 }
+.advice-text { display: block; }
+.error-pattern .pattern { margin: 0; }
+
 .director-note {
   font-family: var(--hand);
   font-size: 1.35rem;

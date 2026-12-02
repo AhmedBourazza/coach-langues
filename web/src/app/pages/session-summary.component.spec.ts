@@ -41,6 +41,18 @@ describe('SessionSummaryComponent', () => {
     expect(el.querySelector('a[href="/vocabulaire"]')).not.toBeNull();
   });
 
+  it('affiche l’arabe de droite à gauche, même avec un mot latin au milieu', () => {
+    const s = summary(80);
+    s.feedback!.recurringErrors[0].tip = 'في المقابلات الرسمية تجنب الاختصارات مثل info.';
+    s.words = [{ term: 'entretien', translation: 'مقابلة عمل', example: null }];
+    const el = render(s);
+
+    const tip = [...el.querySelectorAll('.error-pattern p')].find(p => p.textContent!.includes('info')) as HTMLElement;
+    expect(tip.getAttribute('dir')).toBe('auto');
+    expect(getComputedStyle(tip).direction).toBe('rtl');
+    expect(el.querySelector('.review-words bdi')!.textContent).toBe('مقابلة عمل');
+  });
+
   it('n’affiche pas de tampon sans réplique', () => {
     const el = render(summary(null));
     expect(el.querySelector('.stamp')).toBeNull();
