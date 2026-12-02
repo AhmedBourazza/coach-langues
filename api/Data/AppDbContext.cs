@@ -2,8 +2,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+/// <summary>
+/// Contexte EF Core. Utilisé tel quel avec SQLite (développement) ;
+/// <see cref="PostgresDbContext"/> en hérite pour PostgreSQL (production), avec ses propres migrations.
+/// </summary>
+public class AppDbContext : DbContext
 {
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    /// <summary>Pour les contextes dérivés (un jeu de migrations par fournisseur de base).</summary>
+    protected AppDbContext(DbContextOptions options) : base(options) { }
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Scenario> Scenarios => Set<Scenario>();
     public DbSet<ConversationSession> Sessions => Set<ConversationSession>();

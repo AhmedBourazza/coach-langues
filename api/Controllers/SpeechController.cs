@@ -2,6 +2,7 @@ using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
@@ -12,6 +13,7 @@ public record TranscriptionDto(string Text);
 [ApiController]
 [Authorize]
 [Route("api/speech")]
+[EnableRateLimiting("ai")]
 public class SpeechController(AppDbContext db, ICoachAiService ai) : ControllerBase
 {
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono

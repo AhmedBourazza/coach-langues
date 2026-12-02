@@ -4,6 +4,7 @@ using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
@@ -17,6 +18,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     private int MaxMessagesPerSession => config.GetValue("Plans:MaxMessagesPerSession", 40);
 
     [HttpPost]
+    [EnableRateLimiting("ai")]
     public async Task<ActionResult<SessionDto>> Start(StartSessionRequest req, CancellationToken ct)
     {
         var user = await db.Users.FindAsync([User.UserId()], ct);
@@ -49,7 +51,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         await db.Sessions.Where(s => s.UserId == user.Id && s.EndedAt == null)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, now), ct);
         await SaveVocabulary(user, session.Id, session.TargetLanguage, opening.NewWords, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveTurnAsync(ct);
 
         return ToDto(session, await SessionWords(session.Id, ct), usage with { SessionsToday = usage.SessionsToday + 1 });
     }
@@ -77,6 +79,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     }
 
     [HttpPost("{id:guid}/messages")]
+    [EnableRateLimiting("ai")]
     public async Task<ActionResult<TurnResponse>> Send(Guid id, SendMessageRequest req, CancellationToken ct)
     {
         var session = await LoadSession(id, ct);
@@ -100,13 +103,14 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         };
         db.Messages.AddRange(userMsg, aiMsg);
         await SaveVocabulary(session.User, session.Id, session.TargetLanguage, turn.NewWords, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveTurnAsync(ct);
 
         return new TurnResponse(ToDto(userMsg), ToDto(aiMsg), turn.NewWords);
     }
 
     /// <summary>Termine la conversation et génère son bilan (une seule fois ; les appels suivants renvoient le bilan enregistré).</summary>
     [HttpPost("{id:guid}/end")]
+    [EnableRateLimiting("ai")]
     public async Task<ActionResult<SessionSummaryDto>> End(Guid id, CancellationToken ct)
     {
         var session = await LoadSession(id, ct);
@@ -181,6 +185,24 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         var today = DateTime.UtcNow.Date;
         var count = await db.Sessions.CountAsync(s => s.UserId == user.Id && s.StartedAt >= today, ct);
         return new UsageDto(count, user.IsPremium ? null : FreeDailySessions);
+    }
+
+    /// <summary>
+    /// Enregistre le tour. Si deux requêtes simultanées du même utilisateur ajoutent le même mot,
+    /// l'index unique du vocabulaire refuse le doublon : on abandonne alors ces mots, pas la conversation.
+    /// </summary>
+    private async Task SaveTurnAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (db.ChangeTracker.Entries<VocabularyItem>().Any(e => e.State == EntityState.Added))
+        {
+            foreach (var entry in db.ChangeTracker.Entries<VocabularyItem>().Where(e => e.State == EntityState.Added).ToList())
+                entry.State = EntityState.Detached;
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     private async Task SaveVocabulary(User user, Guid sessionId, string language, List<NewWord> words, CancellationToken ct)

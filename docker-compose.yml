@@ -1,0 +1,24 @@
+# Base PostgreSQL locale, pour tester la configuration de production.
+#   docker compose up -d
+# puis lancer l'API avec :
+#   $env:Database__Provider = "postgres"
+#   $env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=replique;Username=replique;Password=replique-dev"
+# Mot de passe de développement uniquement : en production, utiliser une base managée et un secret.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: replique
+      POSTGRES_USER: replique
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replique-dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - replique-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U replique -d replique"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  replique-db:

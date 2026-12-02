@@ -1,10 +1,14 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Anthropic;
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -15,10 +19,27 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlite(config.GetConnectionString("Default") ?? "Data Source=coach.db"));
+// ---------- Base de données ----------
+// SQLite en développement ; PostgreSQL en production (plusieurs instances de l'API, écritures concurrentes).
+// Production : Database__Provider=postgres et ConnectionStrings__Default="Host=…;Database=…;Username=…;Password=…"
+var dbProvider = (config["Database:Provider"] ?? "sqlite").ToLowerInvariant();
+var connectionString = config.GetConnectionString("Default");
+if (dbProvider is "postgres" or "postgresql")
+{
+    if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Configure 'ConnectionStrings:Default' avec une chaîne de connexion PostgreSQL.");
+    builder.Services.AddDbContextPool<PostgresDbContext>(o =>
+        o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
+    builder.Services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<PostgresDbContext>());
+}
+else
+{
+    builder.Services.AddDbContextPool<AppDbContext>(o => o.UseSqlite(connectionString ?? "Data Source=coach.db"));
+}
 
-// Authentification JWT
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
+// ---------- Authentification JWT (sans état : chaque instance de l'API peut servir chaque requête) ----------
 var jwtKey = config["Jwt:Key"];
 if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
     throw new InvalidOperationException("Configure 'Jwt:Key' (32 caractères minimum) via user-secrets ou variables d'environnement.");
@@ -38,11 +59,61 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 
-// Fournisseur d'IA : "gemini" (par défaut) ou "claude".
+// ---------- Limitation de débit ----------
+// "ai" : par utilisateur, protège le quota et le coût du modèle de langage.
+// "auth" : par adresse IP, freine les tentatives de mot de passe en série.
+// Compteurs en mémoire, propres à chaque instance de l'API.
+var aiPerMinute = config.GetValue("RateLimits:AiPerMinute", 20);
+var authPerMinute = config.GetValue("RateLimits:AuthPerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        await ctx.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Trop de requêtes. Patiente quelques secondes avant de réessayer." }, ct);
+    };
+    o.AddPolicy("ai", http => RateLimitPartition.GetTokenBucketLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(http),
+        _ => new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = aiPerMinute,
+            TokensPerPeriod = aiPerMinute,
+            ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        }));
+    o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
+        ClientIp(http),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = authPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+});
+
+// Derrière un proxy ou un équilibreur de charge (hébergeur), récupère la vraie IP du client.
+// À n'activer que si l'API n'est joignable QUE via ce proxy : ReverseProxy__Enabled=true
+var behindProxy = config.GetValue("ReverseProxy:Enabled", false);
+if (behindProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
+
+// ---------- Modèle de langage : "gemini" (par défaut) ou "claude" ----------
 var aiProvider = (config["Ai:Provider"] ?? "gemini").ToLowerInvariant();
 if (aiProvider == "claude")
 {
     // La clé vient de 'Anthropic:ApiKey' (user-secrets) ou de la variable ANTHROPIC_API_KEY.
+    // Le SDK réessaie déjà les erreurs passagères (429, 5xx).
     builder.Services.AddSingleton(_ =>
     {
         var apiKey = config["Anthropic:ApiKey"];
@@ -53,25 +124,41 @@ if (aiProvider == "claude")
 else
 {
     builder.Services.AddHttpClient<ICoachAiService, GeminiCoachService>(c =>
-    {
-        c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
-        c.Timeout = TimeSpan.FromSeconds(60);
-    });
+        {
+            c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+            c.Timeout = TimeSpan.FromSeconds(90); // au-delà du délai total ci-dessous
+        })
+        // Réessaie les erreurs passagères (429, 5xx, coupures réseau) avec attente croissante,
+        // et coupe le circuit si Gemini est en panne plutôt que d'empiler les requêtes.
+        .AddStandardResilienceHandler(o =>
+        {
+            o.Retry.MaxRetryAttempts = 2;
+            o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+            o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(75);
+            o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+        });
 }
 
 var app = builder.Build();
 
-// Applique les migrations EF au démarrage (crée la base si besoin).
+// Applique les migrations EF au démarrage (crée la base si besoin ; verrou EF si plusieurs instances démarrent ensemble).
 using (var scope = app.Services.CreateScope())
     DatabaseInitializer.Migrate(
         scope.ServiceProvider.GetRequiredService<AppDbContext>(),
         scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
 
+if (behindProxy) app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
+
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
+
+static string ClientIp(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "inconnue";

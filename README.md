@@ -36,7 +36,7 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 
 | Partie | Techno |
 |---|---|
-| API | ASP.NET Core 9 (C#), EF Core avec migrations, SQLite en dev |
+| API | ASP.NET Core 9 (C#), EF Core avec migrations : SQLite en dev, PostgreSQL en production |
 | Auth | JWT (mot de passe hashé avec `PasswordHasher` d'ASP.NET Identity) |
 | Modèle de langage | Google Gemini par défaut (API REST `generateContent`), Claude en option ; sorties JSON structurées |
 | Front | Angular 20 (composants standalone, signals) |
@@ -59,7 +59,11 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 ```powershell
 dotnet tool restore
 cd api
-dotnet ef migrations add NomDeLaMigration -o Data/Migrations
+# SQLite (développement)
+dotnet ef migrations add NomDeLaMigration --context AppDbContext -o Data/Migrations
+# PostgreSQL (production) : même nom de migration
+$env:Database__Provider = "postgres"; $env:ConnectionStrings__Default = "Host=localhost;Database=replique;Username=replique;Password=x"
+dotnet ef migrations add NomDeLaMigration --context PostgresDbContext -o Data/Migrations/Postgres
 ```
 
 ## Structure
@@ -85,7 +89,25 @@ web/src/app/
 > et les quotas sont limités. Avant d'ouvrir l'app au public, passer sur l'offre payante
 > (et le mentionner dans la politique de confidentialité / RGPD).
 
+## Montée en charge (plusieurs utilisateurs, plusieurs serveurs)
+
+- **API sans état** : authentification par jeton JWT, aucune session en mémoire → on peut lancer plusieurs instances
+  derrière un équilibreur de charge (même `Jwt:Key` partout).
+- **PostgreSQL en production** : `Database__Provider=postgres` + `ConnectionStrings__Default`. Pool de connexions,
+  nouvelles tentatives automatiques sur erreur passagère, migrations appliquées au démarrage avec verrou
+  (plusieurs instances peuvent démarrer en même temps). Base locale : `docker compose up -d`.
+- **Limitation de débit** : 20 actions coûteuses par minute et par utilisateur (conversation, critique, dictée),
+  10 tentatives de connexion par minute et par IP (`RateLimits:*`). Derrière un proxy : `ReverseProxy__Enabled=true`
+  pour lire la vraie IP du client. Les compteurs sont propres à chaque instance.
+- **Modèle de langage** : nouvelles tentatives avec attente sur les erreurs 429/5xx et disjoncteur si le service est en panne.
+  Le vrai plafond reste le quota du fournisseur : l'offre gratuite de Gemini ne suffit pas pour un usage public.
+- **Santé** : `GET /health` (vérifie la base) pour l'hébergeur ou l'équilibreur de charge.
+- **Front** : fichiers statiques (`ng build`), à servir depuis un CDN.
+
+Mesure locale (SQLite, une instance, poste de développement) : 60 inscriptions simultanées sans erreur en 4,4 s ;
+3 000 lectures authentifiées avec 100 clients en parallèle : ~1 700 req/s, p95 90 ms, 0 erreur.
+
 ## Prochaines étapes
 
 - Réponses affichées au fur et à mesure (streaming)
-- Mise en production : PostgreSQL, hébergement, paiement, politique de confidentialité
+- Hébergement, paiement, politique de confidentialité
