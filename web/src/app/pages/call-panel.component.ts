@@ -1,17 +1,21 @@
 import { Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CallService } from '../core/call';
 
 /** Écran d'appel : consentement, connexion, appel en cours (durée, voix, sous-titres, micro, raccrocher), fin. */
 @Component({
   selector: 'app-call-panel',
+  imports: [RouterLink],
   template: `
     <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="'Appel avec ' + role()">
       <div class="call-card">
         @if (consent()) {
           <span class="eyebrow">Avant ton premier appel</span>
           <h2>Appel avec {{ role().toLowerCase() }}</h2>
-          <p>Ta voix est transmise à notre service vocal le temps de l’appel pour que ton partenaire te réponde.
-            Seule la <strong>transcription</strong> est conservée, jamais l’enregistrement.</p>
+          <p>Ton partenaire est joué par une <strong>intelligence artificielle</strong>. Ta voix est transmise à notre
+            prestataire vocal le temps de l’appel pour qu’il te réponde. Seule la <strong>transcription</strong> est
+            conservée, jamais l’enregistrement.</p>
+          <p class="small"><a routerLink="/confidentialite" target="_blank">En savoir plus sur tes données</a></p>
           <p class="muted small">Conseil : mets des écouteurs pour une meilleure qualité.</p>
           <div class="call-actions">
             <button type="button" class="secondary" (click)="cancel.emit()">Annuler</button>
@@ -20,6 +24,7 @@ import { CallService } from '../core/call';
         } @else {
           <span class="eyebrow">{{ status() }}</span>
           <h2>{{ role() }}</h2>
+          <span class="ai-tag">Partenaire IA</span>
 
           <div class="call-visual" [class.speaking]="call.partnerSpeaking()" aria-hidden="true">
             <span class="ring" [style.transform]="'scale(' + (1 + call.level() * 0.6) + ')'"></span>

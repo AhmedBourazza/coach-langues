@@ -20,6 +20,7 @@ import { SessionSummaryComponent } from './session-summary.component';
       @if (session(); as s) {
         <div class="scene-heading">
           <h1>{{ s.scenario.title }}</h1>
+          <span class="ai-tag" title="Ton partenaire est joué par une intelligence artificielle : il peut se tromper.">Partenaire IA</span>
           <p class="stage-direction">({{ s.scenario.description }})</p>
         </div>
         <div class="coach-controls">

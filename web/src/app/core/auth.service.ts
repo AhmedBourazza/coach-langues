@@ -15,9 +15,9 @@ export class AuthService {
   readonly profile = signal<Profile | null>(null);
   readonly isLoggedIn = computed(() => !!this.token());
 
-  async register(email: string, password: string, displayName: string) {
+  async register(email: string, password: string, displayName: string, acceptTerms: boolean) {
     this.setSession(await firstValueFrom(
-      this.http.post<AuthResponse>('/api/auth/register', { email, password, displayName })));
+      this.http.post<AuthResponse>('/api/auth/register', { email, password, displayName, acceptTerms })));
   }
 
   async login(email: string, password: string) {

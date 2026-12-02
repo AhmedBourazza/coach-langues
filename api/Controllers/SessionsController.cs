@@ -23,6 +23,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     {
         var user = await db.Users.FindAsync([User.UserId()], ct);
         if (user is null) return Unauthorized();
+        await ActivityTracker.TouchAsync(db, user.Id, ct);
         if (user.TargetLanguage is null) return BadRequest(new { message = "Complète ton profil d'abord." });
 
         var scenario = await db.Scenarios.FindAsync([req.ScenarioId], ct);

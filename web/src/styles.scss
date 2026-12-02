@@ -1172,3 +1172,84 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Pages légales, compte, pied de page ---------- */
+.legal-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 0 40px;
+  line-height: 1.6;
+  h1 { margin-bottom: 18px; }
+  h2 { font-size: 1.15rem; margin-top: 30px; }
+  section > p, li { max-width: 68ch; }
+  ul { padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  a { color: var(--vermilion-ink); }
+}
+.tldr {
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 5px 5px 0 var(--mustard);
+  padding: 16px 20px;
+  h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  ul { margin: 0; }
+}
+.table-wrap { overflow-x: auto; }
+.legal-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+  margin: 8px 0;
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+}
+.facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 6px 18px;
+  margin: 8px 0;
+  dt { font-weight: 700; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) { .facts { grid-template-columns: 1fr; dd { margin-bottom: 8px; } } }
+
+.account .card { margin-top: 18px; h2 { margin-top: 0; } form { display: grid; gap: 14px; margin-top: 12px; } }
+.account a.secondary { display: inline-block; text-decoration: none; }
+.danger-zone { border-color: #c62828; }
+
+label.check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  font-size: .9rem;
+  line-height: 1.45;
+  input { width: 18px; height: 18px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--vermilion); }
+  a { color: var(--vermilion-ink); }
+}
+
+.ai-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: .66rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin: 2px 0 6px;
+}
+
+.site-footer {
+  border-top: 1px dashed var(--rule);
+  margin-top: 48px;
+  padding: 20px 16px 28px;
+  text-align: center;
+  font-size: .85rem;
+  color: var(--ink-soft);
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin-bottom: 8px; }
+  a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  p { margin: 0; }
+}

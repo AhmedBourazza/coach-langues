@@ -33,7 +33,7 @@ public class SecurityTests(PostgresFixture postgres) : ApiTestBase(postgres)
     public async Task Mot_de_passe_demesure_refuse()
     {
         var res = await Factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-            new { email = "long@example.test", password = new string('a', 129), displayName = "A" });
+            new { email = "long@example.test", password = new string('a', 129), displayName = "A", acceptTerms = true });
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
@@ -79,7 +79,7 @@ public class SecurityTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var http = Factory.CreateClient();
         var email = $"cible-{Guid.NewGuid():N}@example.test";
         if (accountExists)
-            await http.PostAsJsonAsync("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "A" });
+            await http.PostAsJsonAsync("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "A", acceptTerms = true });
 
         var codes = new List<HttpStatusCode>();
         for (var i = 0; i < 6; i++)
@@ -96,7 +96,7 @@ public class SecurityTests(PostgresFixture postgres) : ApiTestBase(postgres)
     {
         var http = Factory.CreateClient();
         var email = $"reset-{Guid.NewGuid():N}@example.test";
-        await http.PostAsJsonAsync("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "A" });
+        await http.PostAsJsonAsync("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "A", acceptTerms = true });
 
         for (var i = 0; i < 4; i++) await http.PostAsJsonAsync("/api/auth/login", new { email, password = "mauvais" });
         Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/auth/login", new { email, password = "Motdepasse-123" })).StatusCode);

@@ -7,7 +7,17 @@ namespace CoachLangues.Api.Contracts;
 public record RegisterRequest(
     [Required, EmailAddress, MaxLength(254)] string Email,
     [Required, MinLength(8), MaxLength(128)] string Password,
-    [Required, MaxLength(50)] string DisplayName);
+    [Required, MaxLength(50)] string DisplayName,
+    bool AcceptTerms = false);
+
+public record DeleteAccountRequest([Required, MaxLength(128)] string Password);
+
+/// <summary>Identité de l'éditeur et de l'hébergeur (mentions légales), lue dans la configuration du serveur.</summary>
+public record LegalInfoDto(
+    string? PublisherName, string? PublisherStatus, string? PublisherAddress, string? Siret,
+    string? ContactEmail, string? PublicationDirector,
+    string? HostName, string? HostAddress, string? HostPhone, string? HostCountry,
+    string TermsVersion, int InactiveAccountDays);
 
 public record LoginRequest([Required, MaxLength(254)] string Email, [Required, MaxLength(128)] string Password);
 

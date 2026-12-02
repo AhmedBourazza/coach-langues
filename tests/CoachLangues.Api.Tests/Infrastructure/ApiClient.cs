@@ -24,7 +24,7 @@ public sealed class ApiClient(HttpClient http)
     {
         var client = new ApiClient(factory.CreateClient());
         var email = $"user-{Guid.NewGuid():N}@example.test";
-        var auth = await client.PostAsync<AuthResponse>("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "Testeur" });
+        var auth = await client.PostAsync<AuthResponse>("/api/auth/register", new { email, password = "Motdepasse-123", displayName = "Testeur", acceptTerms = true });
         client.Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
         client.Profile = auth.Profile;
         if (withProfile)

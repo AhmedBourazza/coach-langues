@@ -27,6 +27,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             u.Property(x => x.TargetLanguage).HasMaxLength(8);
             u.Property(x => x.Goal).HasMaxLength(100);
             u.Property(x => x.Level).HasConversion<string>().HasMaxLength(2);
+            u.Property(x => x.TermsVersion).HasMaxLength(20);
+            u.Property(x => x.LastActiveAt).HasDefaultValueSql("now()");
+            u.HasIndex(x => x.LastActiveAt);
         });
 
         // Scènes : identifiants fixés par les données de départ (pas d'auto-incrément).

@@ -109,6 +109,18 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 > et les quotas sont limités. Avant d'ouvrir l'app au public, passer sur l'offre payante
 > (et le mentionner dans la politique de confidentialité / RGPD).
 
+## Conformité (RGPD, LCEN, règlement IA)
+
+- Pages publiques : `/confidentialite`, `/conditions`, `/mentions-legales`, liées dans le pied de page de chaque écran.
+- Inscription : acceptation des conditions obligatoire (date et version enregistrées), 15 ans minimum.
+- Mon compte (`/compte`) : téléchargement de toutes ses données (JSON) et suppression définitive du compte.
+- Conservation : comptes inactifs depuis 2 ans supprimés automatiquement (`Privacy:InactiveAccountDays`).
+- Mention « Partenaire IA » dans les scènes et les appels.
+- Identité de l'éditeur et de l'hébergeur : à renseigner **sur le serveur** (jamais dans le dépôt), par exemple
+  `Legal__PublisherName`, `Legal__PublisherStatus`, `Legal__PublisherAddress`, `Legal__Siret`, `Legal__ContactEmail`,
+  `Legal__PublicationDirector`, `Legal__HostName`, `Legal__HostAddress`, `Legal__HostPhone`, `Legal__HostCountry`.
+  Les champs vides s'affichent « [à renseigner] ».
+
 ## Montée en charge (plusieurs utilisateurs, plusieurs serveurs)
 
 - **API sans état** : authentification par jeton JWT, aucune session en mémoire → on peut lancer plusieurs instances

@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/models';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <section class="auth-page">
       <div class="poster">
@@ -37,9 +37,18 @@ import { apiError } from '../core/models';
                  [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" />
         </label>
 
+        @if (mode() === 'register') {
+          <label class="check">
+            <input type="checkbox" name="acceptTerms" [(ngModel)]="acceptTerms" required />
+            <span>J’ai 15 ans ou plus et j’accepte les <a routerLink="/conditions" target="_blank">conditions d’utilisation</a>.
+              J’ai lu la <a routerLink="/confidentialite" target="_blank">politique de confidentialité</a>.</span>
+          </label>
+          <p class="muted small">Tes partenaires de scène sont joués par une intelligence artificielle.</p>
+        }
+
         @if (error()) { <p class="error">{{ error() }}</p> }
 
-        <button class="primary" type="submit" [disabled]="loading() || f.invalid">
+        <button class="primary" type="submit" [disabled]="loading() || f.invalid || (mode() === 'register' && !acceptTerms)">
           {{ loading() ? '…' : mode() === 'login' ? 'Entrer en scène' : 'Créer mon compte' }}
         </button>
       </form>
@@ -63,6 +72,7 @@ export class LoginPage {
   email = '';
   password = '';
   displayName = '';
+  acceptTerms = false;
 
   toggle() {
     this.mode.update(m => (m === 'login' ? 'register' : 'login'));
@@ -74,7 +84,7 @@ export class LoginPage {
     this.error.set(null);
     try {
       if (this.mode() === 'login') await this.auth.login(this.email, this.password);
-      else await this.auth.register(this.email, this.password, this.displayName);
+      else await this.auth.register(this.email, this.password, this.displayName, this.acceptTerms);
       this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/scenes' : '/onboarding');
     } catch (e) {
       this.error.set(apiError(e));

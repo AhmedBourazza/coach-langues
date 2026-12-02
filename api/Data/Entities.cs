@@ -17,6 +17,13 @@ public class User
 
     public bool IsPremium { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Acceptation des conditions d'utilisation (date et version acceptée).</summary>
+    public DateTime? TermsAcceptedAt { get; set; }
+    public string? TermsVersion { get; set; }
+
+    /// <summary>Dernière activité (au plus une mise à jour par heure) : les comptes inactifs depuis 2 ans sont supprimés.</summary>
+    public DateTime LastActiveAt { get; set; } = DateTime.UtcNow;
 }
 
 public class Scenario

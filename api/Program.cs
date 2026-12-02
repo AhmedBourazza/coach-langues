@@ -70,6 +70,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
+builder.Services.AddScoped<PrivacyMaintenance>();
+if (config.GetValue("Privacy:BackgroundCleanup", true))
+    builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs, traces de connexion périmées
 
 // Appels vocaux en direct (relais WebSocket vers Gemini Live).
 builder.Services.AddSingleton<CoachLangues.Api.Services.Live.CallTicketService>();

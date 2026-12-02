@@ -22,11 +22,18 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest req)
     {
+        if (!req.AcceptTerms)
+            return BadRequest(new { message = "Pour créer un compte, accepte les conditions d'utilisation." });
+
         var email = req.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Un compte existe déjà avec cet email." });
 
-        var user = new User { Email = email, DisplayName = req.DisplayName.Trim() };
+        var user = new User
+        {
+            Email = email, DisplayName = req.DisplayName.Trim(),
+            TermsAcceptedAt = DateTime.UtcNow, TermsVersion = LegalTerms.Version,
+        };
         user.PasswordHash = hasher.HashPassword(user, req.Password);
         db.Users.Add(user);
         try
@@ -73,6 +80,7 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         }
 
         await guard.ResetAsync(email);
+        await ActivityTracker.TouchAsync(db, user!.Id);
         return new AuthResponse(tokens.CreateToken(user!), ProfileDto.From(user!));
     }
 }

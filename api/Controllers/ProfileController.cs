@@ -1,8 +1,14 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CoachLangues.Api.Contracts;
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
 
@@ -15,7 +21,9 @@ public class ProfileController(AppDbContext db) : ControllerBase
     public async Task<ActionResult<ProfileDto>> Get()
     {
         var user = await db.Users.FindAsync(User.UserId());
-        return user is null ? Unauthorized() : ProfileDto.From(user);
+        if (user is null) return Unauthorized();
+        await ActivityTracker.TouchAsync(db, user.Id);
+        return ProfileDto.From(user);
     }
 
     [HttpPut]
@@ -35,5 +43,79 @@ public class ProfileController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return ProfileDto.From(user);
+    }
+
+    /// <summary>Droit d'accès et à la portabilité (RGPD art. 15 et 20) : toutes les données du compte, en JSON.</summary>
+    [HttpGet("export")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> Export(CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == userId, ct);
+        if (user is null) return Unauthorized();
+
+        var sessions = await db.Sessions.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .OrderBy(s => s.StartedAt)
+            .Select(s => new
+            {
+                s.Id, Scene = s.Scenario.Title, s.TargetLanguage, s.StartedAt, s.EndedAt, s.Score, s.CallSeconds, s.SummaryJson,
+                Messages = s.Messages.OrderBy(m => m.CreatedAt)
+                    .Select(m => new { m.Role, m.Content, m.CorrectionsJson, m.CreatedAt }).ToList(),
+            })
+            .ToListAsync(ct);
+        var vocabulary = await db.Vocabulary.AsNoTracking()
+            .Where(v => v.UserId == userId)
+            .OrderBy(v => v.CreatedAt)
+            .Select(v => new { v.Language, v.Term, v.Translation, v.Example, v.Box, v.NextReviewAt, v.CreatedAt })
+            .ToListAsync(ct);
+
+        var export = new
+        {
+            ExportedAt = DateTime.UtcNow,
+            Account = new
+            {
+                user.Email, user.DisplayName, user.NativeLanguage, user.TargetLanguage, Level = user.Level.ToString(), user.Goal,
+                user.IsPremium, user.CreatedAt, user.LastActiveAt, user.TermsAcceptedAt, user.TermsVersion,
+            },
+            Scenes = sessions.Select(s => new
+            {
+                s.Id, s.Scene, s.TargetLanguage, s.StartedAt, s.EndedAt, s.Score, s.CallSeconds,
+                Summary = ParseJson(s.SummaryJson),
+                Messages = s.Messages.Select(m => new
+                {
+                    Role = m.Role == ChatRole.User ? "moi" : "partenaire",
+                    m.Content, Corrections = ParseJson(m.CorrectionsJson), m.CreatedAt,
+                }),
+            }),
+            Vocabulary = vocabulary,
+        };
+
+        var json = JsonSerializer.SerializeToUtf8Bytes(export, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
+        return File(json, "application/json", "mes-donnees-replique.json");
+    }
+
+    /// <summary>Droit à l'effacement (RGPD art. 17) : supprime définitivement le compte et tout son contenu.</summary>
+    [HttpPost("delete")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> Delete(DeleteAccountRequest req, [FromServices] IPasswordHasher<User> hasher,
+        [FromServices] LoginGuard guard, CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([User.UserId()], ct);
+        if (user is null) return Unauthorized();
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
+            return BadRequest(new { message = "Mot de passe incorrect." });
+
+        // Scènes, messages et carnet sont supprimés en cascade par la base.
+        db.Users.Remove(user);
+        await db.SaveChangesAsync(ct);
+        await guard.ResetAsync(user.Email, ct);
+        return NoContent();
+    }
+
+    private static JsonNode? ParseJson(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return null;
+        try { return JsonNode.Parse(json); } catch (JsonException) { return json; }
     }
 }

@@ -22,7 +22,7 @@ public class AuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
     public async Task Email_deja_utilise_est_refuse_quelle_que_soit_la_casse()
     {
         var http = Factory.CreateClient();
-        var body = new { email = "Dupont@Example.test", password = "Motdepasse-123", displayName = "A" };
+        var body = new { email = "Dupont@Example.test", password = "Motdepasse-123", displayName = "A", acceptTerms = true };
         Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/auth/register", body)).StatusCode);
 
         var again = await http.PostAsJsonAsync("/api/auth/register", body with { email = "dupont@example.TEST" });
@@ -33,7 +33,7 @@ public class AuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Inscriptions_simultanees_avec_le_meme_email_ne_creent_qu_un_compte()
     {
-        var body = new { email = "course@example.test", password = "Motdepasse-123", displayName = "A" };
+        var body = new { email = "course@example.test", password = "Motdepasse-123", displayName = "A", acceptTerms = true };
         var results = await Task.WhenAll(Enumerable.Range(0, 8)
             .Select(_ => Factory.CreateClient().PostAsJsonAsync("/api/auth/register", body)));
 
@@ -45,7 +45,7 @@ public class AuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
     public async Task Connexion_avec_le_bon_et_le_mauvais_mot_de_passe()
     {
         var http = Factory.CreateClient();
-        await http.PostAsJsonAsync("/api/auth/register", new { email = "login@example.test", password = "Motdepasse-123", displayName = "A" });
+        await http.PostAsJsonAsync("/api/auth/register", new { email = "login@example.test", password = "Motdepasse-123", displayName = "A", acceptTerms = true });
 
         var ok = await http.PostAsJsonAsync("/api/auth/login", new { email = "LOGIN@example.test", password = "Motdepasse-123" });
         var ko = await http.PostAsJsonAsync("/api/auth/login", new { email = "login@example.test", password = "mauvais-mot-de-passe" });
@@ -58,7 +58,7 @@ public class AuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
     public async Task Mot_de_passe_trop_court_est_refuse()
     {
         var res = await Factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-            new { email = "court@example.test", password = "123", displayName = "A" });
+            new { email = "court@example.test", password = "123", displayName = "A", acceptTerms = true });
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }

@@ -18,3 +18,13 @@
 <main class="container">
   <router-outlet />
 </main>
+
+<footer class="site-footer">
+  <nav aria-label="Informations légales">
+    <a routerLink="/confidentialite">Confidentialité</a>
+    <a routerLink="/conditions">Conditions d’utilisation</a>
+    <a routerLink="/mentions-legales">Mentions légales</a>
+    @if (auth.profile()) { <a routerLink="/compte">Mes données</a> }
+  </nav>
+  <p>Partenaires de scène joués par une intelligence artificielle&nbsp;: ils peuvent se tromper.</p>
+</footer>
