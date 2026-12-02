@@ -31,6 +31,9 @@ public interface ICoachAiService
     /// </summary>
     Task<LineCheck> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default);
 
+    /// <summary>Appel générique à réponse JSON (jeux) : consigne, demande et schéma de la réponse.</summary>
+    Task<string> GenerateAsync(string system, string request, string schema, int maxTokens, CancellationToken ct = default);
+
     /// <summary>Analyse la conversation terminée et rédige le bilan dans la langue maternelle de l'apprenant.</summary>
     Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);
 

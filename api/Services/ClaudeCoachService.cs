@@ -55,6 +55,9 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
+    public Task<string> GenerateAsync(string system, string request, string schema, int maxTokens, CancellationToken ct = default) =>
+        GenerateJsonAsync([new BetaTextBlockParam { Text = system }], [new BetaUserMessageParam { Content = request }], ToSchema(schema), maxTokens, ct);
+
     public async Task<LineCheck> CheckLineAsync(
         ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {

@@ -44,6 +44,10 @@ public class PrivacyMaintenance(AppDbContext db, IConfiguration config, ILogger<
             .Where(t => t.WindowStart < stale && (t.LockedUntil == null || t.LockedUntil < stale))
             .ExecuteDeleteAsync(ct);
 
+        // Parties de jeu commencées mais jamais terminées.
+        var oldRounds = DateTime.UtcNow.AddDays(-2);
+        await db.GameRounds.Where(r => r.FinishedAt == null && r.CreatedAt < oldRounds).ExecuteDeleteAsync(ct);
+
         if (accounts > 0 || throttles > 0)
             logger.LogInformation("Nettoyage : {Accounts} compte(s) inactif(s) et {Throttles} trace(s) de connexion supprimés",
                 accounts, throttles);

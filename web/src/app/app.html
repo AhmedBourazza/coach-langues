@@ -4,6 +4,7 @@
   @if (auth.profile()) {
     <nav class="nav-links" [class.open]="menuOpen()" [attr.aria-label]="i18n.t('nav.main')" (click)="$event.stopPropagation()">
       <a routerLink="/scenes" routerLinkActive="active">{{ i18n.t('nav.scenes') }}</a>
+      <a routerLink="/jeux" routerLinkActive="active">{{ i18n.t('nav.games') }}</a>
       <a routerLink="/vocabulaire" routerLinkActive="active">{{ i18n.t('nav.notebook') }}</a>
     </nav>
   }

@@ -45,6 +45,11 @@ public static partial class ApiText
         ("Le service vocal a fermé la connexion.", "The voice service closed the connection.", "أغلقت الخدمة الصوتية الاتصال."),
         ("La démo a atteint sa limite du jour. Reviens demain !", "The demo has reached its daily limit. Come back tomorrow!", "بلغ العرض التجريبي حدّه اليومي. عُد غدًا!"),
         ("La démo n'est pas disponible.", "The demo isn't available.", "العرض التجريبي غير متاح."),
+        ("Tu as joué tes {0} parties du jour. Reviens demain !", "You've played your {0} games for today. Come back tomorrow!", "لعبت جولاتك الـ {0} لهذا اليوم. عُد غدًا!"),
+        ("Il faut au moins 4 mots dans ton carnet : joue une scène pour le remplir.", "You need at least 4 words in your notebook: play a scene to fill it.", "تحتاج إلى 4 كلمات على الأقل في دفترك: مثّل مشهدًا لملئه."),
+        ("Cette partie est terminée.", "This game is over.", "انتهت هذه الجولة."),
+        ("Question introuvable.", "Question not found.", "السؤال غير موجود."),
+        ("Réponse vide ou trop longue.", "Empty or too long answer.", "الجواب فارغ أو طويل جدًا."),
         ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
     ];
 

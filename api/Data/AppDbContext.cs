@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<VocabularyItem> Vocabulary => Set<VocabularyItem>();
     public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
+    public DbSet<GameRound> GameRounds => Set<GameRound>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -42,6 +43,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             s.Property(x => x.Title).HasMaxLength(100);
             s.Property(x => x.MinLevel).HasConversion<string>().HasMaxLength(2);
             s.HasData(SeedData.Scenarios);
+        });
+
+        // Jeux : parties supprimées avec leur utilisateur.
+        b.Entity<GameRound>(g =>
+        {
+            g.HasIndex(x => new { x.UserId, x.Game, x.CreatedAt });
+            g.Property(x => x.Game).HasMaxLength(20);
+            g.Property(x => x.TargetLanguage).HasMaxLength(8);
+            g.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            g.ToTable(t => t.HasCheckConstraint("CK_GameRounds_Score", "\"Score\" IS NULL OR \"Score\" BETWEEN 0 AND 1000"));
         });
 
         // Conversations : supprimées avec leur utilisateur ; une scène utilisée ne peut pas être supprimée.

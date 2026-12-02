@@ -103,3 +103,16 @@ public class LoginThrottle
     public DateTime WindowStart { get; set; }
     public DateTime? LockedUntil { get; set; }
 }
+
+/// <summary>Une partie d'un jeu (L'Interprète, Détective des fautes, Course de mots) : état et score final.</summary>
+public class GameRound
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Game { get; set; }
+    public required string TargetLanguage { get; set; }
+    public string StateJson { get; set; } = "{}";
+    public int? Score { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? FinishedAt { get; set; }
+}

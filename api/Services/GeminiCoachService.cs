@@ -37,6 +37,9 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         return turn;
     }
 
+    public Task<string> GenerateAsync(string system, string request, string schema, int maxTokens, CancellationToken ct = default) =>
+        GenerateJsonAsync([system], new JsonArray { Turn("user", request) }, JsonNode.Parse(schema)!, maxTokens, ct);
+
     public async Task<SessionFeedback> SummarizeAsync(
         ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
     {

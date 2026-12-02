@@ -101,6 +101,48 @@ namespace CoachLangues.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoachLangues.Api.Data.GameRound", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Game")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TargetLanguage")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Game", "CreatedAt");
+
+                    b.ToTable("GameRounds", t =>
+                        {
+                            t.HasCheckConstraint("CK_GameRounds_Score", "\"Score\" IS NULL OR \"Score\" BETWEEN 0 AND 1000");
+                        });
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.LoginThrottle", b =>
                 {
                     b.Property<string>("EmailHash")
@@ -380,6 +422,15 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Navigation("Scenario");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.GameRound", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.VocabularyItem", b =>
