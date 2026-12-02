@@ -27,7 +27,7 @@ interface SceneCard { title: string; img: string; alt: string; level: string }
       </div>
 
       <figure class="hero-photo">
-        <img src="images/friends.jpg" width="900" height="1350" fetchpriority="high"
+        <img src="images/friends.webp" width="1024" height="1536" fetchpriority="high"
              alt="Quatre amis rient et se tapent dans la main autour d'un thé" />
         <span class="bubble-tag tag-1">« Can I join you? »</span>
         <span class="bubble-tag tag-2"><s>I want eat</s> → I want to eat</span>
@@ -94,9 +94,7 @@ interface SceneCard { title: string; img: string; alt: string; level: string }
 
     <footer class="site-foot">
       <app-logo />
-      <p class="muted small">
-        Photos : Toa Heftiba, Vitaly Gariev, Helena Lopes, Resume Genius et LinkedIn Sales Solutions, via Unsplash.
-      </p>
+      <p class="muted small">Donne la réplique.</p>
     </footer>
   `,
 })
@@ -117,10 +115,10 @@ export class HomePage implements OnInit {
   ];
 
   scenes: SceneCard[] = [
-    { title: 'Commander au restaurant', img: 'images/restaurant.jpg', level: 'A1', alt: 'Un serveur prend la commande de trois clients dans un café' },
-    { title: 'Arrivée à l’hôtel', img: 'images/hotel.jpg', level: 'A1', alt: 'Un client à la réception d’un hôtel' },
-    { title: 'Entretien d’embauche', img: 'images/interview.jpg', level: 'B1', alt: 'Deux femmes se serrent la main lors d’un entretien' },
-    { title: 'Discussion entre collègues', img: 'images/cafe.jpg', level: 'A2', alt: 'Quatre collègues discutent à la table d’un café' },
+    { title: 'Commander au restaurant', img: 'images/restaurant.webp', level: 'A1', alt: 'Un serveur prend la commande de trois clients dans un café' },
+    { title: 'Arrivée à l’hôtel', img: 'images/hotel.webp', level: 'A1', alt: 'Un voyageur tend une carte à la réceptionniste d’un hôtel' },
+    { title: 'Entretien d’embauche', img: 'images/interview.webp', level: 'B1', alt: 'Une candidate serre la main d’un recruteur lors d’un entretien' },
+    { title: 'Discussion entre collègues', img: 'images/cafe.webp', level: 'A2', alt: 'Quatre collègues discutent à la table d’un café' },
   ];
 }
 

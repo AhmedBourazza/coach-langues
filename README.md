@@ -12,8 +12,7 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 - **Univers** : la salle de répétition. Papier crème et encre (thème clair), scène sous projecteur (thème sombre) ;
   conversations mises en page comme un script, corrections annotées en marge, carnet de mots en fiches bristol,
   bilan présenté comme une critique de journal avec un tampon pour le score.
-- **Photos** de l'accueil (`web/public/images/`) : [Unsplash](https://unsplash.com/license), licence Unsplash —
-  Toa Heftiba, Vitaly Gariev, Helena Lopes, Resume Genius, LinkedIn Sales Solutions.
+- **Photos** de l'accueil : `web/public/images/` (WebP).
 - **Typographies** (auto-hébergées, sans appel à Google Fonts) : Fraunces (titres, répliques), Atkinson Hyperlegible (texte),
   IBM Plex Mono (indications de régie), Caveat (annotations au stylo).
 
