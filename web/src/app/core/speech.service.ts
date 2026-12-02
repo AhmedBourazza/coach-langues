@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, NgZone, inject, signal } from '@angular/core';
+import { I18n } from './i18n';
 import { ApiService } from './api.service';
 import { CefrLevel, apiError } from './models';
 import { toWav16kMono } from './wav';
@@ -45,6 +46,7 @@ type RecognitionCtor = new () => Recognition;
 export class SpeechService {
   private zone = inject(NgZone);
   private api = inject(ApiService);
+  private i18n = inject(I18n);
 
   private recognitionCtor: RecognitionCtor | null =
     (globalThis as any).SpeechRecognition ?? (globalThis as any).webkitSpeechRecognition ?? null;
@@ -150,9 +152,9 @@ export class SpeechService {
           this.liveBroken = true;
           this.recordMode.set(true);
           try { sessionStorage.setItem(LIVE_BROKEN_KEY, '1'); } catch { /* stockage indisponible */ }
-          return reject(new Error('Ce navigateur ne gère pas la dictée en direct. Clique à nouveau sur 🎤 : ta voix sera enregistrée puis transcrite.'));
+          return reject(new Error(this.i18n.t('speech.switchToRecord')));
         }
-        reject(new Error(errorMessage(e.error)));
+        reject(new Error(errorMessage(e.error, this.i18n)));
       });
       rec.onend = () => this.zone.run(() => {
         this.listening.set(false);
@@ -165,7 +167,7 @@ export class SpeechService {
         rec.start();
       } catch {
         this.listening.set(false);
-        reject(new Error('Impossible de démarrer le micro.'));
+        reject(new Error(this.i18n.t('speech.micStart')));
       }
     });
   }
@@ -177,7 +179,7 @@ export class SpeechService {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
       const name = (e as DOMException)?.name;
-      throw new Error(name === 'NotFoundError' ? errorMessage('audio-capture') : errorMessage('not-allowed'));
+      throw new Error(name === 'NotFoundError' ? errorMessage('audio-capture', this.i18n) : errorMessage('not-allowed', this.i18n));
     }
 
     const recorder = new MediaRecorder(stream);
@@ -206,11 +208,11 @@ export class SpeechService {
       this.zone.run(() => {
         if (text.trim()) onText(text.trim());
       });
-      if (!text.trim()) throw new UserFacingError('Je n\'ai rien entendu. Rapproche-toi du micro et réessaie.');
+      if (!text.trim()) throw new UserFacingError(this.i18n.t('speech.nothingHeard'));
     } catch (e) {
       if (e instanceof UserFacingError) throw e;
-      if (e instanceof HttpErrorResponse) throw new Error(apiError(e, 'La transcription a échoué, réessaie.'));
-      throw new Error('La transcription a échoué, réessaie.');
+      if (e instanceof HttpErrorResponse) throw new Error(apiError(e, this.i18n.t('speech.transcribeFailed')));
+      throw new Error(this.i18n.t('speech.transcribeFailed'));
     } finally {
       this.zone.run(() => this.transcribing.set(false));
     }
@@ -230,17 +232,17 @@ function pickVoice(voices: SpeechSynthesisVoice[], locale: string): SpeechSynthe
   return [...candidates].sort((a, b) => score(b) - score(a))[0];
 }
 
-function errorMessage(code: string): string {
+function errorMessage(code: string, i18n: I18n): string {
   switch (code) {
     case 'not-allowed':
     case 'service-not-allowed':
-      return 'Accès au micro refusé. Autorise le micro pour ce site dans ton navigateur.';
+      return i18n.t('speech.micDenied');
     case 'audio-capture':
-      return 'Aucun micro détecté.';
+      return i18n.t('speech.noMic');
     case 'network':
-      return 'La dictée vocale nécessite une connexion internet.';
+      return i18n.t('speech.network');
     default:
-      return 'La dictée vocale a rencontré un problème, réessaie.';
+      return i18n.t('speech.failed');
   }
 }
 

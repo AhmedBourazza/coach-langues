@@ -1,0 +1,105 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+
+namespace CoachLangues.Api.Services;
+
+/// <summary>
+/// Traduction des messages renvoyés à l'utilisateur. Le code écrit les messages en français ; ils sont traduits
+/// à la sortie selon la langue du site (paramètre « lang », sinon en-tête Accept-Language ; anglais par défaut).
+/// </summary>
+public static partial class ApiText
+{
+    public static readonly string[] Supported = ["en", "fr", "ar"];
+
+    // Modèle français ({0} = nombre) → anglais, arabe.
+    private static readonly (string Fr, string En, string Ar)[] Entries =
+    [
+        ("Pour créer un compte, accepte les conditions d'utilisation.", "To create an account, please accept the terms of use.", "لإنشاء حساب، يُرجى قبول شروط الاستخدام."),
+        ("Un compte existe déjà avec cet email.", "An account already exists with this email.", "يوجد حساب بهذا البريد الإلكتروني بالفعل."),
+        ("Trop de tentatives. Réessaie dans {0} minute(s).", "Too many attempts. Try again in {0} minute(s).", "محاولات كثيرة جدًا. أعد المحاولة بعد {0} دقيقة."),
+        ("Email ou mot de passe incorrect.", "Incorrect email or password.", "البريد الإلكتروني أو كلمة المرور غير صحيحة."),
+        ("Cette scène est terminée.", "This scene is over.", "انتهى هذا المشهد."),
+        ("Tu as utilisé tes {0} minutes d'appel du jour. Continue à l'écrit ou reviens demain.", "You've used your {0} call minutes for today. Keep going in writing or come back tomorrow.", "استخدمت دقائق الاتصال الـ {0} لهذا اليوم. تابع كتابةً أو عُد غدًا."),
+        ("La langue à apprendre doit être différente de ta langue maternelle.", "The language you learn must differ from your native language.", "يجب أن تختلف اللغة التي تتعلمها عن لغتك الأم."),
+        ("Mot de passe incorrect.", "Incorrect password.", "كلمة المرور غير صحيحة."),
+        ("Complète ton profil d'abord.", "Complete your profile first.", "أكمل ملفك الشخصي أولًا."),
+        ("Scénario introuvable.", "Scene not found.", "المشهد غير موجود."),
+        ("Tu as utilisé tes {0} sessions gratuites du jour. Passe en Premium pour continuer.", "You've used your {0} free scenes for today. Go Premium to keep playing.", "استخدمت مشاهدك المجانية الـ {0} لهذا اليوم. اشترك في Premium للمتابعة."),
+        ("Cette session est terminée.", "This scene is over.", "انتهى هذا المشهد."),
+        ("Session trop longue : termine-la et démarre-en une nouvelle.", "This scene is too long: end it and start a new one.", "المشهد طويل جدًا: أنهِه وابدأ مشهدًا جديدًا."),
+        ("La conversation n'est pas terminée.", "The conversation isn't over yet.", "المحادثة لم تنتهِ بعد."),
+        ("Enregistrement vide.", "Empty recording.", "التسجيل فارغ."),
+        ("Enregistrement trop long : parle moins de 2 minutes.", "Recording too long: speak for less than 2 minutes.", "التسجيل طويل جدًا: تحدّث أقل من دقيقتين."),
+        ("Format audio non pris en charge.", "Unsupported audio format.", "صيغة الصوت غير مدعومة."),
+        ("Ce fichier n'est pas un enregistrement audio valide.", "This file is not a valid audio recording.", "هذا الملف ليس تسجيلًا صوتيًا صالحًا."),
+        ("La dictée n'est pas disponible dans ce navigateur. Essaie Chrome ou Edge.", "Dictation isn't available in this browser. Try Chrome or Edge.", "الإملاء الصوتي غير متاح في هذا المتصفح. جرّب Chrome أو Edge."),
+        ("Le service est très sollicité, réessaie dans un instant.", "The service is busy, try again in a moment.", "الخدمة مزدحمة، أعد المحاولة بعد قليل."),
+        ("Le service est indisponible pour le moment.", "The service is unavailable right now.", "الخدمة غير متاحة حاليًا."),
+        ("Ce message ne peut pas être traité. Essaie de reformuler.", "This message can't be processed. Try rephrasing it.", "لا يمكن معالجة هذه الرسالة. حاول إعادة صياغتها."),
+        ("Réponse invalide, réessaie.", "Invalid response, try again.", "رد غير صالح، أعد المحاولة."),
+        ("Réponse vide, réessaie.", "Empty response, try again.", "رد فارغ، أعد المحاولة."),
+        ("Réponse trop longue, réessaie.", "Response too long, try again.", "الرد طويل جدًا، أعد المحاولة."),
+        ("Scène introuvable ou terminée.", "Scene not found or already over.", "المشهد غير موجود أو انتهى."),
+        ("Le service vocal est indisponible pour le moment.", "The voice service is unavailable right now.", "الخدمة الصوتية غير متاحة حاليًا."),
+        ("Le service vocal a fermé la connexion.", "The voice service closed the connection.", "أغلقت الخدمة الصوتية الاتصال."),
+        ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
+    ];
+
+    private static readonly (Regex Pattern, string En, string Ar)[] Compiled =
+        Entries.Select(e => (new Regex("^" + Regex.Escape(e.Fr).Replace(@"\{0}", "(.+)") + "$", RegexOptions.Singleline), e.En, e.Ar))
+            .ToArray();
+
+    /// <summary>Langue demandée : « lang » dans l'adresse, sinon Accept-Language, sinon anglais.</summary>
+    public static string LanguageOf(HttpContext http)
+    {
+        var requested = http.Request.Query["lang"].ToString();
+        if (Supported.Contains(requested)) return requested;
+        foreach (var part in http.Request.Headers.AcceptLanguage.ToString().Split(','))
+        {
+            var code = part.Split(';')[0].Trim().Split('-')[0].ToLowerInvariant();
+            if (Supported.Contains(code)) return code;
+        }
+        return "en";
+    }
+
+    /// <summary>Traduit un message français ; un message inconnu est renvoyé tel quel.</summary>
+    public static string Translate(string message, string lang)
+    {
+        if (lang == "fr") return message;
+        foreach (var (pattern, en, ar) in Compiled)
+        {
+            var m = pattern.Match(message);
+            if (!m.Success) continue;
+            var target = lang == "ar" ? ar : en;
+            // Le paramètre peut lui-même être un message connu (bilan non généré : {raison}).
+            return m.Groups.Count > 1 ? target.Replace("{0}", Translate(m.Groups[1].Value, lang)) : target;
+        }
+        return message;
+    }
+
+    public static string T(this HttpContext http, string message) => Translate(message, LanguageOf(http));
+}
+
+/// <summary>Traduit le champ « message » de toutes les réponses JSON des contrôleurs.</summary>
+public class TranslateMessagesFilter : IAsyncResultFilter
+{
+    public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        if (context.Result is ObjectResult { Value: { } value } result
+            && value.GetType().GetProperty("message") is { } prop && prop.PropertyType == typeof(string))
+        {
+            var lang = ApiText.LanguageOf(context.HttpContext);
+            if (lang != "fr")
+            {
+                var copy = new Dictionary<string, object?>();
+                foreach (var p in value.GetType().GetProperties())
+                    copy[p.Name] = p.GetValue(value);
+                copy["message"] = ApiText.Translate((string)prop.GetValue(value)!, lang);
+                result.Value = copy;
+                result.DeclaredType = null;
+            }
+        }
+        return next();
+    }
+}

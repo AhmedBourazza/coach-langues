@@ -1,16 +1,25 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Réplique — répète tes conversations</title>
-  <meta name="description" content="Réplique : entraîne-toi à parler une langue en jouant des scènes de la vie réelle, avec corrections et carnet de mots.">
+  <title>Réplique — say your line</title>
+  <meta name="description" content="Réplique: practise speaking a language by playing real-life scenes, with corrections and a word notebook.">
   <meta name="theme-color" content="#f4eee3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <!-- Thème et langue choisis appliqués avant l'affichage (pas de flash) -->
+  <script src="boot.js"></script>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="boot" role="status" aria-label="Loading">
+      <div style="display:grid;justify-items:center">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 13 11 24l11 11M37 13 26 24l11 11" /></svg>
+        <div class="bar"></div>
+      </div>
+    </div>
+  </app-root>
 </body>
 </html>

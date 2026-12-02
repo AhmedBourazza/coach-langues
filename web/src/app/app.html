@@ -1,18 +1,56 @@
 <header class="topbar">
-  <a routerLink="/" class="brand" aria-label="Réplique — accueil"><app-logo /></a>
-  @if (auth.profile(); as p) {
-    <nav class="nav" aria-label="Navigation principale">
-      <a routerLink="/scenes" routerLinkActive="active">Scènes</a>
-      <a routerLink="/vocabulaire" routerLinkActive="active">Carnet</a>
-      <a routerLink="/onboarding" routerLinkActive="active" class="who"><bdi>{{ p.displayName }}</bdi></a>
-      <button type="button" class="nav-out" (click)="auth.logout()">Sortir</button>
-    </nav>
-  } @else {
-    <nav class="nav" aria-label="Compte">
-      <a routerLink="/login">Connexion</a>
-      <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="nav-out">Commencer</a>
+  <a routerLink="/" class="brand" [attr.aria-label]="i18n.t('nav.home')"><app-logo /></a>
+
+  @if (auth.profile()) {
+    <nav class="nav-links" [class.open]="menuOpen()" [attr.aria-label]="i18n.t('nav.main')" (click)="$event.stopPropagation()">
+      <a routerLink="/scenes" routerLinkActive="active">{{ i18n.t('nav.scenes') }}</a>
+      <a routerLink="/vocabulaire" routerLinkActive="active">{{ i18n.t('nav.notebook') }}</a>
     </nav>
   }
+
+  <div class="nav-tools">
+    <label class="lang-select">
+      <span class="sr-only">{{ i18n.t('lang.choose') }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z" /></svg>
+      <select [value]="i18n.lang()" (change)="setLang($any($event.target).value)" [attr.aria-label]="i18n.t('lang.choose')">
+        @for (l of langs; track l.code) { <option [value]="l.code">{{ l.short }}</option> }
+      </select>
+    </label>
+
+    <button type="button" class="icon-btn" (click)="theme.toggle()"
+            [attr.aria-label]="theme.theme() === 'dark' ? i18n.t('theme.toLight') : i18n.t('theme.toDark')"
+            [title]="theme.theme() === 'dark' ? i18n.t('theme.toLight') : i18n.t('theme.toDark')">
+      @if (theme.theme() === 'dark') {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+      }
+    </button>
+
+    @if (auth.profile(); as p) {
+      <div class="account">
+        <button type="button" class="avatar" (click)="toggleAccount($event)" [attr.aria-expanded]="accountOpen()"
+                aria-haspopup="menu" [attr.aria-label]="i18n.t('nav.account')">{{ initial() }}</button>
+        @if (accountOpen()) {
+          <div class="account-menu" role="menu" (click)="$event.stopPropagation()">
+            <div class="account-head">
+              <strong><bdi>{{ p.displayName }}</bdi></strong>
+              <span class="muted small"><bdi>{{ p.email }}</bdi></span>
+            </div>
+            <a role="menuitem" routerLink="/profil">{{ i18n.t('nav.profile') }}</a>
+            <button role="menuitem" type="button" (click)="logout()">{{ i18n.t('nav.logout') }}</button>
+          </div>
+        }
+      </div>
+      <button type="button" class="icon-btn burger" (click)="menuOpen.set(!menuOpen()); $event.stopPropagation()"
+              [attr.aria-expanded]="menuOpen()" [attr.aria-label]="i18n.t('nav.menu')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+    } @else {
+      <a routerLink="/login" class="nav-text">{{ i18n.t('nav.login') }}</a>
+      <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="nav-cta">{{ i18n.t('nav.start') }}</a>
+    }
+  </div>
 </header>
 
 <main class="container">
@@ -20,11 +58,11 @@
 </main>
 
 <footer class="site-footer">
-  <nav aria-label="Informations légales">
-    <a routerLink="/confidentialite">Confidentialité</a>
-    <a routerLink="/conditions">Conditions d’utilisation</a>
-    <a routerLink="/mentions-legales">Mentions légales</a>
-    @if (auth.profile()) { <a routerLink="/compte">Mes données</a> }
+  <nav [attr.aria-label]="i18n.t('footer.legal')">
+    <a routerLink="/confidentialite">{{ i18n.t('footer.privacy') }}</a>
+    <a routerLink="/conditions">{{ i18n.t('footer.terms') }}</a>
+    <a routerLink="/mentions-legales">{{ i18n.t('footer.notice') }}</a>
   </nav>
-  <p>Partenaires de scène joués par une intelligence artificielle&nbsp;: ils peuvent se tromper.</p>
+  <p>{{ i18n.t('footer.ai') }}</p>
+  <app-signature [label]="i18n.t('footer.madeBy')" />
 </footer>

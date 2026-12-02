@@ -3,6 +3,7 @@ import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Correction, apiError } from './models';
 import { floatToPcm16, pcm16ToFloat, resample, rms } from './pcm';
+import { I18n } from './i18n';
 
 export type CallState = 'idle' | 'connecting' | 'live' | 'ended' | 'error';
 
@@ -30,6 +31,7 @@ const CONSENT_KEY = 'coach.callConsent';
 export class CallService {
   private http = inject(HttpClient);
   private zone = inject(NgZone);
+  private i18n = inject(I18n);
 
   readonly state = signal<CallState>('idle');
   readonly seconds = signal(0);
@@ -81,9 +83,9 @@ export class CallService {
       this.openSocket(ticket.ticket);
     } catch (e) {
       this.fail(e instanceof DOMException && e.name === 'NotAllowedError'
-        ? 'Accès au micro refusé. Autorise le micro pour ce site.'
-        : e instanceof DOMException && e.name === 'NotFoundError' ? 'Aucun micro détecté.'
-        : apiError(e, 'Impossible de démarrer l’appel.'));
+        ? this.i18n.t('call.err.micDenied')
+        : e instanceof DOMException && e.name === 'NotFoundError' ? this.i18n.t('call.err.noMic')
+        : apiError(e, this.i18n.t('call.err.start')));
     }
   }
 
@@ -130,7 +132,7 @@ export class CallService {
 
   private openSocket(ticket: string) {
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${scheme}://${location.host}/api/calls/ws?ticket=${encodeURIComponent(ticket)}`);
+    const ws = new WebSocket(`${scheme}://${location.host}/api/calls/ws?ticket=${encodeURIComponent(ticket)}&lang=${this.i18n.lang()}`);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
 
@@ -139,7 +141,7 @@ export class CallService {
       else this.onServerMessage(JSON.parse(e.data) as ServerMessage);
     });
     ws.onclose = () => this.zone.run(() => {
-      if (this.state() === 'connecting') this.fail('L’appel n’a pas pu démarrer. Réessaie dans un instant.');
+      if (this.state() === 'connecting') this.fail(this.i18n.t('call.err.retry'));
       else if (this.state() === 'live') this.finish('service');
     });
   }

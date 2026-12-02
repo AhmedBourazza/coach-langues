@@ -1,30 +1,31 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CallService } from '../core/call';
+import { I18n } from '../core/i18n';
+import { TextKey } from '../core/i18n/en';
 
 /** Écran d'appel : consentement, connexion, appel en cours (durée, voix, sous-titres, micro, raccrocher), fin. */
 @Component({
   selector: 'app-call-panel',
   imports: [RouterLink],
   template: `
-    <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="'Appel avec ' + role()">
+    <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('call.aria', { role: role() })">
       <div class="call-card">
         @if (consent()) {
-          <span class="eyebrow">Avant ton premier appel</span>
-          <h2>Appel avec {{ role().toLowerCase() }}</h2>
-          <p>Ton partenaire est joué par une <strong>intelligence artificielle</strong>. Ta voix est transmise à notre
-            prestataire vocal le temps de l’appel pour qu’il te réponde. Seule la <strong>transcription</strong> est
-            conservée, jamais l’enregistrement.</p>
-          <p class="small"><a routerLink="/confidentialite" target="_blank">En savoir plus sur tes données</a></p>
-          <p class="muted small">Conseil : mets des écouteurs pour une meilleure qualité.</p>
+          <span class="eyebrow">{{ i18n.t('call.consentEyebrow') }}</span>
+          <h2>{{ i18n.t('call.consentTitle', { role: role() }) }}</h2>
+          <p>{{ i18n.t('call.consent1') }} <strong>{{ i18n.t('call.consentAi') }}</strong>{{ i18n.t('call.consent2') }}
+            <strong>{{ i18n.t('call.consentTranscript') }}</strong> {{ i18n.t('call.consent3') }}</p>
+          <p class="small"><a routerLink="/confidentialite" target="_blank">{{ i18n.t('call.more') }}</a></p>
+          <p class="muted small">{{ i18n.t('call.tip') }}</p>
           <div class="call-actions">
-            <button type="button" class="secondary" (click)="cancel.emit()">Annuler</button>
-            <button type="button" class="primary" (click)="accept.emit()">Commencer l’appel</button>
+            <button type="button" class="secondary" (click)="cancel.emit()">{{ i18n.t('call.cancel') }}</button>
+            <button type="button" class="primary" (click)="accept.emit()">{{ i18n.t('call.start') }}</button>
           </div>
         } @else {
           <span class="eyebrow">{{ status() }}</span>
           <h2>{{ role() }}</h2>
-          <span class="ai-tag">Partenaire IA</span>
+          <span class="ai-tag">{{ i18n.t('common.aiTag') }}</span>
 
           <div class="call-visual" [class.speaking]="call.partnerSpeaking()" aria-hidden="true">
             <span class="ring" [style.transform]="'scale(' + (1 + call.level() * 0.6) + ')'"></span>
@@ -38,15 +39,15 @@ import { CallService } from '../core/call';
                 <p><span class="speaker">{{ role() }}</span> <bdi dir="auto">{{ tail(call.partnerCaption()) }}</bdi></p>
               }
               @if (call.learnerCaption()) {
-                <p class="me"><span class="speaker">Toi</span> <bdi dir="auto">{{ tail(call.learnerCaption()) }}</bdi></p>
+                <p class="me"><span class="speaker">{{ i18n.t('common.you') }}</span> <bdi dir="auto">{{ tail(call.learnerCaption()) }}</bdi></p>
               }
-              @if (!call.partnerCaption() && !call.learnerCaption()) { <p class="muted">Parle quand tu veux…</p> }
+              @if (!call.partnerCaption() && !call.learnerCaption()) { <p class="muted">{{ i18n.t('call.speakAnytime') }}</p> }
             </div>
           }
 
           @if (call.state() === 'ended') {
             <p>{{ endMessage() }}</p>
-            <p class="muted small">L’appel est ajouté au script, avec les corrections au stylo rouge.</p>
+            <p class="muted small">{{ i18n.t('call.added') }}</p>
           }
           @if (call.error()) { <p class="error">{{ call.error() }}</p> }
 
@@ -54,11 +55,11 @@ import { CallService } from '../core/call';
             @if (call.state() === 'live' || call.state() === 'connecting') {
               <button type="button" class="secondary" [class.selected]="call.muted()" [disabled]="call.state() !== 'live'"
                       (click)="call.toggleMute()" [attr.aria-pressed]="call.muted()">
-                {{ call.muted() ? '🔇 Micro coupé' : '🎙 Micro' }}
+                {{ call.muted() ? i18n.t('call.muted') : i18n.t('call.mic') }}
               </button>
-              <button type="button" class="hangup" (click)="call.hangUp()">Raccrocher</button>
+              <button type="button" class="hangup" (click)="call.hangUp()">{{ i18n.t('call.hangup') }}</button>
             } @else {
-              <button type="button" class="primary" (click)="closed.emit()">Retour au script</button>
+              <button type="button" class="primary" (click)="closed.emit()">{{ i18n.t('call.back') }}</button>
             }
           </div>
         }
@@ -68,21 +69,24 @@ import { CallService } from '../core/call';
 })
 export class CallPanelComponent {
   call = inject(CallService);
+  i18n = inject(I18n);
   role = input.required<string>();
   consent = input(false);
   accept = output<void>();
   cancel = output<void>();
   closed = output<void>();
 
-  status = computed(() => ({
-    idle: '', connecting: 'Connexion…', live: 'En ligne', ended: 'Appel terminé', error: 'Appel impossible',
-  })[this.call.state()]);
+  status = computed(() => {
+    const state = this.call.state();
+    return state === 'idle' ? '' : this.i18n.t(`call.status.${state}` as TextKey);
+  });
 
-  endMessage = computed(() => ({
-    time: 'Temps d’appel écoulé pour aujourd’hui ou pour cet appel.',
-    service: 'La communication a été coupée.',
-    hangup: 'Tu as raccroché.',
-  } as Record<string, string>)[this.call.endReason() ?? 'hangup'] ?? 'Appel terminé.');
+  endMessage = computed(() => {
+    const reason = this.call.endReason() ?? 'hangup';
+    return ['time', 'service', 'hangup'].includes(reason)
+      ? this.i18n.t(`call.end.${reason}` as TextKey)
+      : this.i18n.t('call.end.default');
+  });
 
   /** Sous-titres façon film : seulement les derniers mots (le texte complet est dans le script). */
   tail(text: string, max = 140) {

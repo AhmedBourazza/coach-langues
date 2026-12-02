@@ -211,7 +211,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             (int)Math.Max(1, Math.Round((end - session.StartedAt).TotalMinutes)));
 
         var feedback = session.SummaryJson is null ? null : JsonSerializer.Deserialize<SessionFeedback>(session.SummaryJson);
-        return new SessionSummaryDto(session.Id, session.Scenario.Title, stats, feedback, words);
+        return new SessionSummaryDto(session.Id, session.Scenario.Title, stats, feedback, words, session.Scenario.Slug);
     }
 
     private async Task<List<NewWord>> SessionWords(Guid sessionId, CancellationToken ct) =>

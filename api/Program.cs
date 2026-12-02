@@ -23,7 +23,7 @@ builder.WebHost.ConfigureKestrel(k =>
     k.Limits.MaxRequestBodySize = 1024 * 1024;
 });
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(o => o.Filters.Add<TranslateMessagesFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 

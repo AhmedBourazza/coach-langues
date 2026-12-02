@@ -78,6 +78,7 @@ export interface SessionFeedback {
 export interface SessionSummary {
   sessionId: string;
   scenarioTitle: string;
+  scenarioSlug: string;
   stats: {
     learnerMessages: number;
     messagesWithoutError: number;
@@ -114,24 +115,17 @@ export interface VocabularyList {
 
 export const MAX_BOX = 5;
 
-export const LANGUAGES: Record<string, string> = {
-  fr: 'Français',
-  en: 'Anglais',
-  ar: 'Arabe',
-  es: 'Espagnol',
-  de: 'Allemand',
-};
+/** Langues maternelles et langues apprises proposées (libellés dans les traductions : language.<code>). */
+export const NATIVE_LANGUAGES = ['fr', 'ar', 'en', 'es', 'de'] as const;
+export const TARGET_LANGUAGES = ['en', 'fr'] as const;
+export const LEVEL_CODES: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
-export const LEVELS: { value: CefrLevel; label: string }[] = [
-  { value: 'A1', label: 'A1 — Débutant' },
-  { value: 'A2', label: 'A2 — Élémentaire' },
-  { value: 'B1', label: 'B1 — Intermédiaire' },
-  { value: 'B2', label: 'B2 — Avancé' },
-  { value: 'C1', label: 'C1 — Autonome' },
-];
+let defaultError = () => 'Something went wrong.';
+/** Message d'erreur par défaut, dans la langue du site (réglé par le service de traduction). */
+export function setDefaultErrorText(text: () => string) { defaultError = text; }
 
 /** Extrait le message d'erreur renvoyé par l'API. */
-export function apiError(err: unknown, fallback = 'Une erreur est survenue.'): string {
+export function apiError(err: unknown, fallback = defaultError()): string {
   const e = err as { error?: { message?: string; errors?: Record<string, string[]> } };
   if (e?.error?.message) return e.error.message;
   const first = e?.error?.errors && Object.values(e.error.errors)[0]?.[0];

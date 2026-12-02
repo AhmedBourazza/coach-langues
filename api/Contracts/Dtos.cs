@@ -57,7 +57,7 @@ public record SessionStatsDto(int LearnerMessages, int MessagesWithoutError, int
 
 /// <summary>Bilan d'une conversation : statistiques calculées + analyse pédagogique (null si rien à analyser).</summary>
 public record SessionSummaryDto(
-    Guid SessionId, string ScenarioTitle, SessionStatsDto Stats, SessionFeedback? Feedback, List<NewWord> Words);
+    Guid SessionId, string ScenarioTitle, SessionStatsDto Stats, SessionFeedback? Feedback, List<NewWord> Words, string ScenarioSlug = "");
 
 public record SendMessageRequest([Required, MaxLength(1000)] string Text);
 

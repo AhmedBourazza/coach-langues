@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { SpeechService } from '../core/speech.service';
-import { LANGUAGES, MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/models';
+import { MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/models';
+import { I18n } from '../core/i18n';
+import { TextKey } from '../core/i18n/en';
 
 type Mode = 'list' | 'review' | 'done';
 
@@ -18,12 +20,12 @@ type Mode = 'list' | 'review' | 'done';
   template: `
     <header class="page-head">
       <div>
-        <span class="eyebrow">{{ data() ? (languages[data()!.language] || data()!.language) : '' }}</span>
-        <h1>Mon <em>carnet</em></h1>
+        <span class="eyebrow">{{ data() ? lang(data()!.language) : '' }}</span>
+        <h1>{{ i18n.t('vocab.title') }} <em>{{ i18n.t('vocab.titleEm') }}</em></h1>
       </div>
       @if (mode() === 'list' && data(); as d) {
         <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
-          {{ d.stats.due ? 'Réviser ' + d.stats.due + ' fiche' + (d.stats.due > 1 ? 's' : '') : 'Rien à réviser' }}
+          {{ d.stats.due ? i18n.plural('vocab.review', d.stats.due) : i18n.t('vocab.nothingDue') }}
         </button>
       }
     </header>
@@ -34,14 +36,14 @@ type Mode = 'list' | 'review' | 'done';
       @case ('review') {
         @if (current(); as w) {
           <div class="review-deck">
-            <p class="eyebrow">Fiche {{ position() }} sur {{ total() }}</p>
+            <p class="eyebrow">{{ i18n.t('vocab.card', { pos: position(), total: total() }) }}</p>
             <div class="progress"><span [style.width.%]="(position() - 1) / total() * 100"></span></div>
 
             <div class="flashcard">
               <p class="term">
                 {{ w.term }}
                 @if (speech.canSpeak) {
-                  <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
+                  <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">🔊</button>
                 }
               </p>
               @if (w.example) { <p class="example">« {{ w.example }} »</p> }
@@ -51,68 +53,72 @@ type Mode = 'list' | 'review' | 'done';
             </div>
 
             @if (!revealed()) {
-              <button class="primary wide" type="button" (click)="revealed.set(true)">Retourner la fiche</button>
+              <button class="primary wide" type="button" (click)="revealed.set(true)">{{ i18n.t('vocab.flip') }}</button>
             } @else {
               <div class="answer">
-                <button class="secondary" type="button" [disabled]="answering()" (click)="answer(false)">Je ne savais pas</button>
-                <button class="primary" type="button" [disabled]="answering()" (click)="answer(true)">Je savais</button>
+                <button class="secondary" type="button" [disabled]="answering()" (click)="answer(false)">{{ i18n.t('vocab.didntKnow') }}</button>
+                <button class="primary" type="button" [disabled]="answering()" (click)="answer(true)">{{ i18n.t('vocab.knew') }}</button>
               </div>
             }
-            <button class="link" type="button" (click)="stopReview()">Arrêter la révision</button>
+            <button class="link" type="button" (click)="stopReview()">{{ i18n.t('vocab.stop') }}</button>
           </div>
         }
       }
 
       @case ('done') {
         <div class="curtain">
-          <h2>Révision terminée.</h2>
-          <p class="muted">{{ knownCount() }} fiche(s) sue(s) du premier coup sur {{ reviewedCount() }}.</p>
-          <p><button class="primary" type="button" (click)="backToList()">Retour au carnet</button></p>
+          <h2>{{ i18n.t('vocab.done') }}</h2>
+          <p class="muted">{{ i18n.t('vocab.doneStat', { known: knownCount(), total: reviewedCount() }) }}</p>
+          <p><button class="primary" type="button" (click)="backToList()">{{ i18n.t('vocab.back') }}</button></p>
         </div>
       }
 
       @default {
         @if (data(); as d) {
           <div class="tally">
-            <div><strong>{{ d.stats.total }}</strong><span class="eyebrow">mots</span></div>
-            <div><strong>{{ d.stats.due }}</strong><span class="eyebrow">à réviser</span></div>
-            <div><strong>{{ d.stats.mastered }}</strong><span class="eyebrow">maîtrisés</span></div>
+            <div><strong>{{ d.stats.total }}</strong><span class="eyebrow">{{ i18n.t('vocab.words') }}</span></div>
+            <div><strong>{{ d.stats.due }}</strong><span class="eyebrow">{{ i18n.t('vocab.due') }}</span></div>
+            <div><strong>{{ d.stats.mastered }}</strong><span class="eyebrow">{{ i18n.t('vocab.mastered') }}</span></div>
           </div>
 
           @if (d.items.length) {
-            <input class="search" type="search" name="q" [(ngModel)]="query" placeholder="Chercher…" aria-label="Chercher un mot" />
+            <input class="search" type="search" name="q" [(ngModel)]="query" [placeholder]="i18n.t('vocab.search')" [attr.aria-label]="i18n.t('vocab.searchAria')" />
             <ul class="vocab-list">
               @for (w of filtered(); track w.id) {
                 <li class="index-card">
                   <div>
                     <span class="term">{{ w.term }}</span>
                     @if (speech.canSpeak) {
-                      <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="'Écouter ' + w.term">🔊</button>
+                      <button type="button" class="speak" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">🔊</button>
                     }
                   </div>
                   <div class="translation" dir="auto">{{ w.translation }}</div>
                   @if (w.example) { <p class="example">{{ w.example }}</p> }
                   <div class="card-foot">
-                    <span class="dots" [title]="'Mémorisation : ' + w.box + '/' + maxBox">
+                    <span class="dots" [title]="i18n.t('vocab.memory', { box: w.box, max: maxBox })">
                       @for (i of boxes; track i) { <span class="dot" [class.on]="i <= w.box"></span> }
                     </span>
-                    @if (w.due) { <span class="badge">à réviser</span> }
-                    <button class="link danger small" type="button" (click)="remove(w)" [attr.aria-label]="'Supprimer ' + w.term">Retirer</button>
+                    @if (w.due) { <span class="badge">{{ i18n.t('vocab.dueBadge') }}</span> }
+                    <button class="link danger small" type="button" (click)="remove(w)" [attr.aria-label]="i18n.t('vocab.removeAria', { term: w.term })">{{ i18n.t('vocab.remove') }}</button>
                   </div>
                 </li>
               } @empty {
-                <p class="muted">Aucun mot ne correspond à « {{ query }} ».</p>
+                <p class="muted">{{ i18n.t('vocab.noMatch', { q: query }) }}</p>
               }
             </ul>
           } @else {
             <div class="curtain">
-              <h2>Ton carnet est vide.</h2>
-              <p class="muted">Joue une scène pour le remplir.</p>
-              <p><a class="primary" routerLink="/scenes">Jouer une scène</a></p>
+              <h2>{{ i18n.t('vocab.emptyTitle') }}</h2>
+              <p class="muted">{{ i18n.t('vocab.emptySub') }}</p>
+              <p><a class="primary" routerLink="/scenes">{{ i18n.t('vocab.emptyCta') }}</a></p>
             </div>
           }
         } @else if (!error()) {
-          <p class="muted">Chargement…</p>
+          <div aria-busy="true">
+            <div class="sk-grid-3"><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div></div>
+            <div class="skeleton sk-line w-90" style="height:42px"></div>
+            <div class="sk-grid-3"><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div><div class="skeleton sk-tile"></div></div>
+          </div>
         }
       }
     }
@@ -123,7 +129,8 @@ export class VocabularyPage implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   speech = inject(SpeechService);
 
-  languages = LANGUAGES;
+  i18n = inject(I18n);
+  lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
   maxBox = MAX_BOX;
   boxes = Array.from({ length: MAX_BOX }, (_, i) => i + 1);
 
@@ -223,7 +230,7 @@ export class VocabularyPage implements OnInit, OnDestroy {
   }
 
   async remove(w: VocabularyItem) {
-    if (!confirm(`Supprimer « ${w.term} » de ton vocabulaire ?`)) return;
+    if (!confirm(this.i18n.t('vocab.confirmRemove', { term: w.term }))) return;
     try {
       await this.api.deleteWord(w.id);
       await this.load();
@@ -236,7 +243,7 @@ export class VocabularyPage implements OnInit, OnDestroy {
     try {
       this.data.set(await this.api.vocabulary());
     } catch (e) {
-      this.error.set(apiError(e, 'Impossible de charger le vocabulaire.'));
+      this.error.set(apiError(e, this.i18n.t('vocab.loadError')));
     }
   }
 }

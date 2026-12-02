@@ -44,6 +44,13 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         });
     }
 
+    /// <summary>Les tests vérifient les messages d'origine, en français.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+    }
+
     /// <summary>Faux Gemini Live (consignes reçues consultables).</summary>
     public FakeLiveVoiceClient LiveVoice { get; } = new();
 

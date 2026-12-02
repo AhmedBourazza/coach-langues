@@ -6,6 +6,7 @@ import { SessionSummaryComponent } from './session-summary.component';
 const summary = (score: number | null): SessionSummary => ({
   sessionId: '1',
   scenarioTitle: 'Commander au restaurant',
+  scenarioSlug: 'restaurant',
   stats: { learnerMessages: 3, messagesWithoutError: 2, corrections: 1, newWords: 2, durationMinutes: 4 },
   feedback: score === null ? null : {
     score, headline: 'Belle scène.', strengths: ['Clair'], advice: 'Rejoue-la.',
@@ -56,7 +57,7 @@ describe('SessionSummaryComponent', () => {
   it('n’affiche pas de tampon sans réplique', () => {
     const el = render(summary(null));
     expect(el.querySelector('.stamp')).toBeNull();
-    expect(el.textContent).toContain('Aucune réplique');
+    expect(el.textContent).toContain('No lines, no review.');
   });
 
   it('propose une nouvelle scène', () => {

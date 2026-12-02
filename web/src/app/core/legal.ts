@@ -17,8 +17,6 @@ export interface LegalInfo {
   inactiveAccountDays: number;
 }
 
-/** Date de la version en vigueur des textes légaux (affichée en tête de chaque page). */
-export const LEGAL_VERSION_LABEL = '2 décembre 2026';
 
 @Injectable({ providedIn: 'root' })
 export class LegalService {

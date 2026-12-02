@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/models';
+import { I18n } from '../core/i18n';
 
 @Component({
   selector: 'app-login',
@@ -11,28 +12,28 @@ import { apiError } from '../core/models';
     <section class="auth-page">
       <div class="poster">
         <div>
-          <p class="poster-quote">Donne la<br /><span>réplique.</span></p>
-          <p>Des scènes du quotidien, dans la langue que tu apprends.</p>
+          <p class="poster-quote">{{ i18n.t('login.poster1') }}<br /><span>{{ i18n.t('login.poster2') }}</span></p>
+          <p>{{ i18n.t('login.posterSub') }}</p>
         </div>
         <div class="poster-scenes" aria-hidden="true">
-          <span>Le restaurant</span><span>L'hôtel</span><span>L'entretien</span><span>Le médecin</span><span>La réclamation</span>
+          @for (s of posterScenes; track s) { <span>{{ i18n.t(s) }}</span> }
         </div>
       </div>
 
       <div class="auth-form">
-      <span class="eyebrow">{{ mode() === 'login' ? 'Entrée des artistes' : 'Gratuit' }}</span>
-      <h1>{{ mode() === 'login' ? 'Bon retour en scène.' : 'Monte sur scène.' }}</h1>
+      <span class="eyebrow">{{ mode() === 'login' ? i18n.t('login.eyebrowLogin') : i18n.t('login.eyebrowRegister') }}</span>
+      <h1>{{ mode() === 'login' ? i18n.t('login.titleLogin') : i18n.t('login.titleRegister') }}</h1>
 
       <form (ngSubmit)="submit()" #f="ngForm">
         @if (mode() === 'register') {
-          <label>Prénom
+          <label>{{ i18n.t('login.name') }}
             <input name="displayName" [(ngModel)]="displayName" required maxlength="50" autocomplete="given-name" />
           </label>
         }
-        <label>Email
+        <label>{{ i18n.t('login.email') }}
           <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
         </label>
-        <label>Mot de passe
+        <label>{{ i18n.t('login.password') }}
           <input name="password" type="password" [(ngModel)]="password" required minlength="8"
                  [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" />
         </label>
@@ -40,21 +41,21 @@ import { apiError } from '../core/models';
         @if (mode() === 'register') {
           <label class="check">
             <input type="checkbox" name="acceptTerms" [(ngModel)]="acceptTerms" required />
-            <span>J’ai 15 ans ou plus et j’accepte les <a routerLink="/conditions" target="_blank">conditions d’utilisation</a>.
-              J’ai lu la <a routerLink="/confidentialite" target="_blank">politique de confidentialité</a>.</span>
+            <span>{{ i18n.t('login.accept1') }} <a routerLink="/conditions" target="_blank">{{ i18n.t('login.acceptTerms') }}</a>{{ i18n.t('login.accept2') }}
+              <a routerLink="/confidentialite" target="_blank">{{ i18n.t('login.acceptPrivacy') }}</a>.</span>
           </label>
-          <p class="muted small">Tes partenaires de scène sont joués par une intelligence artificielle.</p>
+          <p class="muted small">{{ i18n.t('login.aiNote') }}</p>
         }
 
         @if (error()) { <p class="error">{{ error() }}</p> }
 
         <button class="primary" type="submit" [disabled]="loading() || f.invalid || (mode() === 'register' && !acceptTerms)">
-          {{ loading() ? '…' : mode() === 'login' ? 'Entrer en scène' : 'Créer mon compte' }}
+          @if (loading()) { <span class="spinner" aria-hidden="true"></span> } @else { {{ mode() === 'login' ? i18n.t('login.submitLogin') : i18n.t('login.submitRegister') }} }
         </button>
       </form>
 
       <button class="link" type="button" (click)="toggle()">
-        {{ mode() === 'login' ? 'Créer un compte' : 'J’ai déjà un compte' }}
+        {{ mode() === 'login' ? i18n.t('login.toRegister') : i18n.t('login.toLogin') }}
       </button>
       </div>
     </section>
@@ -62,6 +63,8 @@ import { apiError } from '../core/models';
 })
 export class LoginPage {
   private auth = inject(AuthService);
+  i18n = inject(I18n);
+  posterScenes = ['scene.restaurant.title', 'scene.hotel.title', 'scene.job-interview.title', 'scene.doctor.title', 'scene.complaint.title'] as const;
   private router = inject(Router);
 
   // /login?mode=register ouvre directement l'inscription (liens « Commencer » de l'accueil).

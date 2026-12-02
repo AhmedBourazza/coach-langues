@@ -63,6 +63,7 @@ public class CallsController(AppDbContext db, CallTicketService tickets, IConfig
             return;
         }
 
+        relay.Language = ApiText.LanguageOf(HttpContext);
         using var socket = await HttpContext.WebSockets.AcceptWebSocketAsync();
         await relay.RunAsync(socket, t.UserId, t.SessionId, Math.Min(MaxSecondsPerCall, left), ct);
     }

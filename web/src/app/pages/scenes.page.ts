@@ -3,8 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { CefrLevel, LANGUAGES, LEVELS, Scenario, Session, Usage, apiError } from '../core/models';
-import { isAboveLevel, sceneMeta } from '../core/scenes';
+import { CefrLevel, LEVEL_CODES, Scenario, Session, Usage, apiError } from '../core/models';
+import { isAboveLevel, sceneImage, sceneText } from '../core/scenes';
+import { I18n } from '../core/i18n';
+import { TextKey } from '../core/i18n/en';
 
 /** Grille des scènes : choisir une scène ouvre la page de chat. */
 @Component({
@@ -13,17 +15,17 @@ import { isAboveLevel, sceneMeta } from '../core/scenes';
   template: `
     <header class="coach-head">
       <div>
-        <h1>Répète en <em>{{ (languages[auth.profile()?.targetLanguage ?? 'en'] || '').toLowerCase() }}</em></h1>
+        <h1>{{ i18n.t('scenes.title') }} <em>{{ lang(auth.profile()?.targetLanguage ?? 'en') }}</em></h1>
       </div>
       <div class="coach-controls">
-        <label class="level-picker"><span class="eyebrow">Niveau</span>
+        <label class="level-picker"><span class="eyebrow">{{ i18n.t('scenes.level') }}</span>
           <select name="level" [ngModel]="auth.profile()?.level" (ngModelChange)="changeLevel($event)" [disabled]="savingLevel()">
-            @for (l of levels; track l.value) { <option [value]="l.value">{{ l.label }}</option> }
+            @for (l of levels; track l) { <option [value]="l">{{ levelLabel(l) }}</option> }
           </select>
         </label>
         @if (usage(); as u) {
           @if (u.dailyLimit !== null) {
-            <span class="ticket-count" title="Scènes gratuites aujourd'hui"><strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }}</span>
+            <span class="ticket-count" [title]="i18n.t('scenes.freeToday')"><strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }}</span>
           }
         }
       </div>
@@ -34,8 +36,8 @@ import { isAboveLevel, sceneMeta } from '../core/scenes';
 
     @if (current(); as c) {
       <div class="resume-bar">
-        <span><span class="eyebrow">En cours</span> {{ c.scenario.title }}</span>
-        <button type="button" class="primary" (click)="resume(c)">Reprendre →</button>
+        <span><span class="eyebrow">{{ i18n.t('scenes.inProgress') }}</span> {{ title(c.scenario) }}</span>
+        <button type="button" class="primary" (click)="resume(c)">{{ i18n.t('scenes.resume') }}</button>
       </div>
     }
 
@@ -45,21 +47,25 @@ import { isAboveLevel, sceneMeta } from '../core/scenes';
                 [class.current]="current()?.scenario?.id === s.id"
                 [disabled]="starting() !== null"
                 (click)="open(s)">
-          <img [src]="meta(s).img" [alt]="meta(s).alt" loading="lazy" width="600" height="450" />
+          <img [src]="img(s.slug)" [alt]="text(s, 'alt')" loading="lazy" width="600" height="450" />
           <span class="card-body">
             <span class="scene-no">
               SC. {{ (i + 1).toString().padStart(2, '0') }}
               <span>
-                @if (current()?.scenario?.id === s.id) { <span class="badge live">En cours</span> }
-                @if (above(s)) { <span class="badge" title="Plus difficile que ton niveau">{{ s.minLevel }}</span> }
+                @if (current()?.scenario?.id === s.id) { <span class="badge live">{{ i18n.t('scenes.inProgress') }}</span> }
+                @if (above(s)) { <span class="badge" [title]="i18n.t('scenes.harder')">{{ s.minLevel }}</span> }
               </span>
             </span>
-            <span class="scene-title">{{ s.title }}</span>
-            <span class="scene-role">{{ starting() === s.id ? 'Le rideau se lève…' : 'Avec ' + meta(s).role.toLowerCase() }}</span>
+            <span class="scene-title">{{ title(s) }}</span>
+            <span class="scene-role">{{ starting() === s.id ? i18n.t('scenes.curtain') : i18n.t('scenes.with', { role: text(s, 'role') }) }}</span>
           </span>
         </button>
       } @empty {
-        @if (!error()) { <p class="muted">Chargement…</p> }
+        @if (!error()) {
+          @for (i of skeletons; track i) {
+            <div class="sk-card" aria-hidden="true"><div class="skeleton sk-img"></div><div class="sk-body"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-90"></div><div class="skeleton sk-line w-50"></div></div></div>
+          }
+        }
       }
     </div>
   `,
@@ -69,8 +75,14 @@ export class ScenesPage implements OnInit {
   private router = inject(Router);
   auth = inject(AuthService);
 
-  languages = LANGUAGES;
-  levels = LEVELS;
+  i18n = inject(I18n);
+  levels = LEVEL_CODES;
+  skeletons = [1, 2, 3, 4, 5, 6];
+  lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
+  levelLabel = (l: CefrLevel) => this.i18n.t(`level.${l}` as TextKey);
+  img = sceneImage;
+  text = (s: Scenario, field: 'alt' | 'role') => sceneText(this.i18n, s.slug, field);
+  title = (s: Scenario) => sceneText(this.i18n, s.slug, 'title', s.title);
   scenarios = signal<Scenario[]>([]);
   current = signal<Session | null>(null);
   usage = signal<Usage | null>(null);
@@ -81,7 +93,6 @@ export class ScenesPage implements OnInit {
 
   private hasExchange = computed(() => this.current()?.messages.some(m => m.role === 'User') ?? false);
 
-  meta = (s: Scenario) => sceneMeta(s.slug);
   above = (s: Scenario) => isAboveLevel(s, this.auth.profile()?.level);
 
   async ngOnInit() {
@@ -93,7 +104,7 @@ export class ScenesPage implements OnInit {
       this.current.set(current);
       this.usage.set(usage);
     } catch (e) {
-      this.error.set(apiError(e, 'Impossible de charger les scènes.'));
+      this.error.set(apiError(e, this.i18n.t('scenes.loadError')));
     }
   }
 
@@ -105,7 +116,7 @@ export class ScenesPage implements OnInit {
   async open(s: Scenario) {
     const current = this.current();
     if (current?.scenario.id === s.id) return this.resume(current);
-    if (current && this.hasExchange() && !confirm(`Terminer « ${current.scenario.title} » et commencer « ${s.title} » ?`)) return;
+    if (current && this.hasExchange() && !confirm(this.i18n.t('scenes.confirmSwitch', { current: this.title(current.scenario), next: this.title(s) }))) return;
 
     this.starting.set(s.id);
     this.error.set(null);
@@ -128,7 +139,7 @@ export class ScenesPage implements OnInit {
         displayName: p.displayName, nativeLanguage: p.nativeLanguage, targetLanguage: p.targetLanguage,
         level, goal: p.goal,
       });
-      this.levelNotice.set(`Niveau ${level} appliqué.`);
+      this.levelNotice.set(this.i18n.t('scenes.levelApplied', { level }));
     } catch (e) {
       this.error.set(apiError(e));
     } finally {

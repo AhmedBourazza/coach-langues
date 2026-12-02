@@ -20,6 +20,9 @@ public class CallRelay(
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Langue du site, pour les messages d'erreur envoyés pendant l'appel.</summary>
+    public string Language { get; set; } = "en";
+
     public async Task RunAsync(WebSocket browser, Guid userId, Guid sessionId, int maxSeconds, CancellationToken requestAborted)
     {
         var session = await db.Sessions
@@ -28,7 +31,7 @@ public class CallRelay(
         var sender = new BrowserSender(browser);
         if (session is null || session.EndedAt is not null)
         {
-            await sender.JsonAsync(new { type = "error", message = "Scène introuvable ou terminée." });
+            await sender.JsonAsync(new { type = "error", message = ApiText.Translate("Scène introuvable ou terminée.", Language) });
             await CloseAsync(browser);
             return;
         }
@@ -41,7 +44,7 @@ public class CallRelay(
         }
         catch (CoachAiException ex)
         {
-            await sender.JsonAsync(new { type = "error", message = ex.Message });
+            await sender.JsonAsync(new { type = "error", message = ApiText.Translate(ex.Message, Language) });
             await CloseAsync(browser);
             return;
         }

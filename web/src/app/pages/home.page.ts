@@ -3,8 +3,10 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { LogoComponent } from '../core/logo.component';
+import { I18n } from '../core/i18n';
+import { TextKey } from '../core/i18n/en';
+import { sceneImage, sceneText } from '../core/scenes';
 
-interface SceneCard { title: string; img: string; alt: string; level: string }
 
 /** Écran d'accueil : peu de texte, des photos, un seul appel à l'action. */
 @Component({
@@ -13,93 +15,91 @@ interface SceneCard { title: string; img: string; alt: string; level: string }
   template: `
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow">Anglais · Français</span>
-        <h1 class="hero-title">Donne la <em>réplique.</em></h1>
-        <p class="hero-sub">Joue des scènes du quotidien.<br />Progresse en parlant.</p>
+        <span class="eyebrow">{{ i18n.t('home.eyebrow') }}</span>
+        <h1 class="hero-title">{{ i18n.t('home.title') }} <em>{{ i18n.t('home.titleEm') }}</em></h1>
+        <p class="hero-sub">{{ i18n.t('home.sub1') }}<br />{{ i18n.t('home.sub2') }}</p>
         <div class="hero-cta">
           @if (auth.profile()) {
-            <a class="primary" routerLink="/scenes">Aller en scène →</a>
+            <a class="primary" routerLink="/scenes">{{ i18n.t('home.go') }}</a>
           } @else {
-            <a class="primary" routerLink="/login" [queryParams]="{ mode: 'register' }">Commencer gratuitement</a>
-            <a class="link" routerLink="/login">J’ai un compte</a>
+            <a class="primary" routerLink="/login" [queryParams]="{ mode: 'register' }">{{ i18n.t('home.start') }}</a>
+            <a class="link" routerLink="/login">{{ i18n.t('home.haveAccount') }}</a>
           }
         </div>
       </div>
 
       <figure class="hero-photo">
         <img src="images/friends.webp" width="1024" height="1536" fetchpriority="high"
-             alt="Quatre amis rient et se tapent dans la main autour d'un thé" />
+             [alt]="i18n.t('home.heroAlt')" />
         <span class="bubble-tag tag-1">« Can I join you? »</span>
         <span class="bubble-tag tag-2"><s>I want eat</s> → I want to eat</span>
       </figure>
     </section>
 
-    <section class="steps" aria-label="Comment ça marche">
+    <section class="steps" [attr.aria-label]="i18n.t('home.steps')">
       @for (s of steps; track s.no) {
         <div class="step">
           <span class="step-no">{{ s.no }}</span>
           <span class="step-icon" aria-hidden="true" [innerHTML]="s.icon"></span>
-          <strong>{{ s.label }}</strong>
+          <strong>{{ i18n.t(s.label) }}</strong>
         </div>
       }
     </section>
 
     <section class="showcase">
       <div class="section-head">
-        <span class="eyebrow">À l’affiche</span>
-        <h2>Huit scènes, de A1 à C1</h2>
+        <span class="eyebrow">{{ i18n.t('home.showEyebrow') }}</span>
+        <h2>{{ i18n.t('home.showTitle') }}</h2>
       </div>
       <div class="scene-photos">
-        @for (c of scenes; track c.title; let i = $index) {
+        @for (c of scenes; track c.slug; let i = $index) {
           <figure class="photo-ticket">
-            <img [src]="c.img" [alt]="c.alt" loading="lazy" width="600" height="400" />
+            <img [src]="img(c.slug)" [alt]="text(c.slug, 'alt')" loading="lazy" width="600" height="400" />
             <figcaption>
               <span class="scene-no">SC. {{ (i + 1).toString().padStart(2, '0') }} <span class="badge">{{ c.level }}</span></span>
-              <span class="scene-title">{{ c.title }}</span>
+              <span class="scene-title">{{ text(c.slug, 'title') }}</span>
             </figcaption>
           </figure>
         }
       </div>
     </section>
 
-    <section class="demo" aria-label="Exemple de correction">
+    <section class="demo" [attr.aria-label]="i18n.t('home.demoAria')">
       <div class="demo-card">
         <div class="line coach">
-          <span class="speaker">Le serveur</span>
+          <span class="speaker">{{ text('restaurant', 'role') }}</span>
           <p class="line-text">What would you like to drink?</p>
         </div>
         <div class="line learner">
-          <span class="speaker">Toi</span>
+          <span class="speaker">{{ i18n.t('common.you') }}</span>
           <p class="line-text">I would like a orange juice.</p>
           <div class="margin-notes">
-            <div class="note"><s>a orange</s> → <strong>an orange</strong><span class="why">« an » devant une voyelle.</span></div>
+            <div class="note"><s>a orange</s> → <strong>an orange</strong><span class="why">{{ i18n.t('home.demoWhy') }}</span></div>
           </div>
         </div>
       </div>
       <div class="demo-copy">
-        <h2>Corrigé au stylo rouge.</h2>
-        <p class="muted">À chaque réplique, sans casser la conversation.</p>
+        <h2>{{ i18n.t('home.demoTitle') }}</h2>
+        <p class="muted">{{ i18n.t('home.demoSub') }}</p>
       </div>
     </section>
 
     <section class="finale">
       <app-logo size="large" [wordmark]="false" />
-      <h2>Ton prochain rôle t’attend.</h2>
+      <h2>{{ i18n.t('home.finale') }}</h2>
       @if (auth.profile()) {
-        <a class="primary inverse" routerLink="/scenes">Aller en scène →</a>
+        <a class="primary inverse" routerLink="/scenes">{{ i18n.t('home.go') }}</a>
       } @else {
-        <a class="primary inverse" routerLink="/login" [queryParams]="{ mode: 'register' }">Monter sur scène</a>
+        <a class="primary inverse" routerLink="/login" [queryParams]="{ mode: 'register' }">{{ i18n.t('home.finaleCta') }}</a>
       }
     </section>
-
-    <footer class="site-foot">
-      <app-logo />
-      <p class="muted small">Donne la réplique.</p>
-    </footer>
   `,
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);
+  i18n = inject(I18n);
+  img = sceneImage;
+  text = (slug: string, field: 'title' | 'alt' | 'role') => sceneText(this.i18n, slug, field);
   private sanitizer = inject(DomSanitizer);
 
   ngOnInit() {
@@ -109,16 +109,16 @@ export class HomePage implements OnInit {
 
   // Icônes SVG statiques écrites ici (aucune donnée externe), marquées comme sûres pour l'affichage.
   steps = [
-    { no: '01', label: 'Choisis une scène', icon: this.sanitizer.bypassSecurityTrustHtml(ICON_TICKET) },
-    { no: '02', label: 'Parle ou écris', icon: this.sanitizer.bypassSecurityTrustHtml(ICON_MIC) },
-    { no: '03', label: 'Lis ta critique', icon: this.sanitizer.bypassSecurityTrustHtml(ICON_STAR) },
+    { no: '01', label: 'home.step1' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_TICKET) },
+    { no: '02', label: 'home.step2' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_MIC) },
+    { no: '03', label: 'home.step3' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_STAR) },
   ];
 
-  scenes: SceneCard[] = [
-    { title: 'Commander au restaurant', img: 'images/restaurant.webp', level: 'A1', alt: 'Un serveur prend la commande de trois clients dans un café' },
-    { title: 'Arrivée à l’hôtel', img: 'images/hotel.webp', level: 'A1', alt: 'Un voyageur tend une carte à la réceptionniste d’un hôtel' },
-    { title: 'Entretien d’embauche', img: 'images/interview.webp', level: 'B1', alt: 'Une candidate serre la main d’un recruteur lors d’un entretien' },
-    { title: 'Discussion entre collègues', img: 'images/cafe.webp', level: 'A2', alt: 'Quatre collègues discutent à la table d’un café' },
+  scenes = [
+    { slug: 'restaurant', level: 'A1' },
+    { slug: 'hotel', level: 'A1' },
+    { slug: 'job-interview', level: 'B1' },
+    { slug: 'small-talk', level: 'A2' },
   ];
 }
 

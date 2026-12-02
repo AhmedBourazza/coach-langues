@@ -11,7 +11,7 @@ describe('apiError', () => {
   });
 
   it('utilise le message par défaut sinon', () => {
-    expect(apiError(new Error('réseau'))).toBe('Une erreur est survenue.');
+    expect(apiError(new Error('réseau'))).toBe('Something went wrong.');
     expect(apiError(null, 'Impossible de charger.')).toBe('Impossible de charger.');
   });
 });

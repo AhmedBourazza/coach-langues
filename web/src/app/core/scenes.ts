@@ -1,26 +1,26 @@
 import { CefrLevel, Scenario } from './models';
+import { I18n } from './i18n';
+import { TextKey } from './i18n/en';
 
-/** Ce que le front sait de chaque scène : personnage joué par le partenaire et photo. */
-interface SceneMeta {
-  role: string;
-  img: string;
-  alt: string;
-}
-
-const SCENES: Record<string, SceneMeta> = {
-  restaurant: { role: 'Le serveur', img: 'images/restaurant.webp', alt: 'Un serveur prend la commande de trois clients dans un café' },
-  hotel: { role: 'La réception', img: 'images/hotel.webp', alt: 'Un voyageur tend une carte à la réceptionniste d’un hôtel' },
-  directions: { role: 'Un passant', img: 'images/directions.webp', alt: 'Un homme consulte un plan devant un vieux mur de pierre' },
-  doctor: { role: 'La médecin', img: 'images/doctor.webp', alt: 'Une patiente explique ses symptômes à une médecin' },
-  'job-interview': { role: 'La recruteuse', img: 'images/interview.webp', alt: 'Une candidate serre la main d’un recruteur' },
-  bank: { role: 'Le conseiller', img: 'images/bank.webp', alt: 'Un conseiller montre un écran d’ordinateur à un client' },
-  'small-talk': { role: 'Une collègue', img: 'images/cafe.webp', alt: 'Quatre collègues discutent à la table d’un café' },
-  complaint: { role: 'Service client', img: 'images/complaint.webp', alt: 'Une conseillère du service client avec un casque' },
+/** Photo de chaque scène ; titres, descriptions et personnages sont dans les traductions (scene.<slug>.*). */
+const IMAGES: Record<string, string> = {
+  restaurant: 'images/restaurant.webp',
+  hotel: 'images/hotel.webp',
+  directions: 'images/directions.webp',
+  doctor: 'images/doctor.webp',
+  'job-interview': 'images/interview.webp',
+  bank: 'images/bank.webp',
+  'small-talk': 'images/cafe.webp',
+  complaint: 'images/complaint.webp',
 };
 
-const FALLBACK: SceneMeta = { role: 'Partenaire', img: 'images/friends.webp', alt: '' };
+export const sceneImage = (slug: string) => IMAGES[slug] ?? 'images/friends.webp';
 
-export const sceneMeta = (slug: string): SceneMeta => SCENES[slug] ?? FALLBACK;
+/** Texte d'une scène dans la langue du site (repli : texte renvoyé par l'API, ou « Partenaire »). */
+export function sceneText(i18n: I18n, slug: string, field: 'title' | 'desc' | 'role' | 'alt', fallback = ''): string {
+  if (!IMAGES[slug]) return field === 'role' ? i18n.t('scene.fallback.role') : fallback;
+  return i18n.t(`scene.${slug}.${field}` as TextKey);
+}
 
 const ORDER: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
