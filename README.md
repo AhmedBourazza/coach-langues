@@ -2,6 +2,8 @@
 
 # Réplique
 
+[![CI](https://github.com/AhmedBourazza/coach-langues/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedBourazza/coach-langues/actions/workflows/ci.yml)
+
 **Donne la réplique.** Application web B2C pour pratiquer une langue en jouant des scènes de la vie réelle :
 un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les mots à retenir et rédige la critique de ta performance.
 
@@ -63,6 +65,20 @@ cd api
 dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ```
 
+## Tests
+
+```powershell
+dotnet test                          # API : 36 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 15 tests dans Chrome sans interface
+```
+
+- **API** (`tests/CoachLangues.Api.Tests`) : l'API réelle en mémoire, une base PostgreSQL neuve par classe de tests
+  (Testcontainers) et un faux coach à la place de Gemini (gratuit, sans clé, réponses identiques à chaque fois).
+  Couvre comptes, accès privé, conversation et critique, quota, isolation entre utilisateurs, carnet et répétition
+  espacée, limites de débit, migrations à jour et contraintes de la base.
+- **Front** : protections des pages, jeton, messages d'erreur, conversion audio pour la dictée, écran de critique.
+- **CI** (`.github/workflows/ci.yml`) : compilation et tests de l'API et du front à chaque push et pull request.
+
 ## Structure
 
 ```
@@ -72,7 +88,8 @@ api/
   Services/      ICoachAiService + CoachPrompt (consignes communes), GeminiCoachService, ClaudeCoachService, TokenService (JWT)
 web/src/app/
   core/          AuthService, ApiService, interceptor JWT, guards, modèles
-  pages/         login, onboarding, coach (+ bilan), vocabulaire
+  pages/         accueil, login, onboarding, coach (+ critique), vocabulaire
+tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 ```
 
 ## Configuration (`api/appsettings.json`)
