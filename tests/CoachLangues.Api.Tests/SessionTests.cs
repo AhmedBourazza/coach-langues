@@ -37,6 +37,7 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Single(session.Messages); // la première réplique du partenaire
 
         var turn = await user.SendAsync(session.Id, $"Hello, {FakeCoachAiService.WrongFragment} a pizza");
+        Assert.Equal(FakeCoachAiService.NaturalLine, turn.UserMessage.Natural); // « un natif dirait »
         await user.SendAsync(session.Id, "Thank you");
 
         // Correction renvoyée tout de suite…

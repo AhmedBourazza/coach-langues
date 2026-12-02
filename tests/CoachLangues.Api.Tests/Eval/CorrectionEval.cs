@@ -59,7 +59,7 @@ public class CorrectionEval(ITestOutputHelper output)
                     ["Gemini:ApiKey"] = key, ["Gemini:CorrectionModel"] = model, ["Corrections:Samples"] = n,
                 }).Build(), NullLogger<GeminiCoachService>.Instance);
                 results.Add(await Run($"Après : moteur, {model}, {n} essai(s)", items, int.Parse(n),
-                    (i, s, u) => engine.CheckLineAsync(s, u, i.Partner, i.Line, spoken: false)));
+                    async (i, s, u) => (await engine.CheckLineAsync(s, u, i.Partner, i.Line, spoken: false)).Corrections));
             }
         }
 

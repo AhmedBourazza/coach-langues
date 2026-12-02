@@ -67,6 +67,20 @@ import { sceneText } from '../core/scenes';
         }
       }
 
+      @if (s.phrases?.length) {
+        <section class="review-phrases">
+          <h3>{{ i18n.t('review.phrases') }}</h3>
+          <ul>
+            @for (p of s.phrases; track $index) {
+              <li>
+                <span class="said" dir="auto">{{ p.said }}</span>
+                <span class="natural" dir="auto">{{ p.natural }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       @if (s.words.length) {
         <section>
           <h3>{{ i18n.t('review.wordsTitle') }}</h3>

@@ -55,7 +55,7 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
-    public async Task<List<Correction>> CheckLineAsync(
+    public async Task<LineCheck> CheckLineAsync(
         ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {
         var system = new List<BetaTextBlockParam> { new() { Text = Corrections.System } };
@@ -64,10 +64,12 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
             new BetaUserMessageParam { Content = Corrections.Request(session, user, partnerLine, line, spoken) },
         };
         var json = await GenerateJsonAsync(system, messages, ToSchema(Corrections.Schema), 2000, ct);
-        return Corrections.Clean(line, Parse<SpokenCorrections>(json).Corrections ?? [], user.Level);
+        var parsed = Parse<SpokenCorrections>(json);
+        var kept = Corrections.Clean(line, parsed.Corrections ?? [], user.Level);
+        return new LineCheck(kept, Corrections.CleanNatural(line, parsed.Natural, kept));
     }
 
-    private record SpokenCorrections(List<Correction>? Corrections);
+    private record SpokenCorrections(List<Correction>? Corrections, string? Natural);
 
     /// <summary>L'API Messages n'accepte pas d'audio : la transcription serveur n'est disponible qu'avec Gemini.</summary>
     public Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default) =>

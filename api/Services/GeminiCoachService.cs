@@ -48,7 +48,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
     private readonly string _correctionModel = config["Gemini:CorrectionModel"] ?? config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
     private readonly int _correctionSamples = Math.Clamp(config.GetValue("Corrections:Samples", 2), 1, 3);
 
-    public async Task<List<Correction>> CheckLineAsync(
+    public async Task<LineCheck> CheckLineAsync(
         ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {
         var request = Corrections.Request(session, user, partnerLine, line, spoken);
@@ -58,22 +58,25 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             try
             {
                 var contents = new JsonArray { Turn("user", request) };
-                var text = await GenerateJsonAsync([Corrections.System], contents, CorrectionsSchemaNode, 1200, ct, _correctionModel);
-                return Corrections.Clean(line, Parse<CorrectionList>(text).Corrections ?? [], user.Level);
+                var text = await GenerateJsonAsync([Corrections.System], contents, CorrectionsSchemaNode, 1500, ct, _correctionModel);
+                var parsed = Parse<CorrectionList>(text);
+                return (Corrections: Corrections.Clean(line, parsed.Corrections ?? [], user.Level), parsed.Natural);
             }
-            catch (CoachAiException) { return null; } // un essai raté n'empêche pas les autres
+            catch (CoachAiException) { return ((List<Correction> Corrections, string? Natural)?)null; } // un essai raté n'empêche pas les autres
         }));
 
-        var ok = samples.Where(s => s is not null).ToList();
+        var ok = samples.Where(s => s is not null).Select(s => s!.Value).ToList();
         if (ok.Count == 0) throw new CoachAiException("Le service est indisponible pour le moment.");
-        var result = ok[0]!;
-        foreach (var other in ok.Skip(1)) result = Corrections.Vote(result, other);
-        logger.LogInformation("Correction : {Samples} essai(s), {Kept} correction(s) gardée(s)", ok.Count, result.Count);
-        return result;
+        var result = ok[0].Corrections;
+        foreach (var other in ok.Skip(1)) result = Corrections.Vote(result, other.Corrections);
+        var natural = Corrections.CleanNatural(line, ok[0].Natural, result);
+        logger.LogInformation("Correction : {Samples} essai(s), {Kept} correction(s) gardée(s), version naturelle : {Natural}",
+            ok.Count, result.Count, natural is not null);
+        return new LineCheck(result, natural);
     }
 
     private static readonly JsonNode CorrectionsSchemaNode = JsonNode.Parse(Corrections.Schema)!;
-    private record CorrectionList(List<Correction>? Corrections);
+    private record CorrectionList(List<Correction>? Corrections, string? Natural);
 
     public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default)
     {

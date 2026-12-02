@@ -15,7 +15,7 @@ type ServerMessage =
   | { type: 'caption'; who: 'learner' | 'partner'; text: string }
   | { type: 'interrupted' }
   | { type: 'turn'; learner: string; partner: string; learnerMessageId: string | null }
-  | { type: 'correction'; messageId: string; corrections: Correction[] }
+  | { type: 'correction'; messageId: string; corrections: Correction[]; natural?: string | null }
   | { type: 'ended'; reason: 'hangup' | 'time' | 'service'; seconds: number }
   | { type: 'error'; message: string };
 
@@ -46,7 +46,7 @@ export class CallService {
 
   /** Appelés à chaque échange terminé et à chaque correction reçue. */
   onTurn: (t: { learner: string; partner: string; learnerMessageId: string | null }) => void = () => {};
-  onCorrection: (messageId: string, corrections: Correction[]) => void = () => {};
+  onCorrection: (messageId: string, corrections: Correction[], natural?: string | null) => void = () => {};
   onEnded: () => void = () => {};
 
   readonly supported =
@@ -164,7 +164,7 @@ export class CallService {
         this.learnerCaption.set('');
         break;
       case 'correction':
-        this.onCorrection(msg.messageId, msg.corrections);
+        this.onCorrection(msg.messageId, msg.corrections, msg.natural);
         break;
       case 'ended':
         this.finish(msg.reason);

@@ -94,7 +94,24 @@ import { SessionSummaryComponent } from './session-summary.component';
                         </div>
                       }
                     </div>
-                  } @else if (m.id !== 'pending' && !m.id.startsWith('call-')) {
+                  }
+                  @if (m.natural) {
+                    <div class="sc-natural">
+                      <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('natural.title') }}</span>
+                      <p dir="auto">{{ m.natural }}</p>
+                      <div class="sc-natural-actions">
+                        @if (speech.canSpeak) {
+                          <button type="button" (click)="toggleSpeak(m.natural)">
+                            <app-icon [name]="speech.speakingText() === m.natural ? 'stop' : 'volume'" [size]="15" /> {{ i18n.t('natural.listen') }}
+                          </button>
+                        }
+                        <button type="button" (click)="useNatural(m.natural)" [disabled]="sending()">
+                          <app-icon name="send" [size]="15" /> {{ i18n.t('natural.use') }}
+                        </button>
+                      </div>
+                    </div>
+                  }
+                  @if (!m.corrections.length && !m.natural && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
                   }
                 </div>
@@ -254,8 +271,8 @@ export class ScenePage implements OnInit, OnDestroy {
       if (t.partner) added.push({ id: `call-${temp++}`, role: 'Assistant', content: t.partner, corrections: [], createdAt: '' });
       this.messages.update(ms => [...ms, ...added]);
     };
-    this.call.onCorrection = (id, corrections) =>
-      this.messages.update(ms => ms.map(m => (m.id === id ? { ...m, corrections } : m)));
+    this.call.onCorrection = (id, corrections, natural) =>
+      this.messages.update(ms => ms.map(m => (m.id === id ? { ...m, corrections, natural } : m)));
     this.call.onEnded = () => this.reload(s.id);
     this.call.start(s.id);
   }
@@ -328,6 +345,12 @@ export class ScenePage implements OnInit, OnDestroy {
     } catch (e) {
       this.error.set((e as Error).message);
     }
+  }
+
+  /** Reprend la version naturelle dans le champ : l'apprenant peut la relire, l'adapter et la renvoyer. */
+  useNatural(text: string) {
+    this.text = text;
+    queueMicrotask(() => (document.querySelector('.sc-composer input') as HTMLInputElement | null)?.focus());
   }
 
   micPlaceholder() {

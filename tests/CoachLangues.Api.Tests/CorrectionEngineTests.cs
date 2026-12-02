@@ -48,11 +48,27 @@ public class CorrectionEngineTests
     }
 
     [Fact]
-    public void Les_suggestions_ne_sont_pas_montrees_aux_debutants()
+    public void Les_debutants_ont_au_plus_une_suggestion()
     {
-        var suggestion = new Correction("I want", "I'd like", "plus poli", Corrections.Suggestion, "register");
-        Assert.Empty(Corrections.Clean(Line, [suggestion], CefrLevel.A2));
-        Assert.Single(Corrections.Clean(Line, [suggestion], CefrLevel.B2));
+        List<Correction> suggestions =
+        [
+            new("I want", "I'd like", "plus poli", Corrections.Suggestion, "register"),
+            new("a pizza", "one pizza", "…", Corrections.Suggestion, "naturalness"),
+        ];
+        Assert.Single(Corrections.Clean(Line, suggestions, CefrLevel.A2));
+        Assert.Equal(2, Corrections.Clean(Line, suggestions, CefrLevel.B2).Count);
+    }
+
+    [Fact]
+    public void La_version_naturelle_n_apparait_que_si_elle_apporte_quelque_chose()
+    {
+        const string line = "I want eat a pizza.";
+        List<Correction> fixes = [new("want eat", "want to eat", "…")];
+
+        Assert.Null(Corrections.CleanNatural(line, "", fixes));
+        Assert.Null(Corrections.CleanNatural(line, "I want to eat a pizza", fixes));        // = phrase corrigée
+        Assert.Null(Corrections.CleanNatural(line, "I would love to order the biggest pizza on the menu with extra cheese and a drink", fixes)); // sens changé
+        Assert.Equal("I'd like a pizza, please.", Corrections.CleanNatural(line, " I'd like a pizza, please. ", fixes));
     }
 
     [Fact]

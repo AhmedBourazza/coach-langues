@@ -185,11 +185,11 @@ public class CallRelay(
             var session = await scopedDb.Sessions.Include(s => s.Scenario).Include(s => s.User)
                 .SingleAsync(s => s.Id == sessionId && s.UserId == userId);
 
-            var corrections = await ai.CheckLineAsync(session, session.User, null, line, spoken: true);
-            var correctionsJson = JsonSerializer.Serialize(corrections);
+            var check = await ai.CheckLineAsync(session, session.User, null, line, spoken: true);
+            var correctionsJson = JsonSerializer.Serialize(check.Corrections);
             await scopedDb.Messages.Where(m => m.Id == messageId)
-                .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson));
-            await sender.JsonAsync(new { type = "correction", messageId, corrections });
+                .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson).SetProperty(m => m.NaturalText, check.Natural));
+            await sender.JsonAsync(new { type = "correction", messageId, corrections = check.Corrections, natural = check.Natural });
         }
         catch (Exception ex)
         {

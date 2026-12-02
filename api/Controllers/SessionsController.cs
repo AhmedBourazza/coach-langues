@@ -155,15 +155,16 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         try { turn = await turnTask; }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
 
-        List<Correction> corrections;
-        try { corrections = await checkTask; }
+        LineCheck check;
+        try { check = await checkTask; }
         catch (CoachAiException ex)
         {
             // Sans correction, la conversation continue quand même.
             logger.LogWarning(ex, "Correction indisponible pour ce message");
-            corrections = [];
+            check = new LineCheck([], null);
         }
-        turn = turn with { Corrections = corrections };
+        turn = turn with { Corrections = check.Corrections };
+        userMsg.NaturalText = check.Natural;
 
         userMsg.CorrectionsJson = JsonSerializer.Serialize(turn.Corrections);
         var aiMsg = new ChatMessage
@@ -235,7 +236,11 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             (int)Math.Max(1, Math.Round((end - session.StartedAt).TotalMinutes)));
 
         var feedback = session.SummaryJson is null ? null : JsonSerializer.Deserialize<SessionFeedback>(session.SummaryJson);
-        return new SessionSummaryDto(session.Id, session.Scenario.Title, stats, feedback, words, session.Scenario.Slug);
+        // « Tournures à retenir » : ce que l'apprenant a dit, et comment un natif l'aurait dit.
+        var phrases = session.Messages.Where(m => m.Role == ChatRole.User && m.NaturalText != null)
+            .OrderBy(m => m.CreatedAt).TakeLast(5)
+            .Select(m => new NaturalPhrase(m.Content, m.NaturalText!)).ToList();
+        return new SessionSummaryDto(session.Id, session.Scenario.Title, stats, feedback, words, session.Scenario.Slug, phrases);
     }
 
     private async Task<List<NewWord>> SessionWords(Guid sessionId, CancellationToken ct) =>
@@ -298,7 +303,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     private static MessageDto ToDto(ChatMessage m) => new(
         m.Id, m.Role, m.Content,
         m.CorrectionsJson is null ? [] : JsonSerializer.Deserialize<List<Correction>>(m.CorrectionsJson) ?? [],
-        m.CreatedAt);
+        m.CreatedAt, m.NaturalText);
 
     private static SessionDto ToDto(ConversationSession s, List<NewWord> words, UsageDto usage) => new(
         s.Id, ScenarioDto.From(s.Scenario), s.TargetLanguage, s.StartedAt, s.EndedAt,

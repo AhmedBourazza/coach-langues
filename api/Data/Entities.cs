@@ -70,6 +70,8 @@ public class ChatMessage
     public required string Content { get; set; }
     /// <summary>Corrections du message utilisateur, sérialisées en JSON (rempli sur le message user).</summary>
     public string? CorrectionsJson { get; set; }
+    /// <summary>Comment un natif dirait la phrase (rempli seulement si la phrase, même corrigée, sonne peu naturelle).</summary>
+    public string? NaturalText { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

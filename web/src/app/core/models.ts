@@ -47,6 +47,8 @@ export interface Message {
   content: string;
   corrections: Correction[];
   createdAt: string;
+  /** Comment un natif dirait la phrase (si elle sonne peu naturelle). */
+  natural?: string | null;
 }
 
 export interface Usage {
@@ -92,6 +94,7 @@ export interface SessionSummary {
   };
   feedback: SessionFeedback | null;
   words: NewWord[];
+  phrases?: { said: string; natural: string }[] | null;
 }
 
 export interface TurnResponse {

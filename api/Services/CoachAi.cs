@@ -4,6 +4,8 @@ namespace CoachLangues.Api.Services;
 
 /// <summary>Correction d'un passage : « error » (faute) ou « suggestion » (correct mais peu naturel), avec son type.</summary>
 public record Correction(string Original, string Corrected, string Explanation, string Kind = "error", string? Category = null);
+/// <summary>Résultat du correcteur : corrections vérifiées + version naturelle de toute la phrase (null si déjà naturelle).</summary>
+public record LineCheck(List<Correction> Corrections, string? Natural);
 public record NewWord(string Term, string Translation, string? Example);
 public record CoachTurn(string Reply, List<Correction> Corrections, List<NewWord> NewWords);
 
@@ -27,7 +29,7 @@ public interface ICoachAiService
     /// Corrige une réplique de l'apprenant (écrite, ou transcrite pendant un appel) avec le moteur de correction :
     /// consigne dédiée, vérifications dans le code et vote entre plusieurs essais. Ne renvoie que des corrections vérifiées.
     /// </summary>
-    Task<List<Correction>> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default);
+    Task<LineCheck> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default);
 
     /// <summary>Analyse la conversation terminée et rédige le bilan dans la langue maternelle de l'apprenant.</summary>
     Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default);

@@ -1646,3 +1646,23 @@ form.sc-composer {
 .sc-fix.suggestion { border-inline-start-color: var(--mustard); background: color-mix(in srgb, var(--mustard) 14%, var(--paper-2));
   .sc-fix-tag { color: color-mix(in srgb, var(--mustard) 55%, var(--ink)); }
   strong { color: color-mix(in srgb, var(--mustard) 45%, var(--ink)); } }
+
+/* « Un natif dirait » : distinct des fautes (vert, pas rouge), avec écoute et reprise */
+.sc-natural {
+  width: 100%; padding: 10px 14px; border-radius: 12px; text-align: start;
+  background: color-mix(in srgb, var(--sage) 12%, var(--paper-2));
+  border: 1px dashed color-mix(in srgb, var(--sage) 55%, transparent);
+  p { margin: 4px 0 6px; font-family: var(--display); font-size: 1.05rem; line-height: 1.45; }
+}
+.sc-natural-tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: .64rem;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--sage); }
+.sc-natural-actions { display: flex; gap: 6px; flex-wrap: wrap;
+  button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--sage) 45%, transparent); background: var(--paper-2); color: var(--ink);
+    font-size: .82rem; font-weight: 700;
+    &:hover:not(:disabled) { border-color: var(--sage); color: var(--sage); } } }
+.review-phrases ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.review-phrases li { display: grid; gap: 3px; padding: 10px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--sage) 10%, var(--paper-2)); border-inline-start: 3px solid var(--sage);
+  .said { color: var(--ink-soft); font-size: .9rem; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-soft) 50%, transparent); }
+  .natural { font-family: var(--display); font-size: 1.05rem; } }

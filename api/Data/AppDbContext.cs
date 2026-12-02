@@ -57,6 +57,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<ChatMessage>(m =>
         {
+            m.Property(x => x.NaturalText).HasMaxLength(1000);
             m.Property(x => x.Role).HasConversion<string>().HasMaxLength(16);
             m.HasIndex(x => new { x.SessionId, x.CreatedAt });
         });
