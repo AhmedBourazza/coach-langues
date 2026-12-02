@@ -2,16 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Data;
 
-/// <summary>
-/// Contexte EF Core. Utilisé tel quel avec SQLite (développement) ;
-/// <see cref="PostgresDbContext"/> en hérite pour PostgreSQL (production), avec ses propres migrations.
-/// </summary>
-public class AppDbContext : DbContext
+/// <summary>Contexte EF Core (PostgreSQL, dans tous les environnements).</summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
-
-    /// <summary>Pour les contextes dérivés (un jeu de migrations par fournisseur de base).</summary>
-    protected AppDbContext(DbContextOptions options) : base(options) { }
+    public const int TermMaxLength = 200;
+    public const int TranslationMaxLength = 500;
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Scenario> Scenarios => Set<Scenario>();
@@ -21,23 +16,58 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.Entity<User>().HasIndex(u => u.Email).IsUnique();
-        b.Entity<User>().Property(u => u.Level).HasConversion<string>();
+        // Utilisateurs
+        b.Entity<User>(u =>
+        {
+            u.HasIndex(x => x.Email).IsUnique();
+            u.Property(x => x.Email).HasMaxLength(254);
+            u.Property(x => x.DisplayName).HasMaxLength(50);
+            u.Property(x => x.NativeLanguage).HasMaxLength(8);
+            u.Property(x => x.TargetLanguage).HasMaxLength(8);
+            u.Property(x => x.Goal).HasMaxLength(100);
+            u.Property(x => x.Level).HasConversion<string>().HasMaxLength(2);
+        });
 
-        b.Entity<Scenario>().HasIndex(s => s.Slug).IsUnique();
-        b.Entity<Scenario>().Property(s => s.MinLevel).HasConversion<string>();
+        // Scènes : identifiants fixés par les données de départ (pas d'auto-incrément).
+        b.Entity<Scenario>(s =>
+        {
+            s.Property(x => x.Id).ValueGeneratedNever();
+            s.HasIndex(x => x.Slug).IsUnique();
+            s.Property(x => x.Slug).HasMaxLength(50);
+            s.Property(x => x.Title).HasMaxLength(100);
+            s.Property(x => x.MinLevel).HasConversion<string>().HasMaxLength(2);
+            s.HasData(SeedData.Scenarios);
+        });
 
-        b.Entity<ConversationSession>().HasIndex(s => new { s.UserId, s.StartedAt });
-        b.Entity<ConversationSession>()
-            .HasMany(s => s.Messages).WithOne()
-            .HasForeignKey(m => m.SessionId)
-            .OnDelete(DeleteBehavior.Cascade);
-        b.Entity<ChatMessage>().Property(m => m.Role).HasConversion<string>();
-        b.Entity<ChatMessage>().HasIndex(m => new { m.SessionId, m.CreatedAt });
+        // Conversations : supprimées avec leur utilisateur ; une scène utilisée ne peut pas être supprimée.
+        b.Entity<ConversationSession>(s =>
+        {
+            s.HasIndex(x => new { x.UserId, x.StartedAt });
+            s.Property(x => x.TargetLanguage).HasMaxLength(8);
+            s.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            s.HasOne(x => x.Scenario).WithMany().HasForeignKey(x => x.ScenarioId).OnDelete(DeleteBehavior.Restrict);
+            s.HasMany(x => x.Messages).WithOne().HasForeignKey(m => m.SessionId).OnDelete(DeleteBehavior.Cascade);
+            s.ToTable(t => t.HasCheckConstraint("CK_Sessions_Score", "\"Score\" IS NULL OR \"Score\" BETWEEN 0 AND 100"));
+        });
 
-        b.Entity<VocabularyItem>().HasIndex(v => new { v.UserId, v.Language, v.Term }).IsUnique();
-        b.Entity<VocabularyItem>().HasIndex(v => v.SessionId);
+        b.Entity<ChatMessage>(m =>
+        {
+            m.Property(x => x.Role).HasConversion<string>().HasMaxLength(16);
+            m.HasIndex(x => new { x.SessionId, x.CreatedAt });
+        });
 
-        b.Entity<Scenario>().HasData(SeedData.Scenarios);
+        // Carnet : supprimé avec son utilisateur ; garde le mot si la conversation d'origine disparaît.
+        b.Entity<VocabularyItem>(v =>
+        {
+            v.HasIndex(x => new { x.UserId, x.Language, x.Term }).IsUnique();
+            v.HasIndex(x => x.SessionId);
+            v.Property(x => x.Language).HasMaxLength(8);
+            v.Property(x => x.Term).HasMaxLength(TermMaxLength);
+            v.Property(x => x.Translation).HasMaxLength(TranslationMaxLength);
+            v.Property(x => x.Example).HasMaxLength(TranslationMaxLength);
+            v.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            v.HasOne<ConversationSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.SetNull);
+            v.ToTable(t => t.HasCheckConstraint("CK_Vocabulary_Box", "\"Box\" BETWEEN 1 AND 5"));
+        });
     }
 }

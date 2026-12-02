@@ -19,23 +19,14 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
-// ---------- Base de données ----------
-// SQLite en développement ; PostgreSQL en production (plusieurs instances de l'API, écritures concurrentes).
-// Production : Database__Provider=postgres et ConnectionStrings__Default="Host=…;Database=…;Username=…;Password=…"
-var dbProvider = (config["Database:Provider"] ?? "sqlite").ToLowerInvariant();
+// ---------- Base de données : PostgreSQL dans tous les environnements ----------
+// Développement / test : base Docker locale (docker compose up -d), voir appsettings.Development.json.
+// Production : ConnectionStrings__Default="Host=…;Database=…;Username=…;Password=…" (secret de l'hébergeur).
 var connectionString = config.GetConnectionString("Default");
-if (dbProvider is "postgres" or "postgresql")
-{
-    if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase))
-        throw new InvalidOperationException("Configure 'ConnectionStrings:Default' avec une chaîne de connexion PostgreSQL.");
-    builder.Services.AddDbContextPool<PostgresDbContext>(o =>
-        o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
-    builder.Services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<PostgresDbContext>());
-}
-else
-{
-    builder.Services.AddDbContextPool<AppDbContext>(o => o.UseSqlite(connectionString ?? "Data Source=coach.db"));
-}
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Configure 'ConnectionStrings:Default' avec une chaîne de connexion PostgreSQL.");
+builder.Services.AddDbContextPool<AppDbContext>(o =>
+    o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

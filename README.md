@@ -36,7 +36,7 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 
 | Partie | Techno |
 |---|---|
-| API | ASP.NET Core 9 (C#), EF Core avec migrations : SQLite en dev, PostgreSQL en production |
+| API | ASP.NET Core 9 (C#), EF Core avec migrations, PostgreSQL dans tous les environnements |
 | Auth | JWT (mot de passe hashé avec `PasswordHasher` d'ASP.NET Identity) |
 | Modèle de langage | Google Gemini par défaut (API REST `generateContent`), Claude en option ; sorties JSON structurées |
 | Front | Angular 20 (composants standalone, signals) |
@@ -50,20 +50,17 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
    dotnet user-secrets set "Jwt:Key" "<chaîne aléatoire d'au moins 32 caractères>"
    ```
    Pour utiliser Claude à la place : `"Ai:Provider": "claude"` dans `appsettings.json` et `dotnet user-secrets set "Anthropic:ApiKey" "<ta clé>"`.
-2. **API** : `dotnet run --launch-profile http` dans `api/` → http://localhost:5049
-   (la base SQLite est créée et migrée automatiquement au démarrage).
-3. **Front** : `npm install` puis `npm start` dans `web/` → http://localhost:4200 (les appels `/api` sont relayés vers l'API).
+2. **Base** : `docker compose up -d` à la racine (PostgreSQL 16 sur le port 55432).
+3. **API** : `dotnet run --launch-profile http` dans `api/` → http://localhost:5049
+   (les migrations sont appliquées automatiquement au démarrage).
+4. **Front** : `npm install` puis `npm start` dans `web/` → http://localhost:4200 (les appels `/api` sont relayés vers l'API).
 
 ### Modifier le modèle de données
 
 ```powershell
 dotnet tool restore
 cd api
-# SQLite (développement)
-dotnet ef migrations add NomDeLaMigration --context AppDbContext -o Data/Migrations
-# PostgreSQL (production) : même nom de migration
-$env:Database__Provider = "postgres"; $env:ConnectionStrings__Default = "Host=localhost;Database=replique;Username=replique;Password=x"
-dotnet ef migrations add NomDeLaMigration --context PostgresDbContext -o Data/Migrations/Postgres
+dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ```
 
 ## Structure
@@ -93,7 +90,7 @@ web/src/app/
 
 - **API sans état** : authentification par jeton JWT, aucune session en mémoire → on peut lancer plusieurs instances
   derrière un équilibreur de charge (même `Jwt:Key` partout).
-- **PostgreSQL en production** : `Database__Provider=postgres` + `ConnectionStrings__Default`. Pool de connexions,
+- **PostgreSQL** (dev, test et production) : `ConnectionStrings__Default`. Clés étrangères et contraintes de validation en base. Pool de connexions,
   nouvelles tentatives automatiques sur erreur passagère, migrations appliquées au démarrage avec verrou
   (plusieurs instances peuvent démarrer en même temps). Base locale : `docker compose up -d`.
 - **Limitation de débit** : 20 actions coûteuses par minute et par utilisateur (conversation, critique, dictée),
@@ -104,7 +101,7 @@ web/src/app/
 - **Santé** : `GET /health` (vérifie la base) pour l'hébergeur ou l'équilibreur de charge.
 - **Front** : fichiers statiques (`ng build`), à servir depuis un CDN.
 
-Mesure locale (SQLite, une instance, poste de développement) : 60 inscriptions simultanées sans erreur en 4,4 s ;
+Mesure locale (ancienne base SQLite, une instance) : 60 inscriptions simultanées sans erreur en 4,4 s ;
 3 000 lectures authentifiées avec 100 clients en parallèle : ~1 700 req/s, p95 90 ms, 0 erreur.
 
 ## Prochaines étapes

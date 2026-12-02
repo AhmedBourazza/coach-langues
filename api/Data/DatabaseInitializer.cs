@@ -1,38 +1,18 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CoachLangues.Api.Data;
 
 public static class DatabaseInitializer
 {
-    private const string InitialMigration = "20261201225508_InitialCreate";
-
     /// <summary>
-    /// Applique les migrations EF au démarrage.
-    /// Une base SQLite créée avant l'introduction des migrations (via EnsureCreated) contient déjà
-    /// le schéma de la migration initiale : on l'enregistre comme appliquée pour ne pas la rejouer.
+    /// Applique les migrations EF au démarrage. EF Core pose un verrou dans la base pendant l'opération :
+    /// plusieurs instances de l'API peuvent démarrer en même temps sans appliquer deux fois la même migration.
     /// </summary>
     public static void Migrate(AppDbContext db, ILogger logger)
     {
-        if (db.Database.IsSqlite() && LegacyDatabaseWithoutHistory(db))
-        {
-            logger.LogInformation("Base existante sans historique de migrations : marquage de {Migration} comme appliquée.", InitialMigration);
-            var history = db.GetService<IHistoryRepository>();
-            db.Database.ExecuteSqlRaw(history.GetCreateIfNotExistsScript());
-            db.Database.ExecuteSqlRaw(history.GetInsertScript(new HistoryRow(InitialMigration, ProductInfo.GetVersion())));
-        }
-
+        var pending = db.Database.GetPendingMigrations().ToList();
+        if (pending.Count > 0)
+            logger.LogInformation("Application de {Count} migration(s) : {Migrations}", pending.Count, string.Join(", ", pending));
         db.Database.Migrate();
-    }
-
-    private static bool LegacyDatabaseWithoutHistory(AppDbContext db)
-    {
-        if (!File.Exists(db.Database.GetDbConnection().DataSource)) return false;
-
-        var tables = db.Database
-            .SqlQueryRaw<string>("SELECT name AS \"Value\" FROM sqlite_master WHERE type = 'table'")
-            .ToList();
-        return tables.Contains("Users") && !tables.Contains("__EFMigrationsHistory");
     }
 }

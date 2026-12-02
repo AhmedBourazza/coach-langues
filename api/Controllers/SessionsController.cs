@@ -207,16 +207,20 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
     private async Task SaveVocabulary(User user, Guid sessionId, string language, List<NewWord> words, CancellationToken ct)
     {
-        foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w.Term)).DistinctBy(w => w.Term.ToLowerInvariant()))
+        // Les mots viennent du modèle de langage : on borne leur taille aux limites de la base.
+        static string Clip(string? s, int max) => (s ?? "").Trim() is var t && t.Length > max ? t[..max] : (s ?? "").Trim();
+
+        foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w.Term)).DistinctBy(w => w.Term.Trim().ToLowerInvariant()))
         {
-            var term = w.Term.Trim();
+            var term = Clip(w.Term, AppDbContext.TermMaxLength);
             var exists = await db.Vocabulary.AnyAsync(v => v.UserId == user.Id && v.Language == language && v.Term == term, ct)
                          || db.Vocabulary.Local.Any(v => v.UserId == user.Id && v.Language == language && v.Term == term);
             if (!exists)
                 db.Vocabulary.Add(new VocabularyItem
                 {
                     UserId = user.Id, SessionId = sessionId, Language = language, Term = term,
-                    Translation = w.Translation.Trim(), Example = w.Example,
+                    Translation = Clip(w.Translation, AppDbContext.TranslationMaxLength),
+                    Example = string.IsNullOrWhiteSpace(w.Example) ? null : Clip(w.Example, AppDbContext.TranslationMaxLength),
                 });
         }
     }
