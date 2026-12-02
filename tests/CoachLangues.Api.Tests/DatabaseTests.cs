@@ -14,7 +14,8 @@ public class DatabaseTests(PostgresFixture postgres) : ApiTestBase(postgres)
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
             // Échoue si une entité a été modifiée sans créer de migration.
             Assert.False(db.Database.HasPendingModelChanges(), "Modèle modifié sans migration : lancer « dotnet ef migrations add ».");
-            Assert.Equal(8, await db.Scenarios.CountAsync());
+            Assert.Equal(8, await db.Scenarios.CountAsync(s => s.Listed));       // scènes libres
+            Assert.Equal(12, await db.Scenarios.CountAsync());                  // + scènes du parcours
         });
     }
 

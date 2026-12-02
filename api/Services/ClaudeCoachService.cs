@@ -55,6 +55,15 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         return CoachPrompt.Normalize(Parse<SessionFeedback>(json));
     }
 
+    public async Task<LessonContent?> GenerateLessonAsync(UnitDefinition unit, string target, string native, CancellationToken ct = default)
+    {
+        var system = new List<BetaTextBlockParam> { new() { Text = LessonService.System } };
+        var messages = new List<BetaMessageParam> { new BetaUserMessageParam { Content = LessonService.Request(unit, target, native) } };
+        var json = await GenerateJsonAsync(system, messages, ToSchema(LessonService.Schema), 16000, ct);
+        try { return JsonSerializer.Deserialize<LessonContent>(json, LessonService.Json); }
+        catch (JsonException) { return null; }
+    }
+
     public async Task<LineCheck> CheckLineAsync(
         ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {

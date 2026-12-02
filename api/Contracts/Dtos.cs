@@ -45,13 +45,14 @@ public record ScenarioDto(int Id, string Slug, string Title, string Description,
     public static ScenarioDto From(Scenario s) => new(s.Id, s.Slug, s.Title, s.Description, s.MinLevel);
 }
 
-public record StartSessionRequest(int ScenarioId);
+/// <param name="UnitId">Unité du parcours dont c'est la scène (null pour une scène libre).</param>
+public record StartSessionRequest(int ScenarioId, int? UnitId = null);
 
 public record MessageDto(Guid Id, ChatRole Role, string Content, List<Correction> Corrections, DateTime CreatedAt, string? Natural = null);
 
 public record SessionDto(
     Guid Id, ScenarioDto Scenario, string TargetLanguage, DateTime StartedAt, DateTime? EndedAt,
-    List<MessageDto> Messages, List<NewWord> Words, UsageDto Usage);
+    List<MessageDto> Messages, List<NewWord> Words, UsageDto Usage, int? UnitId = null);
 
 public record SessionStatsDto(int LearnerMessages, int MessagesWithoutError, int Corrections, int NewWords, int DurationMinutes);
 

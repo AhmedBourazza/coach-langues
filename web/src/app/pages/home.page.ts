@@ -22,7 +22,7 @@ import { sceneImage, sceneText } from '../core/scenes';
         <p class="hero-sub">{{ i18n.t('home.sub1') }}<br />{{ i18n.t('home.sub2') }}</p>
         <div class="hero-cta">
           @if (auth.profile()) {
-            <a class="primary" routerLink="/scenes">{{ i18n.t('home.go') }}</a>
+            <a class="primary" routerLink="/parcours">{{ i18n.t('home.go') }}</a>
           } @else {
             <a class="primary" routerLink="/login" [queryParams]="{ mode: 'register' }">{{ i18n.t('home.start') }}</a>
             <a class="link" routerLink="/login">{{ i18n.t('home.haveAccount') }}</a>
@@ -99,7 +99,7 @@ import { sceneImage, sceneText } from '../core/scenes';
       <app-logo size="large" [wordmark]="false" />
       <h2>{{ i18n.t('home.finale') }}</h2>
       @if (auth.profile()) {
-        <a class="primary inverse" routerLink="/scenes">{{ i18n.t('home.go') }}</a>
+        <a class="primary inverse" routerLink="/parcours">{{ i18n.t('home.go') }}</a>
       } @else {
         <a class="primary inverse" routerLink="/login" [queryParams]="{ mode: 'register' }">{{ i18n.t('home.finaleCta') }}</a>
       }
@@ -120,7 +120,7 @@ export class HomePage implements OnInit {
     this.demoError.set(null);
     try {
       await this.auth.demo();
-      this.router.navigateByUrl('/scenes');
+      this.router.navigateByUrl('/parcours');
     } catch (e) {
       this.demoError.set(apiError(e));
       this.demoLoading.set(false);

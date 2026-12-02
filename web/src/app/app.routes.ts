@@ -5,6 +5,8 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home.page').then(m => m.HomePage) },
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/login.page').then(m => m.LoginPage) },
   { path: 'onboarding', canActivate: [onboardingGuard], loadComponent: () => import('./pages/onboarding.page').then(m => m.OnboardingPage) },
+  { path: 'parcours', canActivate: [appGuard], loadComponent: () => import('./pages/path.page').then(m => m.PathPage) },
+  { path: 'parcours/:id', canActivate: [appGuard], loadComponent: () => import('./pages/unit.page').then(m => m.UnitPage) },
   { path: 'scenes', canActivate: [appGuard], loadComponent: () => import('./pages/scenes.page').then(m => m.ScenesPage) },
   { path: 'scene/:id', canActivate: [appGuard], loadComponent: () => import('./pages/scene.page').then(m => m.ScenePage) },
   { path: 'coach', redirectTo: 'scenes' }, // ancienne adresse

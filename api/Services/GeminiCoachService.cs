@@ -37,6 +37,16 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         return turn;
     }
 
+    private static readonly JsonNode LessonSchema = JsonNode.Parse(LessonService.Schema)!;
+
+    public async Task<LessonContent?> GenerateLessonAsync(UnitDefinition unit, string target, string native, CancellationToken ct = default)
+    {
+        var contents = new JsonArray { Turn("user", LessonService.Request(unit, target, native)) };
+        var text = await GenerateJsonAsync([LessonService.System], contents, LessonSchema, 12000, ct);
+        try { return JsonSerializer.Deserialize<LessonContent>(text, LessonService.Json); }
+        catch (JsonException) { return null; }
+    }
+
     public async Task<SessionFeedback> SummarizeAsync(
         ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
     {

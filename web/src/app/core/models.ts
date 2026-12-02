@@ -65,6 +65,8 @@ export interface Session {
   messages: Message[];
   words: NewWord[];
   usage: Usage;
+  /** Unité du parcours dont c'est la scène (sinon scène libre). */
+  unitId?: number | null;
 }
 
 export interface RecurringError {
@@ -79,6 +81,8 @@ export interface SessionFeedback {
   strengths: string[];
   recurringErrors: RecurringError[];
   advice: string;
+  /** Missions de l'unité réussies (même ordre que les missions). */
+  missions?: boolean[] | null;
 }
 
 export interface SessionSummary {

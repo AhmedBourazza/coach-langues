@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<VocabularyItem> Vocabulary => Set<VocabularyItem>();
     public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
+    public DbSet<UnitContent> UnitContents => Set<UnitContent>();
+    public DbSet<UnitProgress> UnitProgress => Set<UnitProgress>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -41,7 +43,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             s.Property(x => x.Slug).HasMaxLength(50);
             s.Property(x => x.Title).HasMaxLength(100);
             s.Property(x => x.MinLevel).HasConversion<string>().HasMaxLength(2);
-            s.HasData(SeedData.Scenarios);
+            s.HasData(SeedData.Scenarios.Concat(Curriculum.UnitScenarios));
+        });
+
+        // Parcours : contenu généré partagé entre tous les apprenants, avancement par apprenant et par langue.
+        b.Entity<UnitContent>(c =>
+        {
+            c.HasIndex(x => new { x.UnitId, x.TargetLanguage, x.NativeLanguage }).IsUnique();
+            c.Property(x => x.TargetLanguage).HasMaxLength(8);
+            c.Property(x => x.NativeLanguage).HasMaxLength(8);
+        });
+        b.Entity<UnitProgress>(p =>
+        {
+            p.HasKey(x => new { x.UserId, x.TargetLanguage, x.UnitId });
+            p.Property(x => x.TargetLanguage).HasMaxLength(8);
+            p.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Conversations : supprimées avec leur utilisateur ; une scène utilisée ne peut pas être supprimée.

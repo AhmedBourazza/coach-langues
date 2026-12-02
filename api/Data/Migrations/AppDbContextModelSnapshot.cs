@@ -86,6 +86,9 @@ namespace CoachLangues.Api.Data.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
 
+                    b.Property<int?>("UnitId")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -134,6 +137,9 @@ namespace CoachLangues.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("Listed")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("MinLevel")
                         .IsRequired()
                         .HasMaxLength(2)
@@ -162,6 +168,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 1,
                             AiRole = "You are a friendly waiter in a busy restaurant. Greet the customer, offer the menu, take their order, suggest a dessert, and bring the bill.",
                             Description = "Tu es au restaurant : demande la carte, commande un plat et règle l'addition.",
+                            Listed = true,
                             MinLevel = "A1",
                             Slug = "restaurant",
                             Title = "Commander au restaurant"
@@ -171,6 +178,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 2,
                             AiRole = "You are a hotel receptionist. Check the guest in, ask for their reservation name and ID, explain breakfast times and the Wi-Fi.",
                             Description = "Tu arrives à l'hôtel : présente ta réservation et pose des questions sur le séjour.",
+                            Listed = true,
                             MinLevel = "A1",
                             Slug = "hotel",
                             Title = "Arrivée à l'hôtel"
@@ -180,6 +188,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 3,
                             AiRole = "You are a local passer-by in the city centre. A tourist asks you for directions to the train station; give clear step-by-step directions and mention landmarks.",
                             Description = "Tu es perdu en ville : demande comment aller à la gare.",
+                            Listed = true,
                             MinLevel = "A2",
                             Slug = "directions",
                             Title = "Demander son chemin"
@@ -189,6 +198,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 4,
                             AiRole = "You are a general practitioner. Ask the patient about their symptoms, how long they have had them, and give simple advice. Never give real medical diagnoses beyond the role-play.",
                             Description = "Explique tes symptômes au médecin et comprends ses conseils.",
+                            Listed = true,
                             MinLevel = "A2",
                             Slug = "doctor",
                             Title = "Chez le médecin"
@@ -198,6 +208,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 5,
                             AiRole = "You are a hiring manager interviewing a candidate. Ask about their background, strengths, a challenge they overcame, and why they want the job. Be professional and encouraging.",
                             Description = "Passe un entretien pour un poste qui t'intéresse.",
+                            Listed = true,
                             MinLevel = "B1",
                             Slug = "job-interview",
                             Title = "Entretien d'embauche"
@@ -207,6 +218,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 6,
                             AiRole = "You are a bank advisor. Help the customer open an account: explain required documents, account types and fees, and answer questions.",
                             Description = "Tu veux ouvrir un compte : renseigne-toi sur les documents et les frais.",
+                            Listed = true,
                             MinLevel = "B1",
                             Slug = "bank",
                             Title = "Ouvrir un compte bancaire"
@@ -216,6 +228,7 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 7,
                             AiRole = "You are a friendly new colleague chatting at the coffee machine. Talk about the weekend, hobbies and work, and ask follow-up questions.",
                             Description = "Une conversation détendue à la machine à café.",
+                            Listed = true,
                             MinLevel = "A2",
                             Slug = "small-talk",
                             Title = "Discussion entre collègues"
@@ -225,10 +238,122 @@ namespace CoachLangues.Api.Data.Migrations
                             Id = 8,
                             AiRole = "You are a customer service agent for an online shop. The customer received a damaged parcel. Be polite but follow procedure: ask for the order number and details before offering a solution.",
                             Description = "Ton colis est arrivé abîmé : obtiens un remboursement auprès du service client.",
+                            Listed = true,
                             MinLevel = "B2",
                             Slug = "complaint",
                             Title = "Faire une réclamation"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            AiRole = "You are a friendly new neighbour meeting the learner in the hallway of the building. Introduce yourself, ask simple personal questions (name, country, job, family) and share a little about yourself.",
+                            Description = "Tu rencontres ton nouveau voisin : présente-toi et fais connaissance.",
+                            Listed = false,
+                            MinLevel = "A1",
+                            Slug = "neighbour",
+                            Title = "Rencontre avec un voisin"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            AiRole = "You are a shopkeeper in a small grocery shop. Help the customer find products, tell them prices clearly with numbers, and take payment.",
+                            Description = "Tu fais des courses dans un petit magasin : demande des produits et leur prix.",
+                            Listed = false,
+                            MinLevel = "A1",
+                            Slug = "shop",
+                            Title = "Au petit magasin"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            AiRole = "You are a ticket clerk at a train station. Help the traveller choose a train, give times, prices, platform numbers, and explain single versus return tickets.",
+                            Description = "Tu achètes un billet de train au guichet.",
+                            Listed = false,
+                            MinLevel = "A2",
+                            Slug = "train-station",
+                            Title = "À la gare"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            AiRole = "You are the learner's friend on the phone. You are happy to go out but you are busy on some days, so negotiate a day, a time and an activity together.",
+                            Description = "Tu organises une sortie avec un ami : propose une activité, un jour et une heure.",
+                            Listed = false,
+                            MinLevel = "A2",
+                            Slug = "plans",
+                            Title = "Organiser une sortie"
                         });
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.UnitContent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NativeLanguage")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("TargetLanguage")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitId", "TargetLanguage", "NativeLanguage")
+                        .IsUnique();
+
+                    b.ToTable("UnitContents");
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.UnitProgress", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetLanguage")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("LessonDone")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("PracticeBest")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("QuizBest")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SceneDone")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "TargetLanguage", "UnitId");
+
+                    b.ToTable("UnitProgress");
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.User", b =>
@@ -380,6 +505,15 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Navigation("Scenario");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.UnitProgress", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.VocabularyItem", b =>

@@ -13,5 +13,5 @@ public class ScenariosController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
     public async Task<List<ScenarioDto>> List() =>
-        (await db.Scenarios.OrderBy(s => s.Id).ToListAsync()).Select(ScenarioDto.From).ToList();
+        (await db.Scenarios.Where(s => s.Listed).OrderBy(s => s.Id).ToListAsync()).Select(ScenarioDto.From).ToList();
 }
