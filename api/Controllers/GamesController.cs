@@ -27,7 +27,7 @@ public record FinishDto(int Score, int Best, bool Record);
 [ApiController]
 [Authorize]
 [Route("api/games")]
-public class GamesController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<GamesController> logger) : ControllerBase
+public partial class GamesController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<GamesController> logger) : ControllerBase
 {
     private int DailyAiGames(User u) => u.IsDemo ? config.GetValue("Plans:DemoDailyGames", 3) : config.GetValue("Plans:FreeDailyGames", 10);
     private bool Unlimited(User u) => u.IsPremium || config.GetValue("Plans:Unlimited", false);
@@ -181,6 +181,7 @@ public class GamesController(AppDbContext db, ICoachAiService ai, IConfiguration
                 score = (int)Math.Round(state.Answers.Sum(a => a.Points) / (double)Math.Max(1, state.Items.Count));
                 await SaveMissedPhrases(user, round.TargetLanguage, state, ct);
             }
+            else if (ServerScore(game, round) is { } computed) score = computed;
             else score = Math.Clamp(req.Score, 0, game == Games.WordRace ? 200 : 100);
 
             round.Score = score;
@@ -207,7 +208,7 @@ public class GamesController(AppDbContext db, ICoachAiService ai, IConfiguration
 
     private Task<int> AiGamesToday(User user, CancellationToken ct) =>
         db.GameRounds.CountAsync(r => r.UserId == user.Id && r.CreatedAt >= DateTime.UtcNow.Date
-                                      && (r.Game == Games.Interpreter || r.Game == Games.Detective), ct);
+                                      && r.Game != Games.WordRace, ct);
 
     private async Task<GameRound> Save(User user, string game, object state, CancellationToken ct)
     {

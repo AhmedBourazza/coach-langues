@@ -20,7 +20,7 @@ public static class Games
     public const string Interpreter = "interpreter";
     public const string Detective = "detective";
     public const string WordRace = "words";
-    public static readonly string[] All = [Interpreter, Detective, WordRace];
+    public static readonly string[] All = [Interpreter, Detective, WordRace, WordGames.WhoAmI, WordGames.Describe, WordGames.Story];
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

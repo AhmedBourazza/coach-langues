@@ -50,6 +50,7 @@ public static partial class ApiText
         ("Cette partie est terminée.", "This game is over.", "انتهت هذه الجولة."),
         ("Question introuvable.", "Question not found.", "السؤال غير موجود."),
         ("Réponse vide ou trop longue.", "Empty or too long answer.", "الجواب فارغ أو طويل جدًا."),
+        ("Plus d'indice disponible.", "No more hints.", "لا توجد تلميحات أخرى."),
         ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
     ];
 

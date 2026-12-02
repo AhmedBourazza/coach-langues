@@ -9,6 +9,9 @@ export const routes: Routes = [
   { path: 'jeux/interprete', canActivate: [appGuard], loadComponent: () => import('./pages/game-interpreter.page').then(m => m.GameInterpreterPage) },
   { path: 'jeux/detective', canActivate: [appGuard], loadComponent: () => import('./pages/game-detective.page').then(m => m.GameDetectivePage) },
   { path: 'jeux/course', canActivate: [appGuard], loadComponent: () => import('./pages/game-words.page').then(m => m.GameWordsPage) },
+  { path: 'jeux/qui-suis-je', canActivate: [appGuard], loadComponent: () => import('./pages/game-whoami.page').then(m => m.GameWhoAmIPage) },
+  { path: 'jeux/devine', canActivate: [appGuard], loadComponent: () => import('./pages/game-describe.page').then(m => m.GameDescribePage) },
+  { path: 'jeux/histoire', canActivate: [appGuard], loadComponent: () => import('./pages/game-story.page').then(m => m.GameStoryPage) },
   { path: 'scenes', canActivate: [appGuard], loadComponent: () => import('./pages/scenes.page').then(m => m.ScenesPage) },
   { path: 'scene/:id', canActivate: [appGuard], loadComponent: () => import('./pages/scene.page').then(m => m.ScenePage) },
   { path: 'coach', redirectTo: 'scenes' }, // ancienne adresse

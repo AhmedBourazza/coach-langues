@@ -43,6 +43,22 @@ public sealed class FakeCoachAiService : ICoachAiService
                 : request.Contains("LEARNER'S TRANSLATION: I hungry")
                     ? """{"meaning":"correct","meaningNote":"","corrections":[{"original":"I hungry","corrected":"I am hungry","kind":"error","category":"missing-word","explanation":"Il manque « am »."}],"natural":""}"""
                     : """{"meaning":"wrong","meaningNote":"Ce n'est pas le même sens.","corrections":[],"natural":"I am hungry."}""");
+        if (system == WordGames.WhoAmISystem)
+            return Task.FromResult("""{"word":"cat","category":"C'est un animal","hints":["It says meow.","It likes milk.","A cat sleeps a lot."]}""");
+        if (system == WordGames.AskSystem)
+            return Task.FromResult(request.Contains("LEARNER: Is it a cat")
+                ? """{"kind":"guess","answer":"yes","correct":true,"corrections":[]}"""
+                : request.Contains("LEARNER: It fly?")
+                    ? """{"kind":"question","answer":"no","correct":false,"corrections":[{"original":"It fly?","corrected":"Does it fly?","kind":"error","category":"question-form","explanation":"Question avec does."}]}"""
+                    : """{"kind":"question","answer":"yes","correct":false,"corrections":[]}""");
+        if (system == WordGames.DescribeSystem)
+            return Task.FromResult("""{"words":[{"word":"umbrella","forbidden":["rain","open"],"translation":"parapluie"},{"word":"dog","forbidden":["bark","pet"],"translation":"chien"},{"word":"bread","forbidden":["bakery","eat"],"translation":"pain"},{"word":"train","forbidden":["station","rail"],"translation":"train"},{"word":"doctor","forbidden":["hospital","sick"],"translation":"médecin"}]}""");
+        if (system == WordGames.GuessSystem)
+            return Task.FromResult(request.Contains("stay dry") ? """{"guess":"an umbrella","corrections":[]}""" : """{"guess":"car","corrections":[]}""");
+        if (system == WordGames.StorySystem)
+            return Task.FromResult(request.Contains("LEARNER'S LATEST SENTENCE: I goed")
+                ? """{"corrections":[{"original":"goed","corrected":"went","kind":"error","category":"verb-tense","explanation":"Passé irrégulier."}],"natural":"","next":"Suddenly, the lights went out."}"""
+                : """{"corrections":[],"natural":"","next":"It was a dark and quiet night."}""");
         return Task.FromResult("{}");
     }
 

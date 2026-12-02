@@ -49,6 +49,9 @@ export class GamesPage implements OnInit {
     { id: 'interpreter', route: 'interprete', icon: 'headset', title: 'games.interpreter', desc: 'games.interpreterDesc', skill: 'games.skillTranslate' },
     { id: 'detective', route: 'detective', icon: 'search', title: 'games.detective', desc: 'games.detectiveDesc', skill: 'games.skillGrammar' },
     { id: 'words', route: 'course', icon: 'cards', title: 'games.words', desc: 'games.wordsDesc', skill: 'games.skillMemory' },
+    { id: 'whoami', route: 'qui-suis-je', icon: 'question', title: 'games.whoami', desc: 'games.whoamiDesc', skill: 'games.skillQuestions' },
+    { id: 'describe', route: 'devine', icon: 'chat', title: 'games.describe', desc: 'games.describeDesc', skill: 'games.skillSpeaking' },
+    { id: 'story', route: 'histoire', icon: 'book', title: 'games.story', desc: 'games.storyDesc', skill: 'games.skillWriting' },
   ];
 
   async ngOnInit() {
