@@ -47,6 +47,20 @@ import { sceneImage, sceneText } from '../core/scenes';
       </figure>
     </section>
 
+    <section class="promo" [attr.aria-label]="i18n.t('home.videoAria')">
+      <div class="promo-copy">
+        <span class="eyebrow">{{ i18n.t('home.videoEyebrow') }}</span>
+        <h2>{{ i18n.t('home.videoTitle') }}</h2>
+        <p class="muted">{{ i18n.t('home.videoSub') }}</p>
+      </div>
+      <div class="promo-phone">
+        <!-- Vidéo en français pour le site en français, en anglais pour les autres langues. -->
+        @let v = videoLang();
+        <video [src]="'videos/replique-' + v + '.mp4'" [poster]="'videos/poster-' + v + '.jpg'" controls playsinline preload="none"
+               width="360" height="640" [attr.aria-label]="i18n.t('home.videoAria')"></video>
+      </div>
+    </section>
+
     <section class="steps" [attr.aria-label]="i18n.t('home.steps')">
       @for (s of steps; track s.no) {
         <div class="step">
@@ -109,6 +123,7 @@ import { sceneImage, sceneText } from '../core/scenes';
 export class HomePage implements OnInit {
   auth = inject(AuthService);
   i18n = inject(I18n);
+  videoLang = () => (this.i18n.lang() === 'fr' ? 'fr' : 'en');
   legal = inject(LegalService);
   private router = inject(Router);
   demoLoading = signal(false);

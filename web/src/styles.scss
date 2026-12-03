@@ -1771,3 +1771,12 @@ form.gm-answer { display: grid; gap: 10px; margin: 0;
 .gm-line.ai { color: var(--ink-soft); }
 .gm-line.me { padding-inline-start: 12px; border-inline-start: 3px solid var(--vermilion);
   details { font-family: var(--body); font-size: .85rem; margin-top: 4px; } summary { cursor: pointer; color: var(--ink-soft); } }
+
+/* Vidéo de présentation (accueil) */
+.promo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 40px; margin: 56px 0;
+  h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 6px 0 10px; } p { margin: 0; max-width: 42ch; } }
+.promo-phone { width: 320px; aspect-ratio: 9 / 16; border-radius: 34px; overflow: hidden; border: 6px solid var(--ink);
+  box-shadow: 12px 12px 0 var(--vermilion); background: #000;
+  video { width: 100%; height: 100%; object-fit: cover; display: block; } }
+@media (max-width: 760px) { .promo { grid-template-columns: 1fr; justify-items: center; text-align: center; p { margin: 0 auto; } }
+  .promo-phone { width: min(300px, 80vw); } }

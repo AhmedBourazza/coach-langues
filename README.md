@@ -7,6 +7,18 @@
 **Donne la réplique.** Application web B2C pour pratiquer une langue en jouant des scènes de la vie réelle :
 un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les mots à retenir et rédige la critique de ta performance.
 
+<p align="center">
+  <a href="https://github.com/AhmedBourazza/coach-langues/raw/main/web/public/videos/replique-fr.mp4">
+    <img src="docs/replique-demo.gif" width="300" alt="Aperçu animé de Réplique : scènes, corrections, appel vocal et jeux">
+  </a>
+</p>
+<p align="center">
+  ▶ Vidéo de présentation (30 s, avec le son) :
+  <a href="https://github.com/AhmedBourazza/coach-langues/raw/main/web/public/videos/replique-fr.mp4">français</a> ·
+  <a href="https://github.com/AhmedBourazza/coach-langues/raw/main/web/public/videos/replique-en.mp4">english</a> ·
+  <a href="https://replique-jf4q.onrender.com/">essayer la démo en ligne</a>
+</p>
+
 ## Identité
 
 - **Nom** : au théâtre, « donner la réplique », c'est jouer face à quelqu'un qui répète. C'est le rôle du coach.
