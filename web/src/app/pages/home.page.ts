@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LegalService } from '../core/legal';
@@ -19,7 +19,11 @@ import { sceneImage, sceneText } from '../core/scenes';
       <div class="hero-copy">
         <span class="eyebrow">{{ i18n.t('home.eyebrow') }}</span>
         <h1 class="hero-title">{{ i18n.t('home.title') }} <em>{{ i18n.t('home.titleEm') }}</em></h1>
-        <p class="hero-sub">{{ i18n.t('home.sub1') }}<br />{{ i18n.t('home.sub2') }}</p>
+        <p class="hero-rotator" aria-live="off">
+          {{ i18n.t('home.placeLead') }}
+          @for (p of [places[place()]]; track p) { <span class="rotating">{{ i18n.t(p) }}</span> }
+        </p>
+        <p class="hero-sub"><strong>{{ i18n.t('home.sub1') }}</strong> {{ i18n.t('home.sub2') }}</p>
         <div class="hero-cta">
           @if (auth.profile()) {
             <a class="primary" routerLink="/scenes">{{ i18n.t('home.go') }}</a>
@@ -47,7 +51,7 @@ import { sceneImage, sceneText } from '../core/scenes';
       </figure>
     </section>
 
-    <section class="promo" [attr.aria-label]="i18n.t('home.videoAria')">
+    <section class="promo" data-reveal [attr.aria-label]="i18n.t('home.videoAria')">
       <div class="promo-copy">
         <span class="eyebrow">{{ i18n.t('home.videoEyebrow') }}</span>
         <h2>{{ i18n.t('home.videoTitle') }}</h2>
@@ -61,17 +65,36 @@ import { sceneImage, sceneText } from '../core/scenes';
       </div>
     </section>
 
-    <section class="steps" [attr.aria-label]="i18n.t('home.steps')">
+    <section class="steps" data-reveal [attr.aria-label]="i18n.t('home.steps')">
       @for (s of steps; track s.no) {
         <div class="step">
-          <span class="step-no">{{ s.no }}</span>
           <span class="step-icon" aria-hidden="true" [innerHTML]="s.icon"></span>
-          <strong>{{ i18n.t(s.label) }}</strong>
+          <span class="step-text">
+            <span class="step-no">{{ s.no }}</span>
+            <strong>{{ i18n.t(s.label) }}</strong>
+            <span class="muted small">{{ i18n.t(s.desc) }}</span>
+          </span>
         </div>
       }
     </section>
 
-    <section class="showcase">
+    <section class="features" data-reveal>
+      <div class="section-head">
+        <span class="eyebrow">{{ i18n.t('home.featEyebrow') }}</span>
+        <h2>{{ i18n.t('home.featTitle') }}</h2>
+      </div>
+      <div class="feature-grid">
+        @for (f of features; track f.title) {
+          <div class="feature">
+            <span class="feature-emoji" aria-hidden="true">{{ f.emoji }}</span>
+            <strong>{{ i18n.t(f.title) }}</strong>
+            <span class="muted">{{ i18n.t(f.desc) }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="showcase" data-reveal>
       <div class="section-head">
         <span class="eyebrow">{{ i18n.t('home.showEyebrow') }}</span>
         <h2>{{ i18n.t('home.showTitle') }}</h2>
@@ -89,7 +112,7 @@ import { sceneImage, sceneText } from '../core/scenes';
       </div>
     </section>
 
-    <section class="demo" [attr.aria-label]="i18n.t('home.demoAria')">
+    <section class="demo" data-reveal [attr.aria-label]="i18n.t('home.demoAria')">
       <div class="demo-card">
         <div class="line coach">
           <span class="speaker">{{ text('restaurant', 'role') }}</span>
@@ -97,7 +120,7 @@ import { sceneImage, sceneText } from '../core/scenes';
         </div>
         <div class="line learner">
           <span class="speaker">{{ i18n.t('common.you') }}</span>
-          <p class="line-text">I would like a orange juice.</p>
+          <p class="line-text"><span class="typed">I would like a orange juice.</span></p>
           <div class="margin-notes">
             <div class="note"><s>a orange</s> → <strong>an orange</strong><span class="why">{{ i18n.t('home.demoWhy') }}</span></div>
           </div>
@@ -109,7 +132,7 @@ import { sceneImage, sceneText } from '../core/scenes';
       </div>
     </section>
 
-    <section class="finale">
+    <section class="finale" data-reveal>
       <app-logo size="large" [wordmark]="false" />
       <h2>{{ i18n.t('home.finale') }}</h2>
       @if (auth.profile()) {
@@ -120,7 +143,7 @@ import { sceneImage, sceneText } from '../core/scenes';
     </section>
   `,
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, AfterViewInit {
   auth = inject(AuthService);
   i18n = inject(I18n);
   videoLang = () => (this.i18n.lang() === 'fr' ? 'fr' : 'en');
@@ -153,10 +176,36 @@ export class HomePage implements OnInit {
 
   // Icônes SVG statiques écrites ici (aucune donnée externe), marquées comme sûres pour l'affichage.
   steps = [
-    { no: '01', label: 'home.step1' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_TICKET) },
-    { no: '02', label: 'home.step2' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_MIC) },
-    { no: '03', label: 'home.step3' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_STAR) },
+    { no: '01', label: 'home.step1' as TextKey, desc: 'home.step1Desc' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_TICKET) },
+    { no: '02', label: 'home.step2' as TextKey, desc: 'home.step2Desc' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_MIC) },
+    { no: '03', label: 'home.step3' as TextKey, desc: 'home.step3Desc' as TextKey, icon: this.sanitizer.bypassSecurityTrustHtml(ICON_STAR) },
   ];
+
+  features = [
+    { emoji: '🎭', title: 'home.feat1' as TextKey, desc: 'home.feat1Desc' as TextKey },
+    { emoji: '📞', title: 'home.feat2' as TextKey, desc: 'home.feat2Desc' as TextKey },
+    { emoji: '🖍️', title: 'home.feat3' as TextKey, desc: 'home.feat3Desc' as TextKey },
+    { emoji: '🎮', title: 'home.feat4' as TextKey, desc: 'home.feat4Desc' as TextKey },
+  ];
+
+  /** Lieux qui défilent sous le titre. */
+  places: TextKey[] = ['home.place1', 'home.place2', 'home.place3', 'home.place4'];
+  place = signal(0);
+  private host = inject(ElementRef<HTMLElement>);
+  private destroyRef = inject(DestroyRef);
+
+  ngAfterViewInit() {
+    const timer = setInterval(() => this.place.update(i => (i + 1) % this.places.length), 2600);
+    // Les sections apparaissent en glissant quand on les atteint ; la démo se rejoue à chaque passage.
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.isIntersecting) e.target.classList.add('in');
+        else if (e.target.classList.contains('demo')) e.target.classList.remove('in');
+      }
+    }, { threshold: 0.2 });
+    this.host.nativeElement.querySelectorAll('[data-reveal]').forEach((el: Element) => io.observe(el));
+    this.destroyRef.onDestroy(() => { clearInterval(timer); io.disconnect(); });
+  }
 
   scenes = [
     { slug: 'restaurant', level: 'A1' },
