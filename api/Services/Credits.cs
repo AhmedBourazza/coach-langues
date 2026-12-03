@@ -43,8 +43,8 @@ public class CreditService(AppDbContext db, IConfiguration config)
     private bool UnlimitedEverywhere => config.GetValue("Plans:Unlimited", false);
     private int FreeDaily => config.GetValue("Credits:FreeDaily", 60);
     private int DemoDaily => config.GetValue("Credits:DemoDaily", 20);
-    /// <summary>Crédits pour tout le site sur une journée (0 = sans limite).</summary>
-    private int GlobalDaily => config.GetValue("Credits:GlobalDaily", 0);
+    /// <summary>Crédits pour tout le site sur une journée (0 = sans limite). Par défaut sous le quota gratuit du modèle (~500 requêtes/jour).</summary>
+    private int GlobalDaily => config.GetValue("Credits:GlobalDaily", 450);
 
     public int Cost(string action) => Math.Max(0, config.GetValue($"Credits:Costs:{action}", CreditActions.Defaults[action]));
 
