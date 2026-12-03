@@ -74,6 +74,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
 builder.Services.AddScoped<PrivacyMaintenance>();
+builder.Services.AddScoped<CreditService>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 

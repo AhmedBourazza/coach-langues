@@ -41,8 +41,13 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   (Gemini Live, `gemini-3.8-live`) : il répond en moins d'une seconde, on peut lui couper la parole, il ne corrige
   pas à voix haute ; chaque échange est ajouté au script avec ses corrections au stylo rouge. Le navigateur passe par
   l'API (WebSocket `/api/calls/ws`, ticket signé de 60 s) : la clé Gemini ne quitte jamais le serveur, seule la
-  transcription est conservée. Quota en minutes par jour (`Plans:FreeCallSecondsPerDay`, 3 min par défaut ;
-  `Plans:PremiumCallSecondsPerDay`), 10 min max par appel (`Calls:MaxSecondsPerCall`). Coût mesuré : environ 0,015 $/min.
+  transcription est conservée. La durée est décomptée des crédits du jour (1 crédit par tranche de 10 s par défaut),
+  10 min max par appel (`Calls:MaxSecondsPerCall`). Coût mesuré : environ 0,015 $/min.
+- **Crédits du jour** : un solde unique par utilisateur (`Credits:FreeDaily` 60, `Credits:DemoDaily` 20), remis à zéro
+  à minuit UTC, et un plafond pour tout le site (`Credits:GlobalDaily`) qui protège le quota gratuit du modèle.
+  Chaque action avec le modèle a un coût réglable (`Credits:Costs:scene_start`, `scene_message`, `scene_summary`,
+  `game_start`, `game_turn`, `transcribe`, `call_10s`) ; un crédit ≈ une requête. Le solde est visible en
+  permanence dans la barre de navigation et le coût s'affiche sur chaque bouton avant de cliquer.
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
 - **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),
   lecture des réponses du coach et prononciation des mots, à un débit adapté au niveau.

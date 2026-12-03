@@ -1,9 +1,10 @@
+import { CostComponent } from '../core/credits';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { CefrLevel, LEVEL_CODES, Scenario, Session, Usage, apiError } from '../core/models';
+import { CefrLevel, LEVEL_CODES, Scenario, Session, apiError } from '../core/models';
 import { isAboveLevel, sceneImage, sceneText } from '../core/scenes';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
@@ -11,7 +12,7 @@ import { TextKey } from '../core/i18n/en';
 /** Grille des scènes : choisir une scène ouvre la page de chat. */
 @Component({
   selector: 'app-scenes',
-  imports: [FormsModule],
+  imports: [FormsModule, CostComponent],
   template: `
     <header class="coach-head">
       <div>
@@ -23,11 +24,6 @@ import { TextKey } from '../core/i18n/en';
             @for (l of levels; track l) { <option [value]="l">{{ levelLabel(l) }}</option> }
           </select>
         </label>
-        @if (usage(); as u) {
-          @if (u.dailyLimit !== null) {
-            <span class="ticket-count" [title]="i18n.t('scenes.freeToday')"><strong>{{ u.sessionsToday }}</strong>/{{ u.dailyLimit }}</span>
-          }
-        }
       </div>
     </header>
 
@@ -54,6 +50,7 @@ import { TextKey } from '../core/i18n/en';
               <span>
                 @if (current()?.scenario?.id === s.id) { <span class="badge live">{{ i18n.t('scenes.inProgress') }}</span> }
                 @if (above(s)) { <span class="badge" [title]="i18n.t('scenes.harder')">{{ s.minLevel }}</span> }
+                @if (current()?.scenario?.id !== s.id) { <app-cost action="scene_start" /> }
               </span>
             </span>
             <span class="scene-title">{{ title(s) }}</span>
@@ -87,7 +84,6 @@ export class ScenesPage implements OnInit {
   title = (s: Scenario) => sceneText(this.i18n, s.slug, 'title', s.title);
   scenarios = signal<Scenario[]>([]);
   current = signal<Session | null>(null);
-  usage = signal<Usage | null>(null);
   starting = signal<number | null>(null);
   savingLevel = signal(false);
   levelNotice = signal<string | null>(null);
@@ -99,12 +95,9 @@ export class ScenesPage implements OnInit {
 
   async ngOnInit() {
     try {
-      const [scenarios, current, usage] = await Promise.all([
-        this.api.scenarios(), this.api.currentSession(), this.api.usage(),
-      ]);
+      const [scenarios, current] = await Promise.all([this.api.scenarios(), this.api.currentSession()]);
       this.scenarios.set(scenarios);
       this.current.set(current);
-      this.usage.set(usage);
     } catch (e) {
       this.error.set(apiError(e, this.i18n.t('scenes.loadError')));
     }

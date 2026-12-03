@@ -1,6 +1,7 @@
 using System.Net;
 using CoachLangues.Api.Contracts;
 using CoachLangues.Api.Data;
+using CoachLangues.Api.Services;
 using CoachLangues.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -78,19 +79,19 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var fourth = await user.PostRawAsync("/api/sessions", new { scenarioId = 4 });
 
         Assert.Equal(HttpStatusCode.PaymentRequired, fourth.StatusCode);
-        Assert.Contains("Premium", await ApiClient.MessageOf(fourth));
+        Assert.Contains("crédits", await ApiClient.MessageOf(fourth));
     }
 
     [Fact]
     public async Task Le_compteur_du_jour_est_disponible_sans_scene_en_cours()
     {
         var user = await NewUserAsync();
-        var before = await user.GetAsync<UsageDto>("/api/sessions/usage");
+        var before = await user.GetAsync<CreditsDto>("/api/credits");
         await user.StartSessionAsync();
-        var after = await user.GetAsync<UsageDto>("/api/sessions/usage");
+        var after = await user.GetAsync<CreditsDto>("/api/credits");
 
-        Assert.Equal(new UsageDto(0, 3), before);
-        Assert.Equal(new UsageDto(1, 3), after);
+        Assert.Equal((3, 0, 3), (before.Daily!.Value, before.Used, before.Left!.Value));
+        Assert.Equal((3, 1, 2), (after.Daily!.Value, after.Used, after.Left!.Value));
     }
 
     [Fact]
@@ -101,9 +102,9 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.IsPremium, true)));
 
         for (var i = 1; i <= 5; i++) await user.StartSessionAsync(i);
-        var current = await user.GetAsync<SessionDto>("/api/sessions/current");
+        var credits = await user.GetAsync<CreditsDto>("/api/credits");
 
-        Assert.Null(current.Usage.DailyLimit);
+        Assert.Null(credits.Left);
     }
 
     [Fact]

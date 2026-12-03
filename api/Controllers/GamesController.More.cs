@@ -58,6 +58,7 @@ public partial class GamesController
         var text = (req.Text ?? "").Trim();
         if (text.Length is 0 or > 300) return BadRequest(new { message = "Réponse vide ou trop longue." });
 
+        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         WhoAmIVerdict? v;
         try { v = Parse<WhoAmIVerdict>(await ai.GenerateAsync(WordGames.AskSystem, WordGames.AskRequest(user, round.TargetLanguage, state.Secret, text), WordGames.AskSchema, 800, ct)); }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
@@ -147,6 +148,7 @@ public partial class GamesController
         if (WordGames.ForbiddenUsed(text, word) is { } banned)
             return new DescribeResultDto(true, banned, null, false, WordGames.DescribeAttempts - previous.Count, []);
 
+        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         DescribeGuess? g;
         try
         {
@@ -200,6 +202,7 @@ public partial class GamesController
         var text = (req.Text ?? "").Trim();
         if (text.Length is 0 or > 400) return BadRequest(new { message = "Réponse vide ou trop longue." });
 
+        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         var end = mine + 1 >= WordGames.StoryTurns;
         StoryTurn? t;
         try { t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user, round.TargetLanguage, state, text, end), WordGames.StorySchema, 1200, ct)); }

@@ -23,21 +23,16 @@ services:
       # Démo publique (portfolio)
       - key: Demo__Enabled
         value: "true"
-      - key: Plans__DemoDailySessions
-        value: "2"
-      - key: Plans__DemoCallSecondsPerDay
-        value: "120"
-      - key: Plans__FreeDailySessions
-        value: "3"
-      - key: Plans__FreeCallSecondsPerDay
-        value: "120"
-      # Offre gratuite Flash-Lite : 500 requêtes/jour pour tout le site (≈ 2 par réplique + ouverture + critique).
-      - key: Plans__GlobalDailySessions
+      # Crédits du jour (offre gratuite du modèle : ~500 requêtes/jour pour tout le site ; 1 crédit ≈ 1 requête).
+      # Coûts réglables : Credits__Costs__scene_message, game_start, game_turn, call_10s…
+      - key: Credits__FreeDaily
         value: "40"
+      - key: Credits__DemoDaily
+        value: "20"
+      - key: Credits__GlobalDaily
+        value: "450"
       - key: Corrections__Samples
         value: "1"
-      - key: Plans__GlobalCallSecondsPerDay
-        value: "3600"
       - key: Legal__AiProviderMayTrain
         value: "true"
       # Mentions légales

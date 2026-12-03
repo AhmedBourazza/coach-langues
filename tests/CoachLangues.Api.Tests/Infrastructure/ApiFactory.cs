@@ -26,7 +26,10 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         builder.UseSetting("Ai:Provider", "gemini");
         builder.UseSetting("RateLimits:AiPerMinute", aiPerMinute.ToString());
         builder.UseSetting("RateLimits:AuthPerMinute", authPerMinute.ToString());
-        builder.UseSetting("Plans:FreeDailySessions", "3");
+        // Crédits : 3 par jour, seul le démarrage d'une scène coûte (les tests de crédits règlent le reste).
+        builder.UseSetting("Credits:FreeDaily", "3");
+        foreach (var action in new[] { "scene_message", "scene_summary", "game_start", "game_turn", "transcribe", "call_10s" })
+            builder.UseSetting($"Credits:Costs:{action}", "0");
         builder.UseSetting("Privacy:BackgroundCleanup", "false"); // les tests lancent le nettoyage eux-mêmes
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         // Les tests provoquent volontairement des erreurs de base (doublons, contraintes) : pas de bruit dans la sortie.

@@ -5,7 +5,7 @@ import { Correction } from './models';
 
 export type GameId = 'interpreter' | 'detective' | 'words' | 'whoami' | 'describe' | 'story';
 export interface GameStat { game: GameId; best: number | null; played: number }
-export interface GamesOverview { games: GameStat[]; aiGamesLeftToday: number | null; notebookWords: number }
+export interface GamesOverview { games: GameStat[]; notebookWords: number }
 
 export interface InterpreterRound { id: string; items: { context: string; source: string }[] }
 export interface InterpreterResult {

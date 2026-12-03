@@ -3,13 +3,14 @@ using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
 
 public record GameStatDto(string Game, int? Best, int Played);
-public record GamesDto(List<GameStatDto> Games, int? AiGamesLeftToday, int NotebookWords);
+public record GamesDto(List<GameStatDto> Games, int NotebookWords);
 public record InterpreterRoundDto(Guid Id, List<InterpreterPromptDto> Items);
 public record InterpreterPromptDto(string Context, string Source);
 public record AnswerRequest(int Index, string Text, bool Spoken = false);
@@ -27,10 +28,27 @@ public record FinishDto(int Score, int Best, bool Record);
 [ApiController]
 [Authorize]
 [Route("api/games")]
-public partial class GamesController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<GamesController> logger) : ControllerBase
+public partial class GamesController(AppDbContext db, ICoachAiService ai, CreditService credits, ILogger<GamesController> logger)
+    : ControllerBase, IAsyncActionFilter
 {
-    private int DailyAiGames(User u) => u.IsDemo ? config.GetValue("Plans:DemoDailyGames", 3) : config.GetValue("Plans:FreeDailyGames", 10);
-    private bool Unlimited(User u) => u.IsPremium || config.GetValue("Plans:Unlimited", false);
+    /// <summary>Crédits dépensés par la requête en cours : rendus si le modèle n'a pas répondu (erreur 5xx).</summary>
+    private Guid? spent;
+
+    [NonAction]
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var done = await next();
+        var status = done.Result is ObjectResult { StatusCode: { } code } ? code : done.Result is StatusCodeResult r ? r.StatusCode : 200;
+        if (spent is not null && (status >= 500 || done.Exception is not null)) await credits.RefundAsync(spent);
+    }
+
+    /// <summary>Dépense les crédits d'une action avec le modèle ; renvoie l'erreur si le solde ne suffit pas.</summary>
+    private async Task<ActionResult?> Spend(User user, string action, CancellationToken ct)
+    {
+        var result = await credits.TrySpendAsync(user, action, ct);
+        spent = result.SpendId;
+        return result.Error;
+    }
 
     [HttpGet]
     public async Task<ActionResult<GamesDto>> Overview(CancellationToken ct)
@@ -44,7 +62,7 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, IConfi
         var stats = Games.All.Select(g => rounds.FirstOrDefault(r => r.Key == g) is { } r
             ? new GameStatDto(g, r.Best, r.Played) : new GameStatDto(g, null, 0)).ToList();
         var words = await db.Vocabulary.CountAsync(v => v.UserId == user.Id && v.Language == user.TargetLanguage, ct);
-        return new GamesDto(stats, Unlimited(user) ? null : Math.Max(0, DailyAiGames(user) - await AiGamesToday(user, ct)), words);
+        return new GamesDto(stats, words);
     }
 
     // ---------- L'Interprète ----------
@@ -88,6 +106,7 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, IConfi
         if (state.Answers.FirstOrDefault(a => a.Index == req.Index) is { } done)
             return Result(done, state.Items[done.Index]);
 
+        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         var item = state.Items[req.Index];
         TranslationJudgement? verdict;
         try
@@ -201,14 +220,9 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, IConfi
     {
         var user = await CurrentUser(ct);
         if (user?.TargetLanguage is null) return (null, BadRequest(new { message = "Complète ton profil d'abord." }));
-        if (!Unlimited(user) && await AiGamesToday(user, ct) >= DailyAiGames(user))
-            return (null, StatusCode(402, new { message = $"Tu as joué tes {DailyAiGames(user)} parties du jour. Reviens demain !", code = "games_quota" }));
+        if (await Spend(user, CreditActions.GameStart, ct) is { } error) return (null, error);
         return (user, null);
     }
-
-    private Task<int> AiGamesToday(User user, CancellationToken ct) =>
-        db.GameRounds.CountAsync(r => r.UserId == user.Id && r.CreatedAt >= DateTime.UtcNow.Date
-                                      && r.Game != Games.WordRace, ct);
 
     private async Task<GameRound> Save(User user, string game, object state, CancellationToken ct)
     {

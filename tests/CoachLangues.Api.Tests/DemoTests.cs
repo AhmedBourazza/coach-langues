@@ -30,7 +30,7 @@ public class DemoTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Un_clic_donne_un_compte_pret_a_jouer_avec_un_quota_reduit()
     {
-        await using var factory = DemoFactory();
+        await using var factory = DemoFactory(new() { ["Credits:DemoDaily"] = "2" });
         var http = factory.CreateClient();
 
         var auth = await (await http.PostAsync("/api/auth/demo", null)).Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
@@ -65,7 +65,7 @@ public class DemoTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Le_plafond_global_du_jour_protege_le_budget()
     {
-        await using var factory = DemoFactory(new() { ["Plans:GlobalDailySessions"] = "1" });
+        await using var factory = DemoFactory(new() { ["Credits:GlobalDaily"] = "1" });
         var alice = await ApiClient.NewUserAsync(factory);
         var bob = await ApiClient.NewUserAsync(factory);
         await alice.StartSessionAsync();
@@ -83,8 +83,8 @@ public class DemoTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var user = await ApiClient.NewUserAsync(factory);
         for (var i = 1; i <= 5; i++) await user.StartSessionAsync(i);
 
-        var usage = await user.GetAsync<UsageDto>("/api/sessions/usage");
-        Assert.Null(usage.DailyLimit);
+        var credits = await user.GetAsync<CreditsDto>("/api/credits");
+        Assert.Null(credits.Left);
     }
 
     [Theory]

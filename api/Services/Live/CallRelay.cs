@@ -13,10 +13,10 @@ namespace CoachLangues.Api.Services.Live;
 /// - la voix du partenaire (PCM 24 kHz) est renvoyée au navigateur en trames binaires ;
 /// - les transcriptions arrivent en messages JSON (sous-titres) et chaque échange est enregistré dans le script ;
 /// - chaque phrase de l'apprenant est corrigée en arrière-plan (stylo rouge) ;
-/// - l'appel est coupé à la durée maximale ; sa durée est comptée dans le quota du jour.
+/// - l'appel est coupé à la durée maximale ; sa durée est décomptée des crédits du jour.
 /// </summary>
 public class CallRelay(
-    AppDbContext db, ILiveVoiceClient live, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger)
+    AppDbContext db, ILiveVoiceClient live, CreditService credits, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -112,6 +112,9 @@ public class CallRelay(
         var seconds = (int)Math.Ceiling(clock.Elapsed.TotalSeconds);
         session.CallSeconds += seconds;
         await db.SaveChangesAsync(CancellationToken.None);
+        // Durée de l'appel décomptée des crédits du jour (par tranches de 10 s entamées).
+        if (seconds > 0)
+            await credits.ChargeAsync(userId, CreditActions.Call10s, (seconds + 9) / 10, CancellationToken.None);
 
         logger.LogInformation(
             "Appel terminé ({Reason}) : {Seconds} s, tokens entrée {In} (audio {AudioIn}), sortie {Out} (audio {AudioOut}), coût estimé {Cost:F4} $ (soit {PerMinute:F4} $/min)",

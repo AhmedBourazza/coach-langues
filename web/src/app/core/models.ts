@@ -51,11 +51,6 @@ export interface Message {
   natural?: string | null;
 }
 
-export interface Usage {
-  sessionsToday: number;
-  dailyLimit: number | null;
-}
-
 export interface Session {
   id: string;
   scenario: Scenario;
@@ -64,7 +59,6 @@ export interface Session {
   endedAt: string | null;
   messages: Message[];
   words: NewWord[];
-  usage: Usage;
 }
 
 export interface RecurringError {

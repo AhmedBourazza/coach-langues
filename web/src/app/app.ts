@@ -3,13 +3,14 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { I18n, SITE_LANGS, SiteLang } from './core/i18n';
+import { CreditsComponent } from './core/credits';
 import { LogoComponent } from './core/logo.component';
 import { SignatureComponent } from './core/signature.component';
 import { ThemeService } from './core/theme';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

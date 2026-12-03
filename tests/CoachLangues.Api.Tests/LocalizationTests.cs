@@ -31,8 +31,8 @@ public class LocalizationTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public void Les_nombres_et_messages_imbriques_sont_conserves()
     {
-        Assert.Equal("You've used your 3 free scenes for today. Go Premium to keep playing.",
-            ApiText.Translate("Tu as utilisé tes 3 sessions gratuites du jour. Passe en Premium pour continuer.", "en"));
+        Assert.Equal("Not enough credits left today: this needs 2. They come back tomorrow.",
+            ApiText.Translate("Plus assez de crédits aujourd'hui : il en faut 2. Ils reviennent demain.", "en"));
         Assert.Equal("Conversation ended, but the review couldn't be generated: Invalid response, try again.",
             ApiText.Translate("Conversation terminée, mais le bilan n'a pas pu être généré : Réponse invalide, réessaie.", "en"));
         Assert.Equal("message inconnu", ApiText.Translate("message inconnu", "ar"));
@@ -41,7 +41,7 @@ public class LocalizationTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Les_autres_champs_de_la_reponse_sont_gardes()
     {
-        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Plans:FreeDailySessions"] = "1" });
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Credits:FreeDaily"] = "1" });
         var user = await ApiClient.NewUserAsync(factory);
         user.Http.DefaultRequestHeaders.AcceptLanguage.Clear();
         user.Http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
@@ -50,8 +50,8 @@ public class LocalizationTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var res = await user.PostRawAsync("/api/sessions", new { scenarioId = 2 });
 
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("quota_exceeded", body.GetProperty("code").GetString());
-        Assert.StartsWith("You've used your 1 free scenes", body.GetProperty("message").GetString());
+        Assert.Equal("credits_exhausted", body.GetProperty("code").GetString());
+        Assert.StartsWith("Not enough credits left today: this needs 1", body.GetProperty("message").GetString());
     }
 
     private PostgresFixture Postgres { get; } = postgres;

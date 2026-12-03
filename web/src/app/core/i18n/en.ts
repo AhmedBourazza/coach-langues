@@ -144,7 +144,6 @@ export const EN = {
   // Liste des scènes
   'scenes.title': 'Rehearse in',
   'scenes.level': 'Level',
-  'scenes.freeToday': 'Free scenes today',
   'scenes.inProgress': 'In progress',
   'scenes.resume': 'Resume →',
   'scenes.curtain': 'Curtain up…',
@@ -326,8 +325,6 @@ export const EN = {
   'nav.games': 'Games',
   'games.title': 'Games',
   'games.sub': 'Short games to practise differently, 3 to 5 minutes each.',
-  'games.left': 'Games with the AI left today',
-  'games.leftShort': 'left today',
   'games.interpreter': 'The Interpreter',
   'games.interpreterDesc': 'Translate real-life sentences, in writing or out loud. The meaning, the grammar and the naturalness are checked.',
   'games.skillTranslate': 'Translation',
@@ -416,6 +413,24 @@ export const EN = {
   'speech.noMic': 'No microphone found.',
   'speech.network': 'Voice dictation needs an internet connection.',
   'speech.failed': 'Voice dictation ran into a problem, try again.',
+
+  // Crédits du jour
+  'credits.title': 'Daily credits',
+  'credits.aria': '{left} of {daily} credits left today',
+  'credits.unlimited': 'Unlimited credits.',
+  'credits.summary': '{left} of {daily} left ({used} used).',
+  'credits.reset': 'Back to full at {time}.',
+  'credits.costTitle': 'Costs {n} credit(s)',
+  'credits.sceneStart': 'Start a scene',
+  'credits.sceneMessage': 'Send a line',
+  'credits.sceneSummary': 'End-of-scene review',
+  'credits.call': 'Call (per 10 s)',
+  'credits.transcribe': 'Voice dictation',
+  'credits.gameStart': 'Start a game',
+  'credits.gameTurn': 'Answer checked in a game',
+  'credits.free': 'Word Race, notebook',
+  'credits.freeShort': 'Free',
+  'credits.callSpent': 'Credits used by this call',
 } as const;
 
 export type TextKey = keyof typeof EN;

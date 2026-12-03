@@ -43,6 +43,7 @@ public static partial class ApiText
         ("Scène introuvable ou terminée.", "Scene not found or already over.", "المشهد غير موجود أو انتهى."),
         ("Le service vocal est indisponible pour le moment.", "The voice service is unavailable right now.", "الخدمة الصوتية غير متاحة حاليًا."),
         ("Le service vocal a fermé la connexion.", "The voice service closed the connection.", "أغلقت الخدمة الصوتية الاتصال."),
+        ("Plus assez de crédits aujourd'hui : il en faut {0}. Ils reviennent demain.", "Not enough credits left today: this needs {0}. They come back tomorrow.", "لم يعد لديك رصيد كافٍ اليوم: تحتاج إلى {0}. يتجدد الرصيد غدًا."),
         ("La démo a atteint sa limite du jour. Reviens demain !", "The demo has reached its daily limit. Come back tomorrow!", "بلغ العرض التجريبي حدّه اليومي. عُد غدًا!"),
         ("La démo n'est pas disponible.", "The demo isn't available.", "العرض التجريبي غير متاح."),
         ("Tu as joué tes {0} parties du jour. Reviens demain !", "You've played your {0} games for today. Come back tomorrow!", "لعبت جولاتك الـ {0} لهذا اليوم. عُد غدًا!"),

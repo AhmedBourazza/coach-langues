@@ -101,6 +101,35 @@ namespace CoachLangues.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoachLangues.Api.Data.CreditSpend", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("CreditSpends");
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.GameRound", b =>
                 {
                     b.Property<Guid>("Id")
@@ -422,6 +451,15 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Navigation("Scenario");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.CreditSpend", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.GameRound", b =>

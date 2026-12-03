@@ -51,7 +51,7 @@ public record MessageDto(Guid Id, ChatRole Role, string Content, List<Correction
 
 public record SessionDto(
     Guid Id, ScenarioDto Scenario, string TargetLanguage, DateTime StartedAt, DateTime? EndedAt,
-    List<MessageDto> Messages, List<NewWord> Words, UsageDto Usage);
+    List<MessageDto> Messages, List<NewWord> Words);
 
 public record SessionStatsDto(int LearnerMessages, int MessagesWithoutError, int Corrections, int NewWords, int DurationMinutes);
 
@@ -68,4 +68,3 @@ public record SendMessageRequest([Required, MaxLength(1000)] string Text);
 /// <summary>Résultat d'un tour : le message de l'apprenant (avec corrections), la réponse de l'IA et les mots nouveaux.</summary>
 public record TurnResponse(MessageDto UserMessage, MessageDto AssistantMessage, List<NewWord> NewWords);
 
-public record UsageDto(int SessionsToday, int? DailyLimit);

@@ -1,3 +1,4 @@
+import { CostComponent } from '../core/credits';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameId, GamesOverview, GamesService } from '../core/games';
@@ -9,15 +10,12 @@ import { apiError } from '../core/models';
 /** Espace Jeux : une carte par jeu, avec le meilleur score. */
 @Component({
   selector: 'app-games',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, CostComponent],
   template: `
     <div class="gm">
       <header class="gm-head">
         <h1>{{ i18n.t('games.title') }}</h1>
         <p class="muted">{{ i18n.t('games.sub') }}</p>
-        @if (data()?.aiGamesLeftToday !== null && data()?.aiGamesLeftToday !== undefined) {
-          <span class="ticket-count" [title]="i18n.t('games.left')"><strong>{{ data()!.aiGamesLeftToday }}</strong> {{ i18n.t('games.leftShort') }}</span>
-        }
       </header>
       @if (error()) { <p class="error">{{ error() }}</p> }
 
@@ -30,6 +28,8 @@ import { apiError } from '../core/models';
               <span class="muted small">{{ i18n.t(g.desc) }}</span>
               <span class="gm-meta">
                 <span class="badge">{{ i18n.t(g.skill) }}</span>
+                @if (g.id === 'words') { <span class="cost">{{ i18n.t('credits.freeShort') }}</span> }
+                @else { <app-cost action="game_start" /> }
                 @if (best(g.id) !== null) { <span class="gm-best">🏆 {{ best(g.id) }}{{ g.id === 'words' ? '' : ' / 100' }}</span> }
               </span>
             </span>

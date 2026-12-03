@@ -12,14 +12,8 @@ namespace CoachLangues.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/sessions")]
-public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config, ILogger<SessionsController> logger) : ControllerBase
+public class SessionsController(AppDbContext db, ICoachAiService ai, IConfiguration config, CreditService credits, ILogger<SessionsController> logger) : ControllerBase
 {
-    private int FreeDailySessions => config.GetValue("Plans:FreeDailySessions", 3);
-    /// <summary>Sans limite de scènes (développement local) : Plans:Unlimited=true.</summary>
-    private bool Unlimited => config.GetValue("Plans:Unlimited", false);
-    private int DemoDailySessions => config.GetValue("Plans:DemoDailySessions", 2);
-    /// <summary>Plafond de scènes pour tout le site sur une journée (0 = sans limite) : protège le budget du modèle.</summary>
-    private int GlobalDailySessions => config.GetValue("Plans:GlobalDailySessions", 0);
     private int MaxMessagesPerSession => config.GetValue("Plans:MaxMessagesPerSession", 40);
 
     [HttpPost]
@@ -34,16 +28,16 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         var scenario = await db.Scenarios.FindAsync([req.ScenarioId], ct);
         if (scenario is null) return NotFound(new { message = "Scénario introuvable." });
 
-        if (GlobalDailySessions > 0
-            && await db.Sessions.CountAsync(s => s.StartedAt >= DateTime.UtcNow.Date, ct) >= GlobalDailySessions)
-            return StatusCode(503, new { message = "La démo a atteint sa limite du jour. Reviens demain !", code = "global_quota" });
+        var spend = await credits.TrySpendAsync(user, CreditActions.SceneStart, ct);
+        if (spend.Error is not null) return spend.Error;
 
-        // La place dans le quota est réservée AVANT l'appel au modèle, de façon atomique :
-        // des démarrages simultanés ne peuvent pas dépasser la limite.
-        var reserved = await ReserveSessionAsync(user, scenario, ct);
-        if (reserved is not { } r)
-            return StatusCode(402, new { message = $"Tu as utilisé tes {(user.IsDemo ? DemoDailySessions : FreeDailySessions)} sessions gratuites du jour. Passe en Premium pour continuer.", code = "quota_exceeded" });
-        var (session, usage) = r;
+        var session = new ConversationSession
+        {
+            UserId = user.Id, User = user, ScenarioId = scenario.Id, Scenario = scenario,
+            TargetLanguage = user.TargetLanguage!,
+        };
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync(ct);
 
         // Le partenaire ouvre la conversation avec sa première réplique.
         CoachTurn opening;
@@ -53,8 +47,9 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         }
         catch (CoachAiException ex)
         {
-            // Échec : la place réservée est rendue.
+            // Échec : la scène est annulée et les crédits rendus.
             await db.Sessions.Where(s => s.Id == session.Id).ExecuteDeleteAsync(CancellationToken.None);
+            await credits.RefundAsync(spend.SpendId);
             return StatusCode(503, new { message = ex.Message });
         }
 
@@ -69,46 +64,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         await SaveVocabulary(user, session.Id, session.TargetLanguage, opening.NewWords, ct);
         await SaveTurnAsync(ct);
 
-        return ToDto(session, await SessionWords(session.Id, ct), usage);
-    }
-
-    /// <summary>
-    /// Compte les scènes du jour et crée la nouvelle sous un verrou PostgreSQL propre à l'utilisateur
-    /// (pg_advisory_xact_lock) : deux requêtes simultanées du même utilisateur passent l'une après l'autre.
-    /// Renvoie null si le quota est atteint.
-    /// </summary>
-    private async Task<(ConversationSession Session, UsageDto Usage)?> ReserveSessionAsync(User user, Scenario scenario, CancellationToken ct)
-    {
-        var lockKey = BitConverter.ToInt64(user.Id.ToByteArray(), 0);
-        var strategy = db.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
-        {
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({lockKey})", ct);
-
-            var usage = await GetUsage(user, ct);
-            if (usage.DailyLimit is { } limit && usage.SessionsToday >= limit)
-                return ((ConversationSession, UsageDto)?)null;
-
-            var session = new ConversationSession
-            {
-                UserId = user.Id, User = user, ScenarioId = scenario.Id, Scenario = scenario,
-                TargetLanguage = user.TargetLanguage!,
-            };
-            db.Sessions.Add(session);
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return (session, usage with { SessionsToday = usage.SessionsToday + 1 });
-        });
-    }
-
-    /// <summary>Scènes démarrées aujourd'hui et limite de l'offre (null si Premium).</summary>
-    [HttpGet("usage")]
-    public async Task<ActionResult<UsageDto>> Usage(CancellationToken ct)
-    {
-        var user = await db.Users.FindAsync([User.UserId()], ct);
-        if (user is null) return Unauthorized();
-        return await GetUsage(user, ct);
+        return ToDto(session, await SessionWords(session.Id, ct));
     }
 
     /// <summary>Conversation en cours (la plus récente non terminée), ou 204 s'il n'y en a pas.</summary>
@@ -122,7 +78,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             .OrderByDescending(s => s.StartedAt)
             .FirstOrDefaultAsync(ct);
         if (session is null) return NoContent();
-        return ToDto(session, await SessionWords(session.Id, ct), await GetUsage(session.User, ct));
+        return ToDto(session, await SessionWords(session.Id, ct));
     }
 
     [HttpGet("{id:guid}")]
@@ -130,7 +86,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     {
         var session = await LoadSession(id, ct);
         if (session is null) return NotFound();
-        return ToDto(session, await SessionWords(session.Id, ct), await GetUsage(session.User, ct));
+        return ToDto(session, await SessionWords(session.Id, ct));
     }
 
     [HttpPost("{id:guid}/messages")]
@@ -143,6 +99,9 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         if (session.Messages.Count >= MaxMessagesPerSession)
             return BadRequest(new { message = "Session trop longue : termine-la et démarre-en une nouvelle." });
 
+        var spend = await credits.TrySpendAsync(session.User, CreditActions.SceneMessage, ct);
+        if (spend.Error is not null) return spend.Error;
+
         var userMsg = new ChatMessage { SessionId = session.Id, Role = ChatRole.User, Content = req.Text.Trim() };
         var history = session.Messages.OrderBy(m => m.CreatedAt).Append(userMsg).ToList();
 
@@ -153,7 +112,11 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
 
         CoachTurn turn;
         try { turn = await turnTask; }
-        catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
+        catch (CoachAiException ex)
+        {
+            await credits.RefundAsync(spend.SpendId);
+            return StatusCode(503, new { message = ex.Message });
+        }
 
         LineCheck check;
         try { check = await checkTask; }
@@ -197,6 +160,8 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             try
             {
                 var feedback = await ai.SummarizeAsync(session, session.User, history, ct);
+                // Le bilan n'est jamais refusé faute de crédits : il est compté après coup.
+                await credits.ChargeAsync(session.UserId, CreditActions.SceneSummary, 1, ct);
                 session.SummaryJson = JsonSerializer.Serialize(feedback);
                 session.Score = feedback.Score;
             }
@@ -255,13 +220,6 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             .SingleOrDefaultAsync(s => s.Id == id && s.UserId == userId, ct);
     }
 
-    private async Task<UsageDto> GetUsage(User user, CancellationToken ct)
-    {
-        var today = DateTime.UtcNow.Date;
-        var count = await db.Sessions.CountAsync(s => s.UserId == user.Id && s.StartedAt >= today, ct);
-        return new UsageDto(count, user.IsPremium || Unlimited ? null : user.IsDemo ? DemoDailySessions : FreeDailySessions);
-    }
-
     /// <summary>
     /// Enregistre le tour. Si deux requêtes simultanées du même utilisateur ajoutent le même mot,
     /// l'index unique du vocabulaire refuse le doublon : on abandonne alors ces mots, pas la conversation.
@@ -305,7 +263,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         m.CorrectionsJson is null ? [] : JsonSerializer.Deserialize<List<Correction>>(m.CorrectionsJson) ?? [],
         m.CreatedAt, m.NaturalText);
 
-    private static SessionDto ToDto(ConversationSession s, List<NewWord> words, UsageDto usage) => new(
+    private static SessionDto ToDto(ConversationSession s, List<NewWord> words) => new(
         s.Id, ScenarioDto.From(s.Scenario), s.TargetLanguage, s.StartedAt, s.EndedAt,
-        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), words, usage);
+        s.Messages.OrderBy(m => m.CreatedAt).Select(ToDto).ToList(), words);
 }

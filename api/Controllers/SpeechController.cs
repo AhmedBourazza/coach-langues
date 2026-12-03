@@ -14,7 +14,7 @@ public record TranscriptionDto(string Text);
 [Authorize]
 [Route("api/speech")]
 [EnableRateLimiting("ai")]
-public class SpeechController(AppDbContext db, ICoachAiService ai) : ControllerBase
+public class SpeechController(AppDbContext db, ICoachAiService ai, CreditService credits) : ControllerBase
 {
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono
     private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac"];
@@ -30,8 +30,9 @@ public class SpeechController(AppDbContext db, ICoachAiService ai) : ControllerB
         if (!AllowedTypes.Contains(mimeType)) return BadRequest(new { message = "Format audio non pris en charge." });
 
         var userId = User.UserId();
-        var language = await db.Users.Where(u => u.Id == userId).Select(u => u.TargetLanguage).SingleOrDefaultAsync(ct);
-        if (language is null) return BadRequest(new { message = "Complète ton profil d'abord." });
+        var user = await db.Users.FindAsync([userId], ct);
+        var language = user?.TargetLanguage;
+        if (user is null || language is null) return BadRequest(new { message = "Complète ton profil d'abord." });
 
         using var buffer = new MemoryStream();
         await audio.CopyToAsync(buffer, ct);
@@ -42,12 +43,15 @@ public class SpeechController(AppDbContext db, ICoachAiService ai) : ControllerB
         if (DetectAudioType(bytes) is not { } realType)
             return BadRequest(new { message = "Ce fichier n'est pas un enregistrement audio valide." });
 
+        var spend = await credits.TrySpendAsync(user, CreditActions.Transcribe, ct);
+        if (spend.Error is not null) return spend.Error;
         try
         {
             return new TranscriptionDto(await ai.TranscribeAsync(bytes, realType, language, ct));
         }
         catch (CoachAiException ex)
         {
+            await credits.RefundAsync(spend.SpendId);
             return StatusCode(503, new { message = ex.Message });
         }
     }

@@ -1,3 +1,4 @@
+import { CostComponent, CreditsService } from '../core/credits';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CallService } from '../core/call';
@@ -7,7 +8,7 @@ import { TextKey } from '../core/i18n/en';
 /** Écran d'appel : consentement, connexion, appel en cours (durée, voix, sous-titres, micro, raccrocher), fin. */
 @Component({
   selector: 'app-call-panel',
-  imports: [RouterLink],
+  imports: [RouterLink, CostComponent],
   template: `
     <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('call.aria', { role: role() })">
       <div class="call-card">
@@ -20,7 +21,7 @@ import { TextKey } from '../core/i18n/en';
           <p class="muted small">{{ i18n.t('call.tip') }}</p>
           <div class="call-actions">
             <button type="button" class="secondary" (click)="cancel.emit()">{{ i18n.t('call.cancel') }}</button>
-            <button type="button" class="primary" (click)="accept.emit()">{{ i18n.t('call.start') }}</button>
+            <button type="button" class="primary" (click)="accept.emit()">{{ i18n.t('call.start') }} <app-cost action="call_10s" suffix="/10s" /></button>
           </div>
         } @else {
           <span class="eyebrow">{{ status() }}</span>
@@ -33,7 +34,8 @@ import { TextKey } from '../core/i18n/en';
           </div>
 
           @if (call.state() === 'live') {
-            <p class="call-time">{{ clock(call.seconds()) }} <span class="muted">/ {{ clock(call.maxSeconds()) }}</span></p>
+            <p class="call-time">{{ clock(call.seconds()) }} <span class="muted">/ {{ clock(call.maxSeconds()) }}</span>
+              @if (spent() > 0) { <span class="cost" [title]="i18n.t('credits.callSpent')">−{{ spent() }} ⚡</span> }</p>
             <div class="captions" aria-live="polite">
               @if (call.partnerCaption()) {
                 <p><span class="speaker">{{ role() }}</span> <bdi dir="auto">{{ tail(call.partnerCaption()) }}</bdi></p>
@@ -69,6 +71,9 @@ import { TextKey } from '../core/i18n/en';
 })
 export class CallPanelComponent {
   call = inject(CallService);
+  private credits = inject(CreditsService);
+  /** Crédits consommés par l'appel en cours (tranches de 10 s entamées). */
+  spent = computed(() => Math.ceil(this.call.seconds() / 10) * (this.credits.cost('call_10s') ?? 0));
   i18n = inject(I18n);
   role = input.required<string>();
   consent = input(false);

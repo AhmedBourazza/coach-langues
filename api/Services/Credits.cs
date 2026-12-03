@@ -1,0 +1,121 @@
+using CoachLangues.Api.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace CoachLangues.Api.Services;
+
+/// <summary>Actions payantes en crédits. Une action ≈ une requête au modèle (offre gratuite : quota de requêtes par jour).</summary>
+public static class CreditActions
+{
+    public const string SceneStart = "scene_start";
+    public const string SceneMessage = "scene_message";
+    public const string SceneSummary = "scene_summary";
+    public const string GameStart = "game_start";
+    public const string GameTurn = "game_turn";
+    public const string Transcribe = "transcribe";
+    public const string Call10s = "call_10s";
+
+    /// <summary>Coûts par défaut, modifiables par configuration (Credits:Costs:scene_message = 2…).</summary>
+    public static readonly IReadOnlyDictionary<string, int> Defaults = new Dictionary<string, int>
+    {
+        [SceneStart] = 1,     // réplique d'ouverture
+        [SceneMessage] = 2,   // réponse du partenaire + correction
+        [SceneSummary] = 1,   // bilan de fin
+        [GameStart] = 1,      // génération de la partie
+        [GameTurn] = 1,       // une réponse jugée
+        [Transcribe] = 1,     // une dictée
+        [Call10s] = 1,        // 10 secondes d'appel
+    };
+}
+
+public record CreditsDto(int? Daily, int Used, int? Left, Dictionary<string, int> Costs, DateTime ResetsAt);
+
+/// <summary>Une dépense enregistrée (rendue si l'action échoue).</summary>
+public record CreditSpendResult(Guid? SpendId, ActionResult? Error);
+
+/// <summary>
+/// Crédits du jour : un solde par utilisateur (configurable par offre), remis à zéro chaque jour à minuit UTC,
+/// et un plafond global du site qui protège le quota gratuit du modèle.
+/// Chaque action est inscrite dans un journal : le solde est toujours exact et vérifiable.
+/// </summary>
+public class CreditService(AppDbContext db, IConfiguration config)
+{
+    private bool UnlimitedEverywhere => config.GetValue("Plans:Unlimited", false);
+    private int FreeDaily => config.GetValue("Credits:FreeDaily", 60);
+    private int DemoDaily => config.GetValue("Credits:DemoDaily", 20);
+    /// <summary>Crédits pour tout le site sur une journée (0 = sans limite).</summary>
+    private int GlobalDaily => config.GetValue("Credits:GlobalDaily", 0);
+
+    public int Cost(string action) => Math.Max(0, config.GetValue($"Credits:Costs:{action}", CreditActions.Defaults[action]));
+
+    public Dictionary<string, int> Costs() => CreditActions.Defaults.Keys.ToDictionary(k => k, Cost);
+
+    /// <summary>Solde du jour, ou null si l'utilisateur n'a pas de limite.</summary>
+    public int? DailyAllowance(User user) => user.IsPremium || UnlimitedEverywhere ? null : user.IsDemo ? DemoDaily : FreeDaily;
+
+    private static DateTime Today => DateTime.UtcNow.Date;
+
+    private Task<int> UsedTodayAsync(Guid userId, CancellationToken ct) =>
+        db.CreditSpends.Where(s => s.UserId == userId && s.CreatedAt >= Today).SumAsync(s => s.Amount, ct);
+
+    public async Task<CreditsDto> BalanceAsync(User user, CancellationToken ct)
+    {
+        var used = await UsedTodayAsync(user.Id, ct);
+        var daily = DailyAllowance(user);
+        return new CreditsDto(daily, used, daily is { } d ? Math.Max(0, d - used) : null, Costs(), Today.AddDays(1));
+    }
+
+    /// <summary>Crédits restants (int.MaxValue si sans limite).</summary>
+    public async Task<int> LeftAsync(User user, CancellationToken ct) =>
+        DailyAllowance(user) is { } d ? Math.Max(0, d - await UsedTodayAsync(user.Id, ct)) : int.MaxValue;
+
+    /// <summary>
+    /// Dépense le coût de l'action, sous un verrou PostgreSQL propre à l'utilisateur : des requêtes simultanées
+    /// ne peuvent pas dépasser le solde. Renvoie l'erreur à renvoyer au navigateur si le solde ne suffit pas.
+    /// </summary>
+    public async Task<CreditSpendResult> TrySpendAsync(User user, string action, CancellationToken ct, int units = 1)
+    {
+        var amount = Cost(action) * units;
+        if (amount == 0) return new CreditSpendResult(null, null);
+
+        var lockKey = BitConverter.ToInt64(user.Id.ToByteArray(), 0);
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({lockKey})", ct);
+
+            if (GlobalDaily > 0 && await db.CreditSpends.Where(s => s.CreatedAt >= Today).SumAsync(s => s.Amount, ct) + amount > GlobalDaily)
+                return new CreditSpendResult(null, new ObjectResult(new { message = "La démo a atteint sa limite du jour. Reviens demain !", code = "global_quota" }) { StatusCode = 503 });
+
+            if (DailyAllowance(user) is { } daily && await UsedTodayAsync(user.Id, ct) + amount > daily)
+                return new CreditSpendResult(null, new ObjectResult(new
+                {
+                    message = $"Plus assez de crédits aujourd'hui : il en faut {amount}. Ils reviennent demain.",
+                    code = "credits_exhausted",
+                }) { StatusCode = 402 });
+
+            var spend = new CreditSpend { UserId = user.Id, Action = action, Amount = amount };
+            db.CreditSpends.Add(spend);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return new CreditSpendResult(spend.Id, null);
+        });
+    }
+
+    /// <summary>Enregistre une dépense sans vérifier le solde (fin d'appel, bilan déjà demandé).</summary>
+    public async Task ChargeAsync(Guid userId, string action, int units, CancellationToken ct)
+    {
+        var amount = Cost(action) * units;
+        if (amount <= 0) return;
+        db.CreditSpends.Add(new CreditSpend { UserId = userId, Action = action, Amount = amount });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Rend les crédits d'une action qui a échoué (le modèle n'a pas répondu).</summary>
+    public async Task RefundAsync(Guid? spendId)
+    {
+        if (spendId is { } id)
+            await db.CreditSpends.Where(s => s.Id == id).ExecuteDeleteAsync(CancellationToken.None);
+    }
+}

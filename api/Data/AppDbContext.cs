@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VocabularyItem> Vocabulary => Set<VocabularyItem>();
     public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
     public DbSet<GameRound> GameRounds => Set<GameRound>();
+    public DbSet<CreditSpend> CreditSpends => Set<CreditSpend>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -53,6 +54,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             g.Property(x => x.TargetLanguage).HasMaxLength(8);
             g.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             g.ToTable(t => t.HasCheckConstraint("CK_GameRounds_Score", "\"Score\" IS NULL OR \"Score\" BETWEEN 0 AND 1000"));
+        });
+
+        // Crédits : journal supprimé avec son utilisateur.
+        b.Entity<CreditSpend>(c =>
+        {
+            c.HasIndex(x => new { x.UserId, x.CreatedAt });
+            c.HasIndex(x => x.CreatedAt);
+            c.Property(x => x.Action).HasMaxLength(20);
+            c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Conversations : supprimées avec leur utilisateur ; une scène utilisée ne peut pas être supprimée.

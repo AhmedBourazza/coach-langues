@@ -1,3 +1,4 @@
+import { CreditsService } from './credits';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -32,6 +33,7 @@ export class CallService {
   private http = inject(HttpClient);
   private zone = inject(NgZone);
   private i18n = inject(I18n);
+  private credits = inject(CreditsService);
 
   readonly state = signal<CallState>('idle');
   readonly seconds = signal(0);
@@ -208,6 +210,7 @@ export class CallService {
     this.endReason.set(reason);
     this.state.set('ended');
     this.cleanup();
+    this.credits.refreshSoon(); // la durée de l'appel vient d'être décomptée
     this.onEnded();
   }
 

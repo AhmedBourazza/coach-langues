@@ -23,7 +23,7 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var user = await NewUserAsync();
         var session = await user.StartSessionAsync();
         var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{session.Id}/call");
-        Assert.Equal(180, ticket.SecondsLeftToday); // 3 minutes par jour en offre gratuite
+        Assert.Equal(600, ticket.MaxSeconds); // appels gratuits dans ces tests : durée maximale d'un appel
 
         using var ws = await ConnectAsync(Factory, ticket.Ticket);
         var ready = await ReceiveJsonAsync(ws);
@@ -78,20 +78,6 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var ended = (await ReceiveUntilAsync(ws, "ended")).Last().Json!.Value;
 
         Assert.Equal("time", ended.GetProperty("reason").GetString());
-    }
-
-    [Fact]
-    public async Task Plus_de_minutes_aujourd_hui_plus_d_appel()
-    {
-        var user = await NewUserAsync();
-        var session = await user.StartSessionAsync();
-        await Factory.WithDbAsync(db => db.Sessions.Where(s => s.Id == session.Id)
-            .ExecuteUpdateAsync(u => u.SetProperty(s => s.CallSeconds, 175)));
-
-        var res = await user.PostRawAsync($"/api/sessions/{session.Id}/call");
-
-        Assert.Equal(HttpStatusCode.PaymentRequired, res.StatusCode);
-        Assert.Contains("3 minutes d'appel", await ApiClient.MessageOf(res));
     }
 
     [Fact]

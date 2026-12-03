@@ -1,3 +1,4 @@
+import { CostComponent } from '../core/credits';
 import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ import { SessionSummaryComponent } from './session-summary.component';
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent],
   template: `
     @if (session(); as s) {
       <header class="sc-head">
@@ -162,10 +163,11 @@ import { SessionSummaryComponent } from './session-summary.component';
           <button type="button" class="sc-round call" [disabled]="sending() || ending()" (click)="askCall()"
                   [attr.aria-label]="i18n.t('scene.callTitle')" [title]="i18n.t('scene.callTitle')">
             <app-icon name="phone" />
+            <app-cost class="on-btn" action="call_10s" suffix="/10s" />
           </button>
         }
         <button class="sc-send" type="submit" [disabled]="sending() || !text.trim()" [attr.aria-label]="i18n.t('scene.send')">
-          <span>{{ i18n.t('scene.sendShort') }}</span> <app-icon name="send" [size]="18" />
+          <span>{{ i18n.t('scene.sendShort') }}</span> <app-cost action="scene_message" /> <app-icon name="send" [size]="18" />
         </button>
       </form>
     } @else if (!error()) {

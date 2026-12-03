@@ -112,13 +112,13 @@ public class GamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Les_parties_avec_le_modele_sont_limitees_par_jour()
     {
-        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Plans:FreeDailyGames"] = "1" });
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Credits:FreeDaily"] = "1", ["Credits:Costs:game_start"] = "1" });
         var user = await ApiClient.NewUserAsync(factory);
         await user.PostAsync<InterpreterRoundDto>("/api/games/interpreter");
 
         var res = await user.PostRawAsync("/api/games/detective");
         Assert.Equal(HttpStatusCode.PaymentRequired, res.StatusCode);
-        Assert.Contains("parties du jour", await ApiClient.MessageOf(res));
+        Assert.Contains("crédits", await ApiClient.MessageOf(res));
     }
 
     [Fact]

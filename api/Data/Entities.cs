@@ -116,3 +116,13 @@ public class GameRound
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; }
 }
+
+/// <summary>Journal des crédits dépensés (une ligne par action) : le solde du jour en est la somme.</summary>
+public class CreditSpend
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Action { get; set; }
+    public int Amount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
