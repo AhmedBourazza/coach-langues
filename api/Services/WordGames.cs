@@ -201,6 +201,8 @@ public static class WordGames
         You write a short story TOGETHER with a language learner, one sentence each, in the TARGET language.
         Your sentences: 1-2 sentences, adapted to the learner's CEFR level, vivid and fun, always building on what the learner
         just wrote (keep their ideas, characters and places), sometimes adding a small surprise, and leaving room for them to continue.
+        The story is told in the PAST tense: in the learner's sentence, present-tense verbs that should be past are errors
+        (e.g. "He say me" → "He told me"), and "natural" must also be in the past tense.
         For the learner's latest sentence:
         - {CorrectionRules}
         - "natural": how a native would write the learner's sentence ("" if it is already natural).
