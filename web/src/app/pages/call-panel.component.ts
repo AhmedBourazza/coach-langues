@@ -1,6 +1,8 @@
 import { CostComponent, CreditsService } from '../core/credits';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SayAgainComponent } from '../core/say-again.component';
+import { CallReport } from '../core/call';
 import { IconComponent } from '../core/icon.component';
 import { CallService } from '../core/call';
 import { I18n } from '../core/i18n';
@@ -9,7 +11,7 @@ import { TextKey } from '../core/i18n/en';
 /** Écran d'appel : consentement, connexion, appel en cours (durée, voix, sous-titres, micro, raccrocher), fin. */
 @Component({
   selector: 'app-call-panel',
-  imports: [RouterLink, CostComponent, IconComponent],
+  imports: [RouterLink, CostComponent, IconComponent, SayAgainComponent],
   template: `
     <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('call.aria', { role: role() })">
       <div class="call-card">
@@ -60,10 +62,42 @@ import { TextKey } from '../core/i18n/en';
               }
               @if (!call.partnerCaption() && !call.learnerCaption()) { <p class="muted">{{ i18n.t('call.speakAnytime') }}</p> }
             </div>
+            @if (call.lastFix(); as f) {
+              <!-- Correction en direct, discrète : on ne coupe pas la conversation. -->
+              <p class="live-fix" aria-live="polite">
+                <span class="live-dot" aria-hidden="true"></span>
+                <s>{{ f.original }}</s> → <strong>{{ f.corrected }}</strong>
+                <span class="muted">· {{ i18n.t('call.fixCount', { n: call.liveMistakes() }) }}</span>
+              </p>
+            }
           }
 
           @if (call.state() === 'ended') {
             <p>{{ endMessage() }}</p>
+            @let r = call.report();
+            @if (r.learnerWords > 0) {
+              <section class="call-report" [attr.aria-label]="i18n.t('report.title')">
+                <h3>{{ i18n.t('report.title') }}</h3>
+                <div class="report-tiles">
+                  <div><strong>{{ clock(r.speakingSeconds) }}</strong><span>{{ i18n.t('report.spoke') }}</span></div>
+                  <div><strong>{{ r.wordsPerMinute ?? '–' }}</strong><span>{{ i18n.t('report.wpm') }}</span></div>
+                  <div><strong>{{ r.wordsPerTurn ?? '–' }}</strong><span>{{ i18n.t('report.perTurn') }}</span></div>
+                  <div><strong>{{ r.fillers }}</strong><span>{{ i18n.t('report.fillers') }}</span></div>
+                  <div><strong>{{ r.talkShare === null ? '–' : r.talkShare + '%' }}</strong><span>{{ i18n.t('report.share') }}</span></div>
+                </div>
+                <p class="muted small">{{ tip(r) }}</p>
+                @if (r.mistakes.length) {
+                  <h4>{{ i18n.t('report.mistakes') }}</h4>
+                  @for (m of r.mistakes; track $index) {
+                    <div class="report-mistake">
+                      <p><s>{{ m.correction.original }}</s> → <strong>{{ m.correction.corrected }}</strong></p>
+                      <p class="why small" dir="auto">{{ m.correction.explanation }}</p>
+                      <app-say-again [target]="m.better" [language]="language()" />
+                    </div>
+                  }
+                }
+              </section>
+            }
             <p class="muted small">{{ i18n.t('call.added') }}</p>
           }
           @if (call.error()) { <p class="error">{{ call.error() }}</p> }
@@ -106,6 +140,7 @@ export class CallPanelComponent {
   i18n = inject(I18n);
   role = input.required<string>();
   icon = input('user');
+  language = input('en');
   consent = input(false);
   accept = output<void>();
   cancel = output<void>();
@@ -130,6 +165,14 @@ export class CallPanelComponent {
     const cut = t.slice(-max);
     const space = cut.indexOf(' ');
     return '… ' + (space > 0 && space < 30 ? cut.slice(space + 1) : cut);
+  }
+
+  /** Un conseil, d'après le point le plus faible de l'appel. */
+  tip(r: CallReport) {
+    if (r.talkShare !== null && r.talkShare < 35) return this.i18n.t('report.tipShare');
+    if (r.wordsPerTurn !== null && r.wordsPerTurn < 6) return this.i18n.t('report.tipLonger');
+    if (r.fillers >= 5) return this.i18n.t('report.tipFillers');
+    return this.i18n.t('report.tipGood');
   }
 
   clock(total: number) {

@@ -67,7 +67,7 @@ import { SayAgainComponent } from '../core/say-again.component';
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (consentOpen() || call.state() !== 'idle') {
-      <app-call-panel [role]="role()" [icon]="partnerIcon()" [consent]="consentOpen()"
+      <app-call-panel [role]="role()" [icon]="partnerIcon()" [language]="language()" [consent]="consentOpen()"
                       (accept)="call.giveConsent(); consentOpen.set(false); startCall()"
                       (cancel)="consentOpen.set(false)"
                       (closed)="call.close()" />

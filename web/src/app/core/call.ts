@@ -1,10 +1,25 @@
 import { CreditsService } from './credits';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, NgZone, inject, signal } from '@angular/core';
+import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Correction, apiError } from './models';
 import { floatToPcm16, pcm16ToFloat, resample, rms } from './pcm';
 import { I18n } from './i18n';
+
+/** Bilan oral d'un appel. */
+export interface CallReport {
+  seconds: number;
+  speakingSeconds: number;
+  learnerWords: number;
+  wordsPerMinute: number | null;
+  wordsPerTurn: number | null;
+  fillers: number;
+  talkShare: number | null;
+  mistakes: { said: string; better: string; correction: Correction }[];
+}
+
+const FILLERS = /^(euh+|heu+|hum+|hmm+|um+|uh+|er+|erm+|ehm+|bah|ben|eh)$/;
+const wordCount = (t: string) => t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 
 export type CallState = 'idle' | 'connecting' | 'live' | 'ended' | 'error';
 
@@ -45,6 +60,40 @@ export class CallService {
   readonly partnerCaption = signal('');
   readonly error = signal<string | null>(null);
   readonly endReason = signal<string | null>(null);
+
+  // Mesures pour le bilan oral.
+  private readonly speakingMs = signal(0);
+  private readonly turns = signal<{ learner: string; partner: string; id: string | null }[]>([]);
+  private readonly fixes = signal<Record<string, { corrections: Correction[]; natural?: string | null }>>({});
+
+  /** Fautes repérées pendant l'appel (affichées discrètement, détaillées dans le bilan). */
+  readonly liveMistakes = computed(() =>
+    Object.values(this.fixes()).reduce((n, f) => n + f.corrections.filter(c => c.kind !== 'suggestion').length, 0));
+  readonly lastFix = signal<Correction | null>(null);
+
+  readonly report = computed<CallReport>(() => {
+    const turns = this.turns().filter(t => t.learner.trim());
+    const learnerWords = turns.reduce((n, t) => n + wordCount(t.learner), 0);
+    const partnerWords = this.turns().reduce((n, t) => n + wordCount(t.partner), 0);
+    const speakingSeconds = Math.round(this.speakingMs() / 1000);
+    const fillers = turns.reduce((n, t) => n + t.learner.toLocaleLowerCase().split(/[\s,.!?…]+/).filter(w => FILLERS.test(w)).length, 0);
+    const mistakes = turns.flatMap(t => {
+      const fix = t.id ? this.fixes()[t.id] : undefined;
+      if (!fix) return [];
+      const better = fix.natural || fix.corrections.reduce((l, c) => (c.original && l.includes(c.original) ? l.replace(c.original, c.corrected) : l), t.learner);
+      return fix.corrections.filter(c => c.kind !== 'suggestion').map(correction => ({ said: t.learner, better, correction }));
+    }).slice(0, 3);
+    return {
+      seconds: this.seconds(),
+      speakingSeconds,
+      learnerWords,
+      wordsPerMinute: speakingSeconds >= 5 ? Math.round(learnerWords / (speakingSeconds / 60)) : null,
+      wordsPerTurn: turns.length ? Math.round(learnerWords / turns.length) : null,
+      fillers,
+      talkShare: learnerWords + partnerWords ? Math.round(100 * learnerWords / (learnerWords + partnerWords)) : null,
+      mistakes,
+    };
+  });
 
   /** Appelés à chaque échange terminé et à chaque correction reçue. */
   onTurn: (t: { learner: string; partner: string; learnerMessageId: string | null }) => void = () => {};
@@ -134,7 +183,12 @@ export class CallService {
     this.pending = [];
     this.pendingLength = 0;
     this.ws.send(floatToPcm16(chunk));
-    this.zone.run(() => this.level.set(Math.min(1, rms(chunk) * 4)));
+    const level = Math.min(1, rms(chunk) * 4);
+    this.zone.run(() => {
+      this.level.set(level);
+      // Temps de parole de l'apprenant : micro actif, au-dessus du bruit, pendant que le partenaire se tait.
+      if (level > 0.08 && !this.partnerSpeaking() && !this.muted()) this.speakingMs.update(ms => ms + chunk.length / MIC_RATE * 1000);
+    });
   }
 
   private openSocket(ticket: string) {
@@ -167,10 +221,13 @@ export class CallService {
         this.stopPlayback();
         break;
       case 'turn':
+        this.turns.update(t => [...t, { learner: msg.learner, partner: msg.partner, id: msg.learnerMessageId }]);
         this.onTurn(msg);
         this.learnerCaption.set('');
         break;
       case 'correction':
+        this.fixes.update(f => ({ ...f, [msg.messageId]: { corrections: msg.corrections, natural: msg.natural } }));
+        this.lastFix.set(msg.corrections.find(c => c.kind !== 'suggestion') ?? this.lastFix());
         this.onCorrection(msg.messageId, msg.corrections, msg.natural);
         break;
       case 'ended':
@@ -246,6 +303,10 @@ export class CallService {
   private reset() {
     this.cleanup();
     this.seconds.set(0);
+    this.speakingMs.set(0);
+    this.turns.set([]);
+    this.fixes.set({});
+    this.lastFix.set(null);
     this.muted.set(false);
     this.error.set(null);
     this.endReason.set(null);
