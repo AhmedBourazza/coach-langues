@@ -11,14 +11,15 @@ namespace CoachLangues.Api.Services;
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
     // 'unsafe-inline' pour les styles uniquement : Angular injecte les styles des composants dans des balises <style>.
-    // Aucun script en ligne ni script externe n'est autorisé.
+    // Aucun script en ligne. Seule exception externe : le bouton « Continuer avec Google » (accounts.google.com/gsi).
     private const string ContentSecurityPolicy =
         "default-src 'self'; " +
-        "script-src 'self'; " +
-        "style-src 'self' 'unsafe-inline'; " +
+        "script-src 'self' https://accounts.google.com/gsi/client; " +
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; " +
         "img-src 'self' data:; " +
         "font-src 'self'; " +
-        "connect-src 'self'; " +
+        "connect-src 'self' https://accounts.google.com/gsi/; " +
+        "frame-src https://accounts.google.com/gsi/; " +
         "media-src 'self' blob:; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
