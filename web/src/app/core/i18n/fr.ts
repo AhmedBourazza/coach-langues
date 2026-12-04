@@ -341,6 +341,8 @@ export const FR: Record<TextKey, string> = {
   'cat.naturalness': 'tournure naturelle',
   'nav.oral': 'Aujourd’hui',
   'oral.title': 'Aujourd’hui',
+  'oral.hi': 'Salut {name} 👋',
+  'oral.pitch': 'Juste 3 minutes à parler aujourd’hui.',
   'oral.challenge': 'Défi du jour',
   'oral.challengeText': 'Parle 3 minutes dans cette scène.',
   'oral.challengeDone': 'Défi réussi pour aujourd’hui. À demain !',

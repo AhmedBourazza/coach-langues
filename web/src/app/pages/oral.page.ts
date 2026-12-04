@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
-import { CostComponent } from '../core/credits';
+import { AuthService } from '../core/auth.service';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
@@ -24,27 +24,26 @@ interface Speaking {
 /** « Mon oral » : défi du jour (3 minutes d'appel), série de jours, progression mesurée appel après appel. */
 @Component({
   selector: 'app-oral',
-  imports: [RouterLink, IconComponent, CostComponent],
+  imports: [RouterLink, IconComponent],
   template: `
-    <header class="page-head today-head">
-      <h1>{{ i18n.t('oral.title') }}</h1>
-      @if (data(); as d) { @if (d.challenge.streak > 0) { <span class="today-streak">🔥 {{ d.challenge.streak }} {{ i18n.t('oral.streak') }}</span> } }
+    <header class="chill-hi">
+      <h1>{{ i18n.t('oral.hi', { name: firstName() }) }}</h1>
+      @if (data(); as d) { @if (d.challenge.streak > 0) { <span class="today-streak">🔥 {{ d.challenge.streak }}</span> } }
     </header>
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (data(); as d) {
-      <!-- Une seule chose à faire en arrivant : le défi du jour. -->
-      <section class="oral-challenge" [class.done]="d.challenge.doneToday">
-        @if (scene(); as sc) { <img [src]="img(sc.slug)" alt="" width="120" height="120" /> }
-        <div class="oral-challenge-body">
-          <span class="eyebrow">{{ i18n.t('oral.challenge') }}</span>
+      <section class="chill-card" [class.done]="d.challenge.doneToday">
+        <span class="chill-sticker">{{ i18n.t('oral.challenge') }}</span>
+        @if (scene(); as sc) { <img [src]="img(sc.slug)" alt="" width="96" height="96" /> }
+        <div class="chill-body">
           @if (scene(); as sc) { <h2>{{ text(sc.slug, 'title') }}</h2> }
-          <div class="progress"><span [style.width.%]="todayPercent()"></span></div>
-          <p class="small muted">{{ clock(d.challenge.secondsToday) }} / {{ clock(d.challenge.goalSeconds) }}@if (d.challenge.doneToday) { · {{ i18n.t('oral.challengeDone') }} }</p>
+          <p>{{ d.challenge.doneToday ? i18n.t('oral.challengeDone') : i18n.t('oral.pitch') }}</p>
+          @if (d.challenge.secondsToday > 0 && !d.challenge.doneToday) { <div class="progress"><span [style.width.%]="todayPercent()"></span></div> }
           @if (!d.challenge.doneToday) {
-            <button type="button" class="call-start" [disabled]="starting()" (click)="startChallenge()">
+            <button type="button" class="chill-go" [disabled]="starting()" (click)="startChallenge()">
               @if (starting()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="phone" [size]="18" /> }
-              {{ i18n.t('oral.challengeBtn') }} <app-cost action="call_10s" suffix="/10s" />
+              {{ i18n.t('oral.challengeBtn') }}
             </button>
           }
         </div>
@@ -98,6 +97,8 @@ export class OralPage implements OnInit {
   private api = inject(ApiService);
   private router = inject(Router);
   i18n = inject(I18n);
+  private auth = inject(AuthService);
+  firstName = computed(() => (this.auth.profile()?.displayName ?? '').split(' ')[0]);
   img = sceneImage;
   text = (slug: string, field: 'title') => sceneText(this.i18n, slug, field);
 

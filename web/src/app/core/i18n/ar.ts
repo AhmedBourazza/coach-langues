@@ -341,6 +341,8 @@ export const AR: Record<TextKey, string> = {
   'cat.naturalness': 'صياغة طبيعية',
   'nav.oral': 'اليوم',
   'oral.title': 'اليوم',
+  'oral.hi': 'مرحبا {name} 👋',
+  'oral.pitch': '3 دقائق من الكلام فقط اليوم.',
   'oral.challenge': 'تحدي اليوم',
   'oral.challengeText': 'تكلّم 3 دقائق في هذا المشهد.',
   'oral.challengeDone': 'أنجزت تحدي اليوم. إلى الغد!',

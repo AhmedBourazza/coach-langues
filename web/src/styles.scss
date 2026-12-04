@@ -2315,3 +2315,27 @@ body { overflow-x: clip; }
 .oral-challenge + .today-card { margin-top: 14px; }
 .oral-challenge .oral-challenge-body h2 { margin-bottom: 10px; }
 .oral-trend { margin-top: 18px; }
+
+/* ---------- Aujourd'hui : version chill ---------- */
+.chill-hi { display: flex; align-items: center; gap: 14px; margin: 8px 0 22px;
+  h1 { margin: 0; font-family: var(--display); font-size: clamp(1.9rem, 5vw, 2.6rem); } }
+.chill-card {
+  position: relative; display: flex; align-items: center; gap: 22px; padding: 28px 24px 24px;
+  border: 2px solid var(--ink); border-radius: 22px; color: #fff; overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,.16) 1.2px, transparent 1.6px) 0 0 / 16px 16px,
+    linear-gradient(135deg, #0f766e, #3c9a68);
+  box-shadow: 6px 6px 0 var(--ink); transform: rotate(-.6deg);
+  &::after { content: ''; position: absolute; right: -50px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  img { flex: none; border-radius: 18px; border: 3px solid #fff; transform: rotate(3deg); object-fit: cover; }
+  h2 { margin: 0 0 4px; font-family: var(--display); font-size: 1.6rem; color: #fff; }
+  p { margin: 0 0 14px; opacity: .92; }
+  .progress { background: rgba(255,255,255,.25); margin-bottom: 14px; span { background: #fff; } }
+  &.done { background: linear-gradient(135deg, #a16207, #e0a722); }
+}
+.chill-body { position: relative; z-index: 1; min-width: 0; }
+.chill-sticker { position: absolute; top: 10px; inset-inline-end: 14px; z-index: 1; font-family: var(--hand); font-size: 1.15rem; font-weight: 700; color: #1c1916; background: var(--mustard); padding: 0 12px; border-radius: 999px; transform: rotate(5deg); box-shadow: 2px 2px 0 var(--ink); }
+.chill-go { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--ink); border-radius: 999px; padding: 11px 22px; background: #fff; color: #0f3d33; font-weight: 800; box-shadow: 3px 3px 0 var(--ink); transition: transform .15s;
+  &:hover:not(:disabled) { transform: translateY(-2px) rotate(-1deg); } }
+.chill-card + .today-card { margin-top: 18px; }
+@media (max-width: 560px) { .chill-card { flex-direction: column; align-items: flex-start; } }

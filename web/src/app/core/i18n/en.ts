@@ -351,6 +351,8 @@ export const EN = {
   'cat.naturalness': 'natural phrasing',
   'nav.oral': 'Today',
   'oral.title': 'Today',
+  'oral.hi': 'Hey {name} 👋',
+  'oral.pitch': 'Just 3 minutes of talking today.',
   'oral.challenge': 'Today’s challenge',
   'oral.challengeText': 'Talk for 3 minutes in this scene.',
   'oral.challengeDone': 'Challenge done for today. See you tomorrow!',
