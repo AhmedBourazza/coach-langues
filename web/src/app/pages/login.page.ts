@@ -4,10 +4,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/models';
 import { I18n } from '../core/i18n';
+import { GoogleButtonComponent } from '../core/google-button.component';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, GoogleButtonComponent],
   template: `
     <section class="auth-page">
       <div class="poster">
@@ -54,6 +55,8 @@ import { I18n } from '../core/i18n';
         </button>
       </form>
 
+      <app-google-button (credential)="withGoogle($event)" />
+
       <button class="link" type="button" (click)="toggle()">
         {{ mode() === 'login' ? i18n.t('login.toRegister') : i18n.t('login.toLogin') }}
       </button>
@@ -80,6 +83,19 @@ export class LoginPage {
   toggle() {
     this.mode.update(m => (m === 'login' ? 'register' : 'login'));
     this.error.set(null);
+  }
+
+  async withGoogle(credential: string) {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      await this.auth.google(credential);
+      this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/scenes' : '/onboarding');
+    } catch (e) {
+      this.error.set(apiError(e));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async submit() {

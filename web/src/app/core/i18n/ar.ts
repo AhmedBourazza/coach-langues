@@ -143,6 +143,8 @@ export const AR: Record<TextKey, string> = {
   'login.submitRegister': 'أنشئ حسابي',
   'login.toRegister': 'إنشاء حساب',
   'login.toLogin': 'لدي حساب بالفعل',
+  'login.googleNote': 'بالمتابعة عبر Google، فإنك توافق على شروط الاستخدام وسياسة الخصوصية.',
+  'login.or': 'أو',
 
   'onb.eyebrow': 'بطاقة الاختيار',
   'onb.title': 'من سيصعد إلى المسرح؟',
@@ -306,6 +308,7 @@ export const AR: Record<TextKey, string> = {
   'profile.deleteTitle': 'حذف حسابي',
   'profile.deleteDesc': 'سيُحذف حسابك ومشاهدك وتصحيحاتك ودفترك نهائيًا. لا يمكن التراجع عن ذلك.',
   'profile.deletePassword': 'كلمة المرور، للتأكيد',
+  'profile.deleteEmail': 'البريد الإلكتروني لحسابك، للتأكيد',
   'profile.deleteConfirm': 'أفهم أن كل شيء سيُحذف.',
   'profile.deleteBtn': 'حذف نهائي',
   'profile.deleting': 'جارٍ الحذف…',

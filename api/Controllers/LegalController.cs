@@ -22,6 +22,7 @@ public class LegalController(IConfiguration config, PrivacyMaintenance privacy) 
             V("ContactEmail"), V("PublicationDirector"),
             V("HostName"), V("HostAddress"), V("HostPhone"), V("HostCountry"),
             LegalTerms.Version, privacy.InactiveDays,
-            config.GetValue("Legal:AiProviderMayTrain", false), config.GetValue("Demo:Enabled", false));
+            config.GetValue("Legal:AiProviderMayTrain", false), config.GetValue("Demo:Enabled", false),
+            string.IsNullOrWhiteSpace(config["Google:ClientId"]) ? null : config["Google:ClientId"]!.Trim());
     }
 }

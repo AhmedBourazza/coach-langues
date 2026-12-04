@@ -25,6 +25,11 @@ export class AuthService {
     this.setSession(await firstValueFrom(this.http.post<AuthResponse>('/api/auth/demo', {})));
   }
 
+  /** « Continuer avec Google » : le jeton Google est vérifié par l'API. */
+  async google(credential: string) {
+    this.setSession(await firstValueFrom(this.http.post<AuthResponse>('/api/auth/google', { credential })));
+  }
+
   async login(email: string, password: string) {
     this.setSession(await firstValueFrom(
       this.http.post<AuthResponse>('/api/auth/login', { email, password })));

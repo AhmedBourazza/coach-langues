@@ -103,7 +103,14 @@ public class ProfileController(AppDbContext db) : ControllerBase
     {
         var user = await db.Users.FindAsync([User.UserId()], ct);
         if (user is null) return Unauthorized();
-        if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
+        if (user.PasswordHash == "")
+        {
+            // Compte Google sans mot de passe : on confirme en retapant l'email du compte.
+            if (!string.Equals(req.Email?.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "Retape l'email du compte pour confirmer." });
+        }
+        else if (string.IsNullOrEmpty(req.Password)
+                 || hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
             return BadRequest(new { message = "Mot de passe incorrect." });
 
         // Scènes, messages et carnet sont supprimés en cascade par la base.

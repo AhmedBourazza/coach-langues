@@ -11,6 +11,8 @@ export interface Profile {
   isPremium: boolean;
   onboardingDone: boolean;
   isDemo?: boolean;
+  hasPassword?: boolean;
+  hasGoogle?: boolean;
 }
 
 export interface AuthResponse {

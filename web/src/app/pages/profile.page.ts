@@ -113,9 +113,15 @@ import { ThemeService } from '../core/theme';
           <h2 id="delete">{{ i18n.t('profile.deleteTitle') }}</h2>
           <p>{{ i18n.t('profile.deleteDesc') }}</p>
           <form (ngSubmit)="remove()" #d="ngForm">
-            <label>{{ i18n.t('profile.deletePassword') }}
-              <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
-            </label>
+            @if (auth.profile()?.hasPassword === false) {
+              <label>{{ i18n.t('profile.deleteEmail') }}
+                <input name="confirmEmail" type="email" [(ngModel)]="confirmEmail" required autocomplete="off" [placeholder]="auth.profile()?.email ?? ''" />
+              </label>
+            } @else {
+              <label>{{ i18n.t('profile.deletePassword') }}
+                <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
+              </label>
+            }
             <label class="check">
               <input type="checkbox" name="sure" [(ngModel)]="sure" required />
               <span>{{ i18n.t('profile.deleteConfirm') }}</span>
@@ -172,6 +178,7 @@ export class ProfilePage {
   deleting = signal(false);
   deleteError = signal<string | null>(null);
   password = '';
+  confirmEmail = '';
   sure = false;
 
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
@@ -220,7 +227,7 @@ export class ProfilePage {
     this.deleting.set(true);
     this.deleteError.set(null);
     try {
-      await firstValueFrom(this.http.post('/api/profile/delete', { password: this.password }));
+      await firstValueFrom(this.http.post('/api/profile/delete', { password: this.password, email: this.confirmEmail }));
       try { localStorage.removeItem('coach.callConsent'); } catch { /* stockage indisponible */ }
       this.auth.logout();
     } catch (e) {

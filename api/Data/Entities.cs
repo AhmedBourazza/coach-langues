@@ -6,7 +6,10 @@ public class User
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Email { get; set; }
+    /// <summary>Vide pour un compte créé avec Google (pas de mot de passe).</summary>
     public string PasswordHash { get; set; } = "";
+    /// <summary>Identifiant Google (« sub ») si le compte se connecte avec Google.</summary>
+    public string? GoogleSubject { get; set; }
     public string DisplayName { get; set; } = "";
 
     // Profil d'apprentissage (rempli à l'onboarding)

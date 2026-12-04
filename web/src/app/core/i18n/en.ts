@@ -146,6 +146,8 @@ export const EN = {
   'login.submitRegister': 'Create my account',
   'login.toRegister': 'Create an account',
   'login.toLogin': 'I already have an account',
+  'login.googleNote': 'By continuing with Google, you accept the terms of use and the privacy policy.',
+  'login.or': 'or',
 
   // Onboarding
   'onb.eyebrow': 'Casting sheet',
@@ -316,6 +318,7 @@ export const EN = {
   'profile.deleteTitle': 'Delete my account',
   'profile.deleteDesc': 'Your account, scenes, corrections and notebook will be permanently erased. This cannot be undone.',
   'profile.deletePassword': 'Password, to confirm',
+  'profile.deleteEmail': 'Your account email, to confirm',
   'profile.deleteConfirm': 'I understand that everything will be deleted.',
   'profile.deleteBtn': 'Delete permanently',
   'profile.deleting': 'Deleting…',

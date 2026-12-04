@@ -75,6 +75,7 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
 builder.Services.AddScoped<PrivacyMaintenance>();
 builder.Services.AddScoped<CreditService>();
+builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 

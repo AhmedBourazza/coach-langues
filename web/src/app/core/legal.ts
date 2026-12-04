@@ -17,6 +17,7 @@ export interface LegalInfo {
   inactiveAccountDays: number;
   aiProviderMayTrain?: boolean;
   demoEnabled?: boolean;
+  googleClientId?: string | null;
 }
 
 

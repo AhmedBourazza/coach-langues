@@ -29,6 +29,7 @@ export const PRIVACY: Record<SiteLang, LegalDoc> = {
       { h: '2. What data, and why?', html: `<div class="table-wrap"><table>
         <thead><tr><th>Data</th><th>Why</th><th>Legal basis (GDPR art. 6)</th></tr></thead><tbody>
         <tr><td><strong>Account</strong>: email, first name, password (hashed, never readable)</td><td>Log you in, secure your account</td><td>Performance of the contract</td></tr>
+        <tr><td><strong>Sign-in with Google</strong> (optional): your Google account identifier, email and name, sent by Google when you choose “Continue with Google”. We never receive your Google password.</td><td>Log you in without a password</td><td>Performance of the contract</td></tr>
         <tr><td><strong>Profile</strong>: languages, level, goal</td><td>Adapt scenes to your level</td><td>Performance of the contract</td></tr>
         <tr><td><strong>Scenes</strong>: written messages, call transcripts, corrections, reviews, scores, word notebook</td><td>Run the scenes, show your progress</td><td>Performance of the contract</td></tr>
         <tr><td><strong>Voice</strong>: the sound of your dictation or call</td><td>Transcribe what you say and let your partner answer, live</td><td>Performance of the contract, at your request</td></tr>
@@ -64,6 +65,7 @@ export const PRIVACY: Record<SiteLang, LegalDoc> = {
       { h: '2. Quelles données, et pourquoi ?', html: `<div class="table-wrap"><table>
         <thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale (RGPD art. 6)</th></tr></thead><tbody>
         <tr><td><strong>Compte</strong> : e-mail, prénom, mot de passe (haché, jamais lisible)</td><td>Te connecter, sécuriser ton compte</td><td>Exécution du contrat</td></tr>
+        <tr><td><strong>Connexion avec Google</strong> (facultative) : identifiant de ton compte Google, e-mail et nom, transmis par Google quand tu choisis « Continuer avec Google ». Nous ne recevons jamais ton mot de passe Google.</td><td>Te connecter sans mot de passe</td><td>Exécution du contrat</td></tr>
         <tr><td><strong>Profil</strong> : langues, niveau, objectif</td><td>Adapter les scènes à ton niveau</td><td>Exécution du contrat</td></tr>
         <tr><td><strong>Scènes</strong> : messages écrits, transcriptions des appels, corrections, critiques, scores, carnet de vocabulaire</td><td>Faire fonctionner les scènes, te montrer tes progrès</td><td>Exécution du contrat</td></tr>
         <tr><td><strong>Voix</strong> : le son de ta dictée ou de ton appel</td><td>Transcrire ce que tu dis et faire répondre ton partenaire, en direct</td><td>Exécution du contrat, à ta demande</td></tr>

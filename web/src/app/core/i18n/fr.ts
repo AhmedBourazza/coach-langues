@@ -143,6 +143,8 @@ export const FR: Record<TextKey, string> = {
   'login.submitRegister': 'Créer mon compte',
   'login.toRegister': 'Créer un compte',
   'login.toLogin': 'J’ai déjà un compte',
+  'login.googleNote': 'En continuant avec Google, tu acceptes les conditions d’utilisation et la politique de confidentialité.',
+  'login.or': 'ou',
 
   'onb.eyebrow': 'Fiche de casting',
   'onb.title': 'Qui monte sur scène ?',
@@ -306,6 +308,7 @@ export const FR: Record<TextKey, string> = {
   'profile.deleteTitle': 'Supprimer mon compte',
   'profile.deleteDesc': 'Ton compte, tes scènes, tes corrections et ton carnet seront effacés définitivement. Ce n’est pas réversible.',
   'profile.deletePassword': 'Mot de passe, pour confirmer',
+  'profile.deleteEmail': 'L’email de ton compte, pour confirmer',
   'profile.deleteConfirm': 'Je comprends que tout sera supprimé.',
   'profile.deleteBtn': 'Supprimer définitivement',
   'profile.deleting': 'Suppression…',

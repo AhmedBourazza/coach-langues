@@ -77,6 +77,48 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
     }
 
+    /// <summary>
+    /// « Continuer avec Google » : le jeton est vérifié côté serveur, puis on retrouve le compte (identifiant Google,
+    /// sinon même email vérifié : rattachement) ou on le crée. Renvoie le jeton de connexion habituel.
+    /// </summary>
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthResponse>> Google(GoogleLoginRequest req, [FromServices] IGoogleTokenValidator google,
+        [FromServices] IConfiguration config, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(config["Google:ClientId"]))
+            return NotFound(new { message = "La connexion avec Google n'est pas disponible." });
+
+        var id = await google.ValidateAsync(req.Credential, ct);
+        if (id is null || !id.EmailVerified || string.IsNullOrWhiteSpace(id.Email))
+            return Unauthorized(new { message = "Connexion Google refusée. Réessaie." });
+
+        var email = id.Email.Trim().ToLowerInvariant();
+        var user = await db.Users.SingleOrDefaultAsync(u => u.GoogleSubject == id.Subject, ct)
+                   ?? await db.Users.SingleOrDefaultAsync(u => u.Email == email && !u.IsDemo, ct);
+        if (user is null)
+        {
+            var name = (id.Name ?? email.Split('@')[0]).Trim();
+            user = new User
+            {
+                Email = email, DisplayName = name.Length > 50 ? name[..50] : name, GoogleSubject = id.Subject,
+                TermsAcceptedAt = DateTime.UtcNow, TermsVersion = LegalTerms.Version,
+            };
+            db.Users.Add(user);
+        }
+        else user.GoogleSubject ??= id.Subject;
+
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException)
+        {
+            // Deux connexions simultanées pour le même compte : on relit celui qui vient d'être créé.
+            db.ChangeTracker.Clear();
+            user = await db.Users.SingleAsync(u => u.GoogleSubject == id.Subject || u.Email == email, ct);
+        }
+
+        await ActivityTracker.TouchAsync(db, user.Id, ct);
+        return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest req)
     {
@@ -94,6 +136,12 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         if (user is null)
         {
             hasher.VerifyHashedPassword(DummyUser, DummyHash.Value, req.Password); // même coût, résultat ignoré
+            valid = false;
+        }
+        else if (user.PasswordHash == "")
+        {
+            // Compte créé avec Google : pas de mot de passe.
+            hasher.VerifyHashedPassword(DummyUser, DummyHash.Value, req.Password);
             valid = false;
         }
         else

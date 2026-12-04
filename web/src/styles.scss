@@ -1935,3 +1935,13 @@ form.gm-answer { display: grid; gap: 10px; margin: 0;
 }
 /* Les étiquettes de la photo débordent volontairement : pas de barre de défilement horizontale. */
 body { overflow-x: clip; }
+
+/* Connexion avec Google */
+.google-signin { display: grid; gap: 10px; margin: 18px 0 8px; }
+.google-signin .or {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft);
+  &::before, &::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+}
+.google-slot { min-height: 44px; display: flex; justify-content: center; }
+.google-note { margin: 0; text-align: center; }

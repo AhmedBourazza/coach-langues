@@ -30,6 +30,7 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         builder.UseSetting("Credits:FreeDaily", "3");
         foreach (var action in new[] { "scene_message", "scene_summary", "game_start", "game_turn", "transcribe", "call_10s" })
             builder.UseSetting($"Credits:Costs:{action}", "0");
+        builder.UseSetting("Google:ClientId", "client-de-test.apps.googleusercontent.com");
         builder.UseSetting("Privacy:BackgroundCleanup", "false"); // les tests lancent le nettoyage eux-mêmes
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         // Les tests provoquent volontairement des erreurs de base (doublons, contraintes) : pas de bruit dans la sortie.
@@ -44,6 +45,8 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
             services.AddScoped<ICoachAiService, FakeCoachAiService>();
             services.RemoveAll<ILiveVoiceClient>();
             services.AddSingleton<ILiveVoiceClient>(LiveVoice);
+            services.RemoveAll<IGoogleTokenValidator>();
+            services.AddSingleton<IGoogleTokenValidator>(new FakeGoogleTokenValidator());
         });
     }
 
@@ -62,5 +65,17 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
     {
         using var scope = Services.CreateScope();
         await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+}
+
+/// <summary>
+/// Faux Google : le jeton « sub|email|verifie|nom » décrit l'identité ; « refuse » est un jeton invalide.
+/// </summary>
+public class FakeGoogleTokenValidator : IGoogleTokenValidator
+{
+    public Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken ct)
+    {
+        var p = idToken.Split('|');
+        return Task.FromResult(p.Length == 4 ? new GoogleIdentity(p[0], p[1], p[2] == "1", p[3]) : null);
     }
 }
