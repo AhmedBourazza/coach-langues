@@ -67,7 +67,7 @@ import { SayAgainComponent } from '../core/say-again.component';
             <span class="sc-call-icon" aria-hidden="true"><app-icon name="phone" [size]="22" /></span>
             <strong class="sc-call-text">{{ i18n.t('scene.callCta', { role: lower(role()) }) }}</strong>
             <button type="button" class="call-start" [disabled]="sending() || ending()" (click)="askCall()">
-              {{ i18n.t('scene.callBtn') }} <app-cost action="call_10s" suffix="/10s" />
+              <app-icon name="phone" [size]="16" /> {{ i18n.t('scene.callBtn') }} <app-cost action="call_10s" suffix="/10s" />
             </button>
           </div>
         }
@@ -109,19 +109,21 @@ import { SayAgainComponent } from '../core/say-again.component';
               <div class="sc-row me">
                 <div class="sc-bubble-wrap">
                   <div class="sc-bubble" dir="auto">{{ m.content }}</div>
-                  @if (m.corrections.length) {
-                    <div class="sc-fixes">
-                      @for (c of m.corrections; track $index) {
-                        <div class="sc-fix" [class.suggestion]="c.kind === 'suggestion'">
-                          <span class="sc-fix-tag">{{ c.kind === 'suggestion' ? i18n.t('fix.suggestion') : i18n.t('fix.error') }}@if (c.category) { · {{ category(c.category) }} }</span>
-                          <p><s>{{ c.original }}</s> <app-icon name="send" [size]="14" /> <strong>{{ c.corrected }}</strong></p>
-                          <p class="why" dir="auto">{{ c.explanation }}</p>
-                        </div>
-                      }
-                    </div>
-                  }
                   @if ((m.corrections.length || m.natural) && m.id !== 'pending') {
-                    <app-say-again [target]="betterLine(m)" [language]="language()" />
+                    <div class="sc-review">
+                      <span class="sc-review-tag">✏️ {{ m.corrections.length ? i18n.t('fix.count', { n: m.corrections.length }) : i18n.t('fix.naturalOnly') }}</span>
+                      @if (m.corrections.length) {
+                        <ul class="sc-review-list">
+                          @for (c of m.corrections; track $index) {
+                            <li [class.suggestion]="c.kind === 'suggestion'" [title]="c.category ? category(c.category) : ''">
+                              <span class="fx" dir="auto"><s>{{ c.original }}</s> <app-icon name="send" [size]="13" /> <strong>{{ c.corrected }}</strong></span>
+                              <span class="why" dir="auto">{{ c.explanation }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                      <app-say-again [target]="betterLine(m)" [language]="language()" />
+                    </div>
                   }
                   @if (!m.corrections.length && !m.natural && !m.unchecked && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
