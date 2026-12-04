@@ -47,6 +47,19 @@ import { SessionSummaryComponent } from './session-summary.component';
       </header>
       @if (!summary()) {
         <p class="sc-goal"><app-icon name="target" [size]="18" /> <span><strong>{{ i18n.t('scene.goal') }}</strong> {{ sceneDesc() }}</span></p>
+        @if (call.supported) {
+          <!-- L'oral d'abord : l'appel est l'action principale de la scène. -->
+          <div class="sc-call-cta">
+            <span class="sc-call-icon" aria-hidden="true"><app-icon name="phone" [size]="22" /></span>
+            <span class="sc-call-text">
+              <strong>{{ i18n.t('scene.callCta', { role: lower(role()) }) }}</strong>
+              <span class="muted small">{{ i18n.t('scene.callCtaSub') }}</span>
+            </span>
+            <button type="button" class="call-start" [disabled]="sending() || ending()" (click)="askCall()">
+              {{ i18n.t('scene.callBtn') }} <app-cost action="call_10s" suffix="/10s" />
+            </button>
+          </div>
+        }
       }
     }
 
@@ -149,8 +162,10 @@ import { SessionSummaryComponent } from './session-summary.component';
 
       <form class="sc-composer" (ngSubmit)="send()">
         @if (speech.canListen) {
-          <button type="button" class="sc-round" [class.rec]="speech.listening()"
-                  [disabled]="sending() || speech.transcribing()" (click)="toggleMic()"
+          <button type="button" class="sc-round mic" [class.rec]="speech.listening()"
+                  [disabled]="sending() || speech.transcribing()"
+                  (pointerdown)="micDown($event)" (pointerup)="micUp()" (pointercancel)="micUp()"
+                  (keydown.enter)="$event.preventDefault(); toggleMic()" (keydown.space)="$event.preventDefault(); toggleMic()"
                   [attr.aria-label]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.speak')"
                   [title]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.dictate')">
             @if (speech.transcribing()) { <span class="spinner" aria-hidden="true"></span> }
@@ -159,13 +174,6 @@ import { SessionSummaryComponent } from './session-summary.component';
         }
         <input name="text" [(ngModel)]="text" maxlength="1000" autocomplete="off" [attr.aria-label]="i18n.t('scene.inputAria')"
                [disabled]="sending() || speech.transcribing()" [placeholder]="micPlaceholder()" dir="auto" />
-        @if (call.supported) {
-          <button type="button" class="sc-round call" [disabled]="sending() || ending()" (click)="askCall()"
-                  [attr.aria-label]="i18n.t('scene.callTitle')" [title]="i18n.t('scene.callTitle')">
-            <app-icon name="phone" />
-            <app-cost class="on-btn" action="call_10s" suffix="/10s" />
-          </button>
-        }
         <button class="sc-send" type="submit" [disabled]="sending() || !text.trim()" [attr.aria-label]="i18n.t('scene.send')">
           <span>{{ i18n.t('scene.sendShort') }}</span> <app-cost action="scene_message" /> <app-icon name="send" [size]="18" />
         </button>
@@ -333,6 +341,28 @@ export class ScenePage implements OnInit, OnDestroy {
   }
 
   /** Dictée : le texte reconnu remplit le champ ; l'apprenant le relit avant d'envoyer. */
+  /** Appui long = message vocal (envoyé au relâchement) ; appui court = dictée dans le champ. */
+  private pressStart = 0;
+  private sendWhenHeard = false;
+
+  micDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    if (this.speech.listening()) { this.speech.stopListening(); return; }
+    this.pressStart = Date.now();
+    this.sendWhenHeard = false;
+    this.toggleMic();
+  }
+
+  micUp() {
+    if (!this.pressStart) return;
+    const held = Date.now() - this.pressStart;
+    this.pressStart = 0;
+    if (held > 450 && this.speech.listening()) {
+      this.sendWhenHeard = true;
+      this.speech.stopListening();
+    }
+  }
+
   async toggleMic() {
     if (this.speech.listening()) {
       this.speech.stopListening();
@@ -345,6 +375,7 @@ export class ScenePage implements OnInit, OnDestroy {
       const partner = this.session()?.messages.filter(m => m.role === 'Assistant').at(-1)?.content;
       await this.speech.listen(this.language(), heard => {
         this.text = before ? `${before} ${heard}` : heard;
+        if (this.sendWhenHeard && this.text.trim()) { this.sendWhenHeard = false; this.send(); }
       }, partner);
     } catch (e) {
       this.error.set((e as Error).message);

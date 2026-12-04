@@ -1609,6 +1609,17 @@ form.sc-composer {
   &.call { position: relative; background: var(--sage); border-color: var(--sage); color: #fff; }
   &.call:hover:not(:disabled) { filter: brightness(1.1); }
 }
+.sc-round.mic { width: 52px; height: 52px; background: var(--vermilion); border-color: var(--vermilion); color: #fff; touch-action: none; user-select: none; }
+.sc-call-cta {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 14px;
+  padding: 12px 14px; border-radius: 14px;
+  border: 1.5px solid var(--sage); background: color-mix(in srgb, var(--sage) 14%, transparent);
+  .sc-call-icon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--sage); color: #fff; }
+  .sc-call-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .call-start { flex: none; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--sage); color: #fff; font-weight: 700; }
+  .call-start:hover:not(:disabled) { filter: brightness(1.1); }
+}
+@media (max-width: 560px) { .sc-call-cta { flex-wrap: wrap; .call-start { width: 100%; justify-content: center; } } }
 @keyframes rec-pulse { 50% { box-shadow: 0 0 0 6px rgba(198, 40, 40, .25); } }
 .sc-send {
   flex: none; height: 44px; padding: 0 18px; border-radius: 999px; border: 0;

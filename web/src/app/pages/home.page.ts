@@ -146,8 +146,8 @@ export class HomePage implements OnInit, AfterViewInit {
   }
 
   features = [
-    { emoji: '🎭', title: 'home.feat1' as TextKey },
     { emoji: '📞', title: 'home.feat2' as TextKey },
+    { emoji: '🎙️', title: 'home.feat1' as TextKey },
     { emoji: '🖍️', title: 'home.feat3' as TextKey },
     { emoji: '🎮', title: 'home.feat4' as TextKey },
   ];
