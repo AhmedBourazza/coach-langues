@@ -11,24 +11,22 @@ import { apiError } from '../core/models';
   selector: 'app-games',
   imports: [RouterLink, IconComponent],
   template: `
-    <div class="gm">
-      <header class="gm-head">
-        <h1>{{ i18n.t('games.title') }}</h1>
+    <div class="gm vibe">
+      <header class="vibe-head">
+        <h1>{{ i18n.t('games.title') }} <span class="vibe-sticker" aria-hidden="true">{{ i18n.t('games.sticker') }}</span></h1>
         <p class="page-sub">{{ i18n.t('games.sub') }}</p>
       </header>
       @if (error()) { <p class="error">{{ error() }}</p> }
 
-      <div class="gm-grid">
-        @for (g of games; track g.id) {
-          <a class="gm-card" [class]="'gm-card ' + g.id" [routerLink]="['/jeux', g.route]">
-            <span class="gm-art" aria-hidden="true">
-              <app-icon [name]="g.icon" [size]="44" />
-              @if (best(g.id) !== null) { <span class="gm-best-tag">🏆 {{ best(g.id) }}</span> }
-            </span>
-            <span class="gm-body">
-              <strong>{{ i18n.t(g.title) }}</strong>
-              <span class="muted small">{{ i18n.t(g.desc) }}</span>
-            </span>
+      <div class="vibe-grid">
+        @for (g of games; track g.id; let i = $index) {
+          <a [class]="'vibe-card ' + g.id" [class.featured]="i === 0" [routerLink]="['/jeux', g.route]">
+            <span class="vibe-icon" aria-hidden="true"><app-icon [name]="g.icon" [size]="i === 0 ? 34 : 26" /></span>
+            @if (i === 0) { <span class="vibe-new" aria-hidden="true">{{ i18n.t('games.new') }}</span> }
+            @if (best(g.id) !== null) { <span class="vibe-best">🏆 {{ best(g.id) }}</span> }
+            <strong class="vibe-title">{{ i18n.t(g.title) }}</strong>
+            <span class="vibe-desc">{{ i18n.t(g.desc) }}</span>
+            <span class="vibe-play" aria-hidden="true">{{ i18n.t('games.play') }} →</span>
           </a>
         }
       </div>
