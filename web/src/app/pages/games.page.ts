@@ -46,6 +46,7 @@ export class GamesPage implements OnInit {
   error = signal<string | null>(null);
 
   games: { id: GameId; route: string; icon: string; title: TextKey; desc: TextKey; skill: TextKey }[] = [
+    { id: 'shadowing', route: 'repete', icon: 'repeat', title: 'games.shadowing', desc: 'games.shadowingDesc', skill: 'games.skillPronunciation' },
     { id: 'interpreter', route: 'interprete', icon: 'headset', title: 'games.interpreter', desc: 'games.interpreterDesc', skill: 'games.skillTranslate' },
     { id: 'detective', route: 'detective', icon: 'search', title: 'games.detective', desc: 'games.detectiveDesc', skill: 'games.skillGrammar' },
     { id: 'words', route: 'course', icon: 'cards', title: 'games.words', desc: 'games.wordsDesc', skill: 'games.skillMemory' },

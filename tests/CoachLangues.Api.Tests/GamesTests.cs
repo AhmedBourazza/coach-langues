@@ -13,6 +13,17 @@ public class GamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
     private PostgresFixture Postgres { get; } = postgres;
 
     [Fact]
+    public async Task Repete_apres_moi_donne_des_phrases_a_redire_et_enregistre_le_score()
+    {
+        var user = await NewUserAsync();
+        var round = await user.PostAsync<ShadowingRoundDto>("/api/games/shadowing");
+        Assert.Equal(6, round.Lines.Count);
+        Assert.False(string.IsNullOrWhiteSpace(round.Lines[0].Translation));
+        var end = await user.PostAsync<FinishDto>($"/api/games/shadowing/{round.Id}/finish", new { score = 250 });
+        Assert.Equal(100, end.Score);
+    }
+
+    [Fact]
     public async Task Interprete_une_partie_complete_est_jugee_et_notee_par_le_serveur()
     {
         var user = await NewUserAsync();

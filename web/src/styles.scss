@@ -2101,3 +2101,6 @@ body { overflow-x: clip; }
   .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #e53935; }
   s { opacity: .7; }
 }
+.shadow-card { margin: 18px 0; padding: 22px 20px; border-radius: 14px; background: var(--paper-2); border: 1.5px solid var(--rule); text-align: center; }
+.shadow-line { font-family: var(--display); font-size: 1.45rem; line-height: 1.5; margin: 0 0 8px; background: none; padding: 0; }
+.shadow-actions { justify-content: center; flex-wrap: wrap; }

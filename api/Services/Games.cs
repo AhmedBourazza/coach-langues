@@ -20,7 +20,8 @@ public static class Games
     public const string Interpreter = "interpreter";
     public const string Detective = "detective";
     public const string WordRace = "words";
-    public static readonly string[] All = [Interpreter, Detective, WordRace, WordGames.WhoAmI, WordGames.Describe, WordGames.Story];
+    public const string Shadowing = "shadowing";
+    public static readonly string[] All = [Shadowing, Interpreter, Detective, WordRace, WordGames.WhoAmI, WordGames.Describe, WordGames.Story];
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -114,6 +115,33 @@ public static class Games
     }
 
     // ---------- Détective des fautes ----------
+
+    public const string ShadowingSystem = """
+        You create a "shadowing" speaking exercise: the learner hears a sentence, then repeats it out loud, copying the
+        rhythm and intonation.
+        Produce 6 sentences in the TARGET language that a native speaker would really SAY in everyday life (ordering,
+        small talk, asking for help, giving an opinion, apologising, making plans…), each from a different situation,
+        adapted to the CEFR level: A1-A2 = 4-8 words, B1 = 7-12 words, B2-C1 = 10-16 words. Natural spoken language
+        (contractions are welcome), no names, no numbers written in digits.
+        - "text": the sentence. - "translation": its meaning in the learner's NATIVE language.
+        Answer with JSON only: {"lines": [...]}.
+        """;
+
+    public const string ShadowingSchema = """
+        { "type": "object", "additionalProperties": false, "required": ["lines"],
+          "properties": { "lines": { "type": "array", "items": { "type": "object", "additionalProperties": false,
+            "required": ["text", "translation"],
+            "properties": { "text": { "type": "string" }, "translation": { "type": "string" } } } } } }
+        """;
+
+    public record ShadowLine(string Text, string Translation);
+
+    public static List<ShadowLine>? ValidateShadowing(List<ShadowLine>? lines)
+    {
+        var ok = lines?.Where(l => !string.IsNullOrWhiteSpace(l.Text) && l.Text.Length <= 200 && !string.IsNullOrWhiteSpace(l.Translation))
+            .Select(l => new ShadowLine(l.Text.Trim(), l.Translation.Trim())).Take(6).ToList();
+        return ok is { Count: >= 3 } ? ok : null;
+    }
 
     public const string DetectiveSystem = """
         You create a "spot the mistakes" game for a language learner.

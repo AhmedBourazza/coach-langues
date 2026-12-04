@@ -15,6 +15,7 @@ public record InterpreterRoundDto(Guid Id, List<InterpreterPromptDto> Items);
 public record InterpreterPromptDto(string Context, string Source);
 public record AnswerRequest(int Index, string Text, bool Spoken = false);
 public record InterpreterResultDto(int Index, string Meaning, string MeaningNote, List<Correction> Corrections, string? Natural, string Reference, int Points);
+public record ShadowingRoundDto(Guid Id, string Language, List<Games.ShadowLine> Lines);
 public record DetectiveRoundDto(Guid Id, List<DetectiveText> Texts);
 public record WordRaceItem(string Term, List<string> Options, int Answer);
 public record WordRaceRoundDto(Guid Id, string Language, List<WordRaceItem> Items);
@@ -128,6 +129,33 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         await db.SaveChangesAsync(ct);
         return Result(answer, item);
     }
+
+    // ---------- Répète après moi (shadowing) ----------
+
+    [HttpPost("shadowing")]
+    [EnableRateLimiting("ai")]
+    public async Task<ActionResult<ShadowingRoundDto>> StartShadowing(CancellationToken ct)
+    {
+        var (user, error) = await ReadyForAiGame(ct);
+        if (error is not null) return error;
+
+        List<Games.ShadowLine>? lines = null;
+        try
+        {
+            for (var attempt = 0; attempt < 2 && lines is null; attempt++)
+            {
+                var json = await ai.GenerateAsync(Games.ShadowingSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.ShadowingSchema, 1500, ct);
+                lines = Games.ValidateShadowing(Parse<LinesWrapper>(json)?.Lines);
+            }
+        }
+        catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
+        if (lines is null) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+
+        var round = await Save(user!, Games.Shadowing, new { count = lines.Count }, ct);
+        return new ShadowingRoundDto(round.Id, user!.TargetLanguage!, lines);
+    }
+
+    private record LinesWrapper(List<Games.ShadowLine>? Lines);
 
     // ---------- Détective des fautes ----------
 

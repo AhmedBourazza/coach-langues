@@ -34,6 +34,9 @@ public sealed class FakeCoachAiService : ICoachAiService
         if (system == Games.InterpreterSystem)
             return Task.FromResult("""{"items":[""" + string.Join(",", Enumerable.Range(1, 6).Select(i =>
                 $$"""{"context":"Au café {{i}}","source":"J'ai faim","reference":"I am hungry"}""")) + "]}");
+        if (system == Games.ShadowingSystem)
+            return Task.FromResult("""{"lines":[""" + string.Join(",", Enumerable.Range(1, 6).Select(i =>
+                $$"""{"text":"Could I have a coffee, please?","translation":"Je peux avoir un café ? {{i}}"}""")) + "]}");
         if (system == Games.DetectiveSystem)
             return Task.FromResult("""{"texts":[""" + string.Join(",", Enumerable.Range(1, 3).Select(i =>
                 $$"""{"title":"Message {{i}}","correctText":"Yesterday I went to the shop and bought two apples.","errors":[{"right":"went","wrong":"go","explanation":"passé"},{"right":"bought","wrong":"buyed","explanation":"irrégulier"},{"right":"apples","wrong":"apple","explanation":"pluriel"},{"right":"absent","wrong":"x","explanation":"rejeté"}]}""")) + "]}");

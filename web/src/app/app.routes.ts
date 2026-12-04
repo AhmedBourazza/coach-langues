@@ -7,6 +7,7 @@ export const routes: Routes = [
   { path: 'onboarding', canActivate: [onboardingGuard], loadComponent: () => import('./pages/onboarding.page').then(m => m.OnboardingPage) },
   { path: 'jeux', canActivate: [appGuard], loadComponent: () => import('./pages/games.page').then(m => m.GamesPage) },
   { path: 'jeux/interprete', canActivate: [appGuard], loadComponent: () => import('./pages/game-interpreter.page').then(m => m.GameInterpreterPage) },
+  { path: 'jeux/repete', canActivate: [appGuard], loadComponent: () => import('./pages/game-shadowing.page').then(m => m.GameShadowingPage) },
   { path: 'jeux/detective', canActivate: [appGuard], loadComponent: () => import('./pages/game-detective.page').then(m => m.GameDetectivePage) },
   { path: 'jeux/course', canActivate: [appGuard], loadComponent: () => import('./pages/game-words.page').then(m => m.GameWordsPage) },
   { path: 'jeux/qui-suis-je', canActivate: [appGuard], loadComponent: () => import('./pages/game-whoami.page').then(m => m.GameWhoAmIPage) },

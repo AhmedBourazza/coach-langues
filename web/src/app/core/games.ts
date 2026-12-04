@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Correction } from './models';
 
-export type GameId = 'interpreter' | 'detective' | 'words' | 'whoami' | 'describe' | 'story';
+export type GameId = 'shadowing' | 'interpreter' | 'detective' | 'words' | 'whoami' | 'describe' | 'story';
 export interface GameStat { game: GameId; best: number | null; played: number }
 export interface GamesOverview { games: GameStat[]; notebookWords: number }
 
@@ -15,6 +15,7 @@ export interface InterpreterResult {
 export interface HiddenError { wrong: string; right: string; explanation: string }
 export interface DetectiveText { title: string; text: string; errors: HiddenError[] }
 export interface DetectiveRound { id: string; texts: DetectiveText[] }
+export interface ShadowingRound { id: string; language: string; lines: { text: string; translation: string }[] }
 export interface WordRaceRound { id: string; language: string; items: { term: string; options: string[]; answer: number }[] }
 export interface WhoAmIRound { id: string; category: string; maxQuestions: number }
 export interface AskResult {
@@ -41,6 +42,7 @@ export class GamesService {
     return firstValueFrom(this.http.post<InterpreterResult>(`/api/games/interpreter/${id}/answer`, { index, text, spoken }));
   }
   startDetective() { return firstValueFrom(this.http.post<DetectiveRound>('/api/games/detective', {})); }
+  startShadowing() { return firstValueFrom(this.http.post<ShadowingRound>('/api/games/shadowing', {})); }
   startWords() { return firstValueFrom(this.http.post<WordRaceRound>('/api/games/words', {})); }
   startWhoAmI() { return firstValueFrom(this.http.post<WhoAmIRound>('/api/games/whoami', {})); }
   ask(id: string, text: string) { return firstValueFrom(this.http.post<AskResult>(`/api/games/whoami/${id}/ask`, { text })); }
