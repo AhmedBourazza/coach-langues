@@ -76,7 +76,7 @@ export const FR: Record<TextKey, string> = {
   'scene.fallback.role': 'Partenaire',
 
   'home.title': 'Entraîne-toi à parler',
-  'home.titleEm': 'anglais ou français.',
+  'home.titleEm': 'une nouvelle langue.',
   'home.sub1': 'Discute avec un partenaire IA qui corrige tes erreurs.',
   'home.go': 'Commencer à pratiquer →',
   'home.start': 'Commencer gratuitement',

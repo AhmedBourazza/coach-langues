@@ -76,7 +76,7 @@ export const AR: Record<TextKey, string> = {
   'scene.fallback.role': 'الشريك',
 
   'home.title': 'تدرّب على التحدث',
-  'home.titleEm': 'بالإنجليزية أو الفرنسية.',
+  'home.titleEm': 'بلغة جديدة.',
   'home.sub1': 'تحدّث مع شريك بالذكاء الاصطناعي يصحّح أخطاءك.',
   'home.go': 'ابدأ التدرّب ←',
   'home.start': 'ابدأ مجانًا',

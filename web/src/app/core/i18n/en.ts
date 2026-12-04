@@ -78,7 +78,7 @@ export const EN = {
 
   // Accueil
   'home.title': 'Practise speaking',
-  'home.titleEm': 'English or French.',
+  'home.titleEm': 'a new language.',
   'home.sub1': 'Chat with an AI partner that corrects your mistakes.',
   'home.go': 'Start practising →',
   'home.start': 'Start for free',
