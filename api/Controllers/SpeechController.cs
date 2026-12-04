@@ -8,14 +8,31 @@ using Microsoft.EntityFrameworkCore;
 namespace CoachLangues.Api.Controllers;
 
 public record TranscriptionDto(string Text);
+public record SpeakRequest(string Text);
 
 /// <summary>Transcription de la voix de l'apprenant, côté serveur : identique dans tous les navigateurs.</summary>
 [ApiController]
 [Authorize]
 [Route("api/speech")]
 [EnableRateLimiting("ai")]
-public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, CreditService credits) : ControllerBase
+public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, CreditService credits, SpeechSynthesizer synthesizer) : ControllerBase
 {
+    /// <summary>Lit une phrase avec une voix naturelle (WAV). 503 : le navigateur lit avec sa propre voix.</summary>
+    [HttpPost("speak")]
+    [DisableRateLimiting]
+    [EnableRateLimiting("tts")]
+    public async Task<IActionResult> Speak(SpeakRequest req, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(req.Text) || req.Text.Length > SpeechSynthesizer.MaxChars)
+            return BadRequest(new { message = "Texte vide ou trop long." });
+        var user = await db.Users.FindAsync([User.UserId()], ct);
+        if (user?.TargetLanguage is not { } language) return BadRequest(new { message = "Complète ton profil d'abord." });
+        var wav = await synthesizer.SynthesizeAsync(req.Text, language, ct);
+        if (wav is null) return StatusCode(503, new { message = "Voix indisponible." });
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(wav, "audio/wav");
+    }
+
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono
     private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac", "audio/webm", "video/webm", "audio/mp4", "audio/x-m4a"];
 

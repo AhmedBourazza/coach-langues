@@ -84,6 +84,13 @@ builder.Services.AddHttpClient(SpeechTranscriber.HttpClientName, c =>
     c.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddScoped<SpeechTranscriber>();
+builder.Services.AddMemoryCache(o => o.SizeLimit = 64 * 1024 * 1024); // audio des phrases déjà lues
+builder.Services.AddHttpClient(SpeechSynthesizer.HttpClientName, c =>
+{
+    c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+    c.Timeout = TimeSpan.FromSeconds(25);
+});
+builder.Services.AddScoped<SpeechSynthesizer>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 
@@ -117,6 +124,13 @@ builder.Services.AddRateLimiter(o =>
             ReplenishmentPeriod = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true,
+        }));
+    o.AddPolicy("tts", http => RateLimitPartition.GetTokenBucketLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(http),
+        _ => new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = 40, TokensPerPeriod = 40, ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+            QueueLimit = 0, AutoReplenishment = true,
         }));
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
         ClientIp(http),

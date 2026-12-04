@@ -1,4 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { I18n } from './i18n';
 import { ApiService } from './api.service';
@@ -28,13 +29,19 @@ const NO_SPEECH_STOP_MS = 8000;
  * Voix du coach :
  * - dictée : enregistrement du micro puis transcription par le serveur, identique dans tous les navigateurs
  *   (la reconnaissance intégrée aux navigateurs n'est pas fiable : absente de Firefox, en panne dans Brave…) ;
- * - lecture à voix haute avec la synthèse vocale du navigateur.
+ * - lecture à voix haute avec une voix naturelle générée par le serveur ; la voix du navigateur prend le relais si besoin.
  */
 @Injectable({ providedIn: 'root' })
 export class SpeechService {
   private zone = inject(NgZone);
   private api = inject(ApiService);
   private i18n = inject(I18n);
+  private http = inject(HttpClient);
+  /** Audio déjà reçu, par phrase : rejouer ne coûte rien. */
+  private audioCache = new Map<string, string>();
+  private audio: HTMLAudioElement | null = null;
+  /** Le serveur n'a pas de voix (quota, panne) : on n'insiste pas pendant quelques minutes. */
+  private serverVoiceOffUntil = 0;
 
   private recorder: MediaRecorder | null = null;
   private cancelled = false;
@@ -45,7 +52,7 @@ export class SpeechService {
     typeof globalThis.MediaRecorder !== 'undefined' && !!globalThis.navigator?.mediaDevices?.getUserMedia;
 
   readonly canListen = this.canRecord;
-  readonly canSpeak = typeof globalThis.speechSynthesis !== 'undefined';
+  readonly canSpeak = typeof globalThis.speechSynthesis !== 'undefined' || typeof globalThis.Audio !== 'undefined';
 
   /** Micro ouvert (enregistrement en cours). */
   readonly listening = signal(false);
@@ -92,25 +99,60 @@ export class SpeechService {
   /** Lit un texte à voix haute dans la langue donnée, au débit adapté au niveau. */
   speak(text: string, language: string, level: CefrLevel = 'B1') {
     if (!this.canSpeak || !text.trim()) return;
-    const synth = globalThis.speechSynthesis;
-    synth.cancel();
+    this.stopSpeaking();
+    this.speakingText.set(text);
+    this.speakNatural(text, level).then(ok => {
+      if (!ok && this.speakingText() === text) this.speakBrowser(text, language, level);
+    });
+  }
 
+  /** Voix naturelle du serveur ; false si indisponible (la voix du navigateur prend alors le relais). */
+  private async speakNatural(text: string, level: CefrLevel): Promise<boolean> {
+    if (typeof globalThis.Audio === 'undefined' || Date.now() < this.serverVoiceOffUntil) return false;
+    let url = this.audioCache.get(text);
+    if (!url) {
+      try {
+        const blob = await firstValueFrom(this.http.post('/api/speech/speak', { text }, { responseType: 'blob' }));
+        url = URL.createObjectURL(blob);
+        if (this.audioCache.size > 150) {
+          const [first, oldUrl] = this.audioCache.entries().next().value!;
+          URL.revokeObjectURL(oldUrl); this.audioCache.delete(first);
+        }
+        this.audioCache.set(text, url);
+      } catch (e) {
+        if (e instanceof HttpErrorResponse && e.status !== 429) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;
+        return false;
+      }
+    }
+    if (this.speakingText() !== text) return true; // arrêté entre-temps
+    const audio = new Audio(url);
+    audio.playbackRate = Math.min(1, RATES[level] ?? 1); // plus lent pour les débutants, jamais accéléré
+    audio.onended = audio.onerror = () => this.zone.run(() => {
+      if (this.speakingText() === text) this.speakingText.set(null);
+    });
+    this.audio = audio;
+    try { await audio.play(); return true; } catch { this.audio = null; return false; }
+  }
+
+  private speakBrowser(text: string, language: string, level: CefrLevel) {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) { this.speakingText.set(null); return; }
     const locale = LOCALES[language] ?? language;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
     utterance.rate = RATES[level] ?? 1;
     const voice = pickVoice(synth.getVoices(), locale);
     if (voice) utterance.voice = voice;
-
     utterance.onend = utterance.onerror = () => this.zone.run(() => {
       if (this.speakingText() === text) this.speakingText.set(null);
     });
-    this.speakingText.set(text);
     synth.speak(utterance);
   }
 
   stopSpeaking() {
-    if (this.canSpeak) globalThis.speechSynthesis.cancel();
+    this.audio?.pause();
+    this.audio = null;
+    globalThis.speechSynthesis?.cancel();
     this.speakingText.set(null);
   }
 
