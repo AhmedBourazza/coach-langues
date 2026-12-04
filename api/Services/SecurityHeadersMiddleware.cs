@@ -34,7 +34,7 @@ public class SecurityHeadersMiddleware(RequestDelegate next)
         headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
         headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=(), payment=()";
-        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"; // la fenêtre « Continuer avec Google » doit pouvoir répondre
         return next(context);
     }
 }

@@ -22,6 +22,7 @@ public class SecurityTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var res = await Factory.CreateClient().GetAsync(url);
 
         Assert.Contains("frame-ancestors 'none'", Header(res, "Content-Security-Policy"));
+        Assert.Equal("same-origin-allow-popups", Header(res, "Cross-Origin-Opener-Policy"));
         Assert.Contains("script-src 'self' https://accounts.google.com/gsi/client;", Header(res, "Content-Security-Policy"));
         Assert.Equal("nosniff", Header(res, "X-Content-Type-Options"));
         Assert.Equal("DENY", Header(res, "X-Frame-Options"));
