@@ -9,12 +9,12 @@ namespace CoachLangues.Api.Controllers;
 
 public record TranscriptionDto(string Text);
 
-/// <summary>Transcription de la voix de l'apprenant, pour les navigateurs sans dictée intégrée.</summary>
+/// <summary>Transcription de la voix de l'apprenant, côté serveur : identique dans tous les navigateurs.</summary>
 [ApiController]
 [Authorize]
 [Route("api/speech")]
 [EnableRateLimiting("ai")]
-public class SpeechController(AppDbContext db, ICoachAiService ai, CreditService credits) : ControllerBase
+public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, CreditService credits) : ControllerBase
 {
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono
     private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac"];
@@ -47,7 +47,7 @@ public class SpeechController(AppDbContext db, ICoachAiService ai, CreditService
         if (spend.Error is not null) return spend.Error;
         try
         {
-            return new TranscriptionDto(await ai.TranscribeAsync(bytes, realType, language, ct));
+            return new TranscriptionDto(await transcriber.TranscribeAsync(bytes, realType, language, ct));
         }
         catch (CoachAiException ex)
         {

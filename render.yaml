@@ -31,6 +31,9 @@ services:
         value: "20"
       - key: Credits__GlobalDaily
         value: "450"
+      # Transcription de la voix (Whisper) : clé à saisir dans Render, jamais dans le dépôt.
+      - key: Speech__WhisperApiKey
+        sync: false
       - key: Corrections__Samples
         value: "1"
       - key: Legal__AiProviderMayTrain

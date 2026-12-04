@@ -76,6 +76,14 @@ builder.Services.AddScoped<LoginGuard>();
 builder.Services.AddScoped<PrivacyMaintenance>();
 builder.Services.AddScoped<CreditService>();
 builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
+// Transcription de la voix (Whisper, API compatible OpenAI) : délai court, pas de nouvel essai,
+// le moteur de secours prend le relais en cas d'échec.
+builder.Services.AddHttpClient(SpeechTranscriber.HttpClientName, c =>
+{
+    c.BaseAddress = new Uri(config["Speech:WhisperBaseUrl"] ?? "https://api.groq.com/openai/v1/");
+    c.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddScoped<SpeechTranscriber>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 

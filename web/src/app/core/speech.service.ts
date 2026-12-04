@@ -18,28 +18,12 @@ const LOCALES: Record<string, string> = {
 const RATES: Record<CefrLevel, number> = { A1: 0.8, A2: 0.9, B1: 1, B2: 1.05, C1: 1.1 };
 
 const AUTO_READ_KEY = 'coach.autoRead';
-const LIVE_BROKEN_KEY = 'coach.liveDictationBroken';
 const MAX_RECORDING_MS = 60_000;
-
-// Types minimaux de l'API Web Speech (reconnaissance), absente des définitions TypeScript standard.
-interface RecognitionResult { isFinal: boolean; 0: { transcript: string } }
-interface RecognitionEvent { resultIndex: number; results: ArrayLike<RecognitionResult> }
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: RecognitionEvent) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-type RecognitionCtor = new () => Recognition;
 
 /**
  * Voix du coach :
- * - dictée « en direct » avec la reconnaissance vocale du navigateur (Chrome, Edge, Safari) ;
- * - sinon (Brave, Firefox… ou si la dictée en direct échoue), enregistrement du micro puis transcription par le serveur ;
+ * - dictée : enregistrement du micro puis transcription par le serveur, identique dans tous les navigateurs
+ *   (la reconnaissance intégrée aux navigateurs n'est pas fiable : absente de Firefox, en panne dans Brave…) ;
  * - lecture à voix haute avec la synthèse vocale du navigateur.
  */
 @Injectable({ providedIn: 'root' })
@@ -48,28 +32,21 @@ export class SpeechService {
   private api = inject(ApiService);
   private i18n = inject(I18n);
 
-  private recognitionCtor: RecognitionCtor | null =
-    (globalThis as any).SpeechRecognition ?? (globalThis as any).webkitSpeechRecognition ?? null;
-  private recognition: Recognition | null = null;
   private recorder: MediaRecorder | null = null;
   private recorderTimer: ReturnType<typeof setTimeout> | null = null;
-
-  /** Brave expose l'API de reconnaissance mais sans service derrière : elle échoue toujours. */
-  private readonly isBrave = !!(globalThis.navigator as any)?.brave;
-  private liveBroken = this.isBrave || readFlag(LIVE_BROKEN_KEY, sessionStorageSafe());
 
   private readonly canRecord =
     typeof globalThis.MediaRecorder !== 'undefined' && !!globalThis.navigator?.mediaDevices?.getUserMedia;
 
-  readonly canListen = !!this.recognitionCtor || this.canRecord;
+  readonly canListen = this.canRecord;
   readonly canSpeak = typeof globalThis.speechSynthesis !== 'undefined';
 
-  /** Micro ouvert (dictée en direct ou enregistrement). */
+  /** Micro ouvert (enregistrement en cours). */
   readonly listening = signal(false);
   /** Enregistrement envoyé au serveur, en attente du texte. */
   readonly transcribing = signal(false);
-  /** Vrai quand la dictée passe par un enregistrement (le texte n'apparaît qu'à la fin). */
-  readonly recordMode = signal(this.useRecorder());
+  /** La dictée passe toujours par un enregistrement : le texte apparaît à la fin. */
+  readonly recordMode = signal(true);
   readonly speakingText = signal<string | null>(null);
   readonly autoRead = signal(readFlag(AUTO_READ_KEY, localStorageSafe()));
 
@@ -80,19 +57,17 @@ export class SpeechService {
   }
 
   /**
-   * Écoute le micro dans la langue donnée. <paramref name="onText"/> reçoit le texte reconnu
-   * (au fil de la dictée en mode direct, en une fois en mode enregistrement).
-   * La promesse se termine à la fin de l'écoute, ou échoue avec un message lisible.
+   * Enregistre le micro ; <paramref name="onText"/> reçoit le texte transcrit par le serveur (dans la langue apprise).
+   * La promesse se termine après la transcription, ou échoue avec un message lisible.
    */
-  listen(language: string, onText: (text: string) => void): Promise<void> {
+  listen(_language: string, onText: (text: string) => void): Promise<void> {
     this.stopListening();
     this.stopSpeaking(); // ne pas enregistrer la voix du coach
-    return this.useRecorder() ? this.record(onText) : this.listenLive(language, onText);
+    return this.record(onText);
   }
 
   /** Arrête l'écoute ; en mode enregistrement, l'audio est alors envoyé pour transcription. */
   stopListening() {
-    this.recognition?.stop();
     if (this.recorder?.state === 'recording') this.recorder.stop();
   }
 
@@ -119,57 +94,6 @@ export class SpeechService {
   stopSpeaking() {
     if (this.canSpeak) globalThis.speechSynthesis.cancel();
     this.speakingText.set(null);
-  }
-
-  private useRecorder() {
-    return this.canRecord && (!this.recognitionCtor || this.liveBroken);
-  }
-
-  /** Dictée en direct avec la reconnaissance vocale du navigateur. */
-  private listenLive(language: string, onText: (text: string) => void): Promise<void> {
-    const rec = new this.recognitionCtor!();
-    rec.lang = LOCALES[language] ?? language;
-    rec.interimResults = true;
-    rec.continuous = false;
-    this.recognition = rec;
-
-    return new Promise<void>((resolve, reject) => {
-      let finalText = '';
-      rec.onresult = e => this.zone.run(() => {
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const r = e.results[i];
-          if (r.isFinal) finalText += r[0].transcript;
-          else interim += r[0].transcript;
-        }
-        onText((finalText + interim).trim());
-      });
-      rec.onerror = e => this.zone.run(() => {
-        this.listening.set(false);
-        if (e.error === 'no-speech' || e.error === 'aborted') return resolve();
-        if (e.error === 'network' && this.canRecord) {
-          // Le navigateur n'a pas de service de dictée : on passe à l'enregistrement pour la suite.
-          this.liveBroken = true;
-          this.recordMode.set(true);
-          try { sessionStorage.setItem(LIVE_BROKEN_KEY, '1'); } catch { /* stockage indisponible */ }
-          return reject(new Error(this.i18n.t('speech.switchToRecord')));
-        }
-        reject(new Error(errorMessage(e.error, this.i18n)));
-      });
-      rec.onend = () => this.zone.run(() => {
-        this.listening.set(false);
-        this.recognition = null;
-        resolve();
-      });
-
-      this.listening.set(true);
-      try {
-        rec.start();
-      } catch {
-        this.listening.set(false);
-        reject(new Error(this.i18n.t('speech.micStart')));
-      }
-    });
   }
 
   /** Enregistre le micro jusqu'à l'arrêt (ou 1 minute), puis envoie l'audio au serveur pour transcription. */
@@ -239,8 +163,6 @@ function errorMessage(code: string, i18n: I18n): string {
       return i18n.t('speech.micDenied');
     case 'audio-capture':
       return i18n.t('speech.noMic');
-    case 'network':
-      return i18n.t('speech.network');
     default:
       return i18n.t('speech.failed');
   }
@@ -248,10 +170,6 @@ function errorMessage(code: string, i18n: I18n): string {
 
 function localStorageSafe(): Storage | null {
   try { return localStorage; } catch { return null; }
-}
-
-function sessionStorageSafe(): Storage | null {
-  try { return sessionStorage; } catch { return null; }
 }
 
 function readFlag(key: string, storage: Storage | null): boolean {
