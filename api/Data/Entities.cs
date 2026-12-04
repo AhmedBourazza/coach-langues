@@ -120,6 +120,22 @@ public class GameRound
     public DateTime? FinishedAt { get; set; }
 }
 
+/// <summary>Mesures orales d'un appel (pour le défi du jour et la progression).</summary>
+public class CallStat
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Language { get; set; }
+    public int Seconds { get; set; }
+    public int SpeakingSeconds { get; set; }
+    public int? WordsPerMinute { get; set; }
+    public int? WordsPerTurn { get; set; }
+    public int Fillers { get; set; }
+    public int? TalkShare { get; set; }
+    public int Mistakes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Journal des crédits dépensés (une ligne par action) : le solde du jour en est la somme.</summary>
 public class CreditSpend
 {

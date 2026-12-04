@@ -16,9 +16,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
     public DbSet<GameRound> GameRounds => Set<GameRound>();
     public DbSet<CreditSpend> CreditSpends => Set<CreditSpend>();
+    public DbSet<CallStat> CallStats => Set<CallStat>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<CallStat>(c =>
+        {
+            c.Property(x => x.Language).HasMaxLength(8);
+            c.HasIndex(x => new { x.UserId, x.CreatedAt });
+            c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         // Utilisateurs
         b.Entity<User>(u =>
         {

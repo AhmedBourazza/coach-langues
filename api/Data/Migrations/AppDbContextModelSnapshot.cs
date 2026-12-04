@@ -22,6 +22,51 @@ namespace CoachLangues.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CoachLangues.Api.Data.CallStat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Fillers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("Mistakes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SpeakingSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TalkShare")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("WordsPerMinute")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("WordsPerTurn")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("CallStats");
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.ChatMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -431,6 +476,15 @@ namespace CoachLangues.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Vocabulary_Box", "\"Box\" BETWEEN 1 AND 5");
                         });
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.CallStat", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.ChatMessage", b =>

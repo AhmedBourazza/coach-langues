@@ -2104,3 +2104,32 @@ body { overflow-x: clip; }
 .shadow-card { margin: 18px 0; padding: 22px 20px; border-radius: 14px; background: var(--paper-2); border: 1.5px solid var(--rule); text-align: center; }
 .shadow-line { font-family: var(--display); font-size: 1.45rem; line-height: 1.5; margin: 0 0 8px; background: none; padding: 0; }
 .shadow-actions { justify-content: center; flex-wrap: wrap; }
+
+/* ---------- Mon oral ---------- */
+.oral-challenge {
+  display: flex; gap: 18px; align-items: center; margin: 12px 0 18px; padding: 18px;
+  border-radius: 16px; border: 1.5px solid var(--sage); background: color-mix(in srgb, var(--sage) 12%, transparent);
+  img { flex: none; width: 120px; height: 120px; object-fit: cover; border-radius: 12px; }
+  h2 { margin: 2px 0 4px; }
+  .oral-challenge-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .progress { width: 100%; }
+  .call-start { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--sage); color: #fff; font-weight: 700; }
+  &.done { border-color: var(--rule); background: var(--paper-2); }
+}
+.oral-tiles { margin-bottom: 18px; }
+.oral-h2 { margin: 18px 0 10px; font-size: 1.15rem; }
+.oral-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.oral-chart {
+  margin: 0; padding: 12px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--rule);
+  figcaption { display: flex; justify-content: space-between; font-size: .85rem; color: var(--ink-soft); margin-bottom: 6px; strong { color: var(--ink); font-family: var(--mono); } }
+  svg { width: 100%; height: 60px; overflow: visible; }
+  polyline { fill: none; stroke: var(--vermilion); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  circle { fill: var(--vermilion); }
+}
+.oral-shadow {
+  display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 16px; border-radius: 14px;
+  border: 1.5px solid var(--rule); background: var(--paper-2); color: var(--ink); text-decoration: none;
+  span { flex: 1; } strong { color: var(--vermilion); }
+  &:hover { border-color: var(--ink); }
+}
+@media (max-width: 560px) { .oral-challenge { flex-direction: column; align-items: stretch; img { width: 100%; height: 140px; } } }

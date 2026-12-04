@@ -273,7 +273,19 @@ export class CallService {
     this.state.set('ended');
     this.cleanup();
     this.credits.refreshSoon(); // la durée de l'appel vient d'être décomptée
+    // Bilan enregistré pour le défi du jour et la progression (après l'arrivée des dernières corrections).
+    setTimeout(() => this.saveStats(), 4000);
     this.onEnded();
+  }
+
+  private saveStats() {
+    const r = this.report();
+    if (r.seconds <= 0) return;
+    const mistakes = Object.values(this.fixes()).reduce((n, f) => n + f.corrections.filter(c => c.kind !== 'suggestion').length, 0);
+    this.http.post('/api/speaking/calls', {
+      seconds: r.seconds, speakingSeconds: r.speakingSeconds, wordsPerMinute: r.wordsPerMinute,
+      wordsPerTurn: r.wordsPerTurn, fillers: r.fillers, talkShare: r.talkShare, mistakes,
+    }).subscribe({ error: () => { /* le bilan reste affiché même s'il n'est pas enregistré */ } });
   }
 
   private fail(message: string) {

@@ -223,6 +223,8 @@ export class ScenePage implements OnInit, OnDestroy {
 
   private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private justStarted = !!this.router.getCurrentNavigation()?.extras.state?.['justStarted'];
+  /** Défi du jour : la scène s'ouvre directement sur l'appel. */
+  private autoCall = !!this.router.getCurrentNavigation()?.extras.state?.['autoCall'];
 
   constructor() {
     // Fait défiler vers le dernier message à chaque nouveau message.
@@ -246,7 +248,8 @@ export class ScenePage implements OnInit, OnDestroy {
       this.messages.set(s.messages);
       this.words.set([...s.words].reverse());
       const opening = s.messages.at(-1);
-      if (this.justStarted && opening) this.readAloudIfAuto(opening.content);
+      if (this.autoCall && this.call.supported) this.askCall();
+      else if (this.justStarted && opening) this.readAloudIfAuto(opening.content);
     } catch (e) {
       this.error.set(apiError(e, this.i18n.t('scene.notFound')));
     }
