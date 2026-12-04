@@ -65,7 +65,7 @@ interface Speaking {
       }
 
       @if (d.calls > 0) {
-        <details class="chill-trend">
+        <details class="chill-trend" open>
           <summary><span aria-hidden="true">📈</span> {{ i18n.t('oral.trend') }} <span class="chev" aria-hidden="true">▾</span></summary>
           <div class="report-tiles oral-tiles">
             <div><strong>{{ clock(d.totalSpeakingSeconds) }}</strong><span>{{ i18n.t('oral.totalSpoke') }}</span></div>
