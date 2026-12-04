@@ -26,21 +26,21 @@ interface Speaking {
   selector: 'app-oral',
   imports: [RouterLink, IconComponent, CostComponent],
   template: `
-    <header class="page-head">
+    <header class="page-head today-head">
       <h1>{{ i18n.t('oral.title') }}</h1>
-      <p class="page-sub">{{ i18n.t('oral.sub') }}</p>
+      @if (data(); as d) { @if (d.challenge.streak > 0) { <span class="today-streak">🔥 {{ d.challenge.streak }} {{ i18n.t('oral.streak') }}</span> } }
     </header>
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (data(); as d) {
+      <!-- Une seule chose à faire en arrivant : le défi du jour. -->
       <section class="oral-challenge" [class.done]="d.challenge.doneToday">
         @if (scene(); as sc) { <img [src]="img(sc.slug)" alt="" width="120" height="120" /> }
         <div class="oral-challenge-body">
           <span class="eyebrow">{{ i18n.t('oral.challenge') }}</span>
           @if (scene(); as sc) { <h2>{{ text(sc.slug, 'title') }}</h2> }
-          <p class="muted">{{ d.challenge.doneToday ? i18n.t('oral.challengeDone') : i18n.t('oral.challengeText') }}</p>
           <div class="progress"><span [style.width.%]="todayPercent()"></span></div>
-          <p class="small muted">{{ i18n.t('oral.progressToday', { done: clock(d.challenge.secondsToday), goal: clock(d.challenge.goalSeconds) }) }}</p>
+          <p class="small muted">{{ clock(d.challenge.secondsToday) }} / {{ clock(d.challenge.goalSeconds) }}@if (d.challenge.doneToday) { · {{ i18n.t('oral.challengeDone') }} }</p>
           @if (!d.challenge.doneToday) {
             <button type="button" class="call-start" [disabled]="starting()" (click)="startChallenge()">
               @if (starting()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="phone" [size]="18" /> }
@@ -50,45 +50,41 @@ interface Speaking {
         </div>
       </section>
 
-      @if (current() || due() > 0) {
-        <div class="today-next">
-          @if (current(); as c) {
-            <a class="today-card" [routerLink]="['/scene', c.id]">
-              <img [src]="img(c.scenario.slug)" alt="" width="56" height="56" />
-              <span><span class="muted small">{{ i18n.t('scenes.inProgress') }}</span><strong>{{ text(c.scenario.slug, 'title') }}</strong></span>
-              <span class="go">{{ i18n.t('scenes.resume') }}</span>
-            </a>
-          }
-          @if (due() > 0) {
-            <a class="today-card" routerLink="/vocabulaire">
-              <span class="today-icon"><app-icon name="cards" [size]="22" /></span>
-              <span><span class="muted small">{{ i18n.t('nav.notebook') }}</span><strong>{{ due() }} {{ i18n.t('vocab.due') }}</strong></span>
-              <span class="go">→</span>
-            </a>
-          }
-        </div>
+      <!-- Ensuite, au plus une suggestion : reprendre la scène en cours, sinon réviser. -->
+      @if (current(); as c) {
+        <a class="today-card" [routerLink]="['/scene', c.id]">
+          <img [src]="img(c.scenario.slug)" alt="" width="48" height="48" />
+          <span><span class="muted small">{{ i18n.t('scenes.inProgress') }}</span><strong>{{ text(c.scenario.slug, 'title') }}</strong></span>
+          <span class="go">{{ i18n.t('scenes.resume') }}</span>
+        </a>
+      } @else if (due() > 0) {
+        <a class="today-card" routerLink="/vocabulaire">
+          <span class="today-icon"><app-icon name="cards" [size]="20" /></span>
+          <span><strong>{{ due() }} {{ i18n.t('vocab.due') }}</strong></span>
+          <span class="go">→</span>
+        </a>
       }
 
-      <div class="report-tiles oral-tiles">
-        <div><strong>🔥 {{ d.challenge.streak }}</strong><span>{{ i18n.t('oral.streak') }}</span></div>
-        <div><strong>{{ clock(d.totalSpeakingSeconds) }}</strong><span>{{ i18n.t('oral.totalSpoke') }}</span></div>
-        <div><strong>{{ d.calls }}</strong><span>{{ i18n.t('oral.calls') }}</span></div>
-      </div>
-
-      @if (d.history.length) {
+      @if (d.calls > 0) {
         <details class="review-more oral-trend">
           <summary>{{ i18n.t('oral.trend') }}</summary>
-        <div class="oral-charts">
-          @for (c of charts(); track c.label) {
-            <figure class="oral-chart">
-              <figcaption><span>{{ i18n.t(c.label) }}</span> <strong>{{ c.last ?? '–' }}</strong></figcaption>
-              <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" [attr.aria-label]="i18n.t(c.label)">
-                <polyline [attr.points]="c.points" />
-                @for (p of c.dots; track $index) { <circle [attr.cx]="p[0]" [attr.cy]="p[1]" r="2.5" /> }
-              </svg>
-            </figure>
+          <div class="report-tiles oral-tiles">
+            <div><strong>{{ clock(d.totalSpeakingSeconds) }}</strong><span>{{ i18n.t('oral.totalSpoke') }}</span></div>
+            <div><strong>{{ d.calls }}</strong><span>{{ i18n.t('oral.calls') }}</span></div>
+          </div>
+          @if (d.history.length) {
+            <div class="oral-charts">
+              @for (c of charts(); track c.label) {
+                <figure class="oral-chart">
+                  <figcaption><span>{{ i18n.t(c.label) }}</span> <strong>{{ c.last ?? '–' }}</strong></figcaption>
+                  <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" [attr.aria-label]="i18n.t(c.label)">
+                    <polyline [attr.points]="c.points" />
+                    @for (p of c.dots; track $index) { <circle [attr.cx]="p[0]" [attr.cy]="p[1]" r="2.5" /> }
+                  </svg>
+                </figure>
+              }
+            </div>
           }
-        </div>
         </details>
       }
 

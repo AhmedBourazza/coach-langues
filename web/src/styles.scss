@@ -2308,3 +2308,10 @@ body { overflow-x: clip; }
   content: ''; display: block; width: 64px; height: 6px; margin-top: 6px; border-radius: 999px;
   background: linear-gradient(90deg, var(--vermilion), var(--mustard)); transform: rotate(-1deg);
 }
+
+/* ---------- Aujourd'hui : épuré ---------- */
+.page-head.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.today-streak { font-family: var(--hand); font-size: 1.2rem; font-weight: 700; color: #1c1916; background: var(--mustard); padding: 2px 12px; border-radius: 999px; transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--ink); }
+.oral-challenge + .today-card { margin-top: 14px; }
+.oral-challenge .oral-challenge-body h2 { margin-bottom: 10px; }
+.oral-trend { margin-top: 18px; }
