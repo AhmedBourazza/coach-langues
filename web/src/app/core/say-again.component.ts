@@ -50,6 +50,21 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
   imports: [IconComponent, CostComponent],
   template: `
     <div class="say-again">
+      @if (result(); as r) {
+        <p class="say-target" dir="auto">
+          @for (w of r.words; track $index) {
+            @if (w.ok) { <span class="w ok">{{ w.word }}</span> }
+            @else { <button type="button" class="w miss" (click)="listen(w.word)" [title]="i18n.t('say.hearWord')">{{ w.word }}</button> }
+            {{ ' ' }}
+          }
+        </p>
+        <p class="say-verdict" [class.good]="r.score >= 90">
+          <strong>{{ r.score }}%</strong>
+          {{ r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}
+        </p>
+      } @else {
+        <p class="say-target" dir="auto"><span class="say-label">{{ i18n.t('say.label') }}</span> {{ target() }}</p>
+      }
       <div class="say-actions">
         @if (speech.canListen) {
           <button type="button" class="say-btn" [disabled]="speech.listening() || speech.transcribing()" (click)="tryIt()">
@@ -62,19 +77,6 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
           </button>
         }
       </div>
-      @if (result(); as r) {
-        <p class="say-result" dir="auto">
-          @for (w of r.words; track $index) {
-            @if (w.ok) { <span class="w ok">{{ w.word }}</span> }
-            @else { <button type="button" class="w miss" (click)="listen(w.word)" [title]="i18n.t('say.hearWord')">{{ w.word }}</button> }
-            {{ ' ' }}
-          }
-        </p>
-        <p class="say-verdict" [class.good]="r.score >= 90">
-          <strong>{{ r.score }}%</strong>
-          {{ r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}
-        </p>
-      }
       @if (error()) { <p class="error small">{{ error() }}</p> }
     </div>
   `,

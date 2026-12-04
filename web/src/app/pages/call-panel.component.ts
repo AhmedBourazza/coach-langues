@@ -1,5 +1,5 @@
 import { CostComponent, CreditsService } from '../core/credits';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SayAgainComponent } from '../core/say-again.component';
 import { CallReport } from '../core/call';
@@ -81,19 +81,23 @@ import { TextKey } from '../core/i18n/en';
                 <div class="report-tiles">
                   <div><strong>{{ clock(r.speakingSeconds) }}</strong><span>{{ i18n.t('report.spoke') }}</span></div>
                   <div><strong>{{ r.wordsPerMinute ?? '–' }}</strong><span>{{ i18n.t('report.wpm') }}</span></div>
-                  <div><strong>{{ r.wordsPerTurn ?? '–' }}</strong><span>{{ i18n.t('report.perTurn') }}</span></div>
                   <div><strong>{{ r.fillers }}</strong><span>{{ i18n.t('report.fillers') }}</span></div>
-                  <div><strong>{{ r.talkShare === null ? '–' : r.talkShare + '%' }}</strong><span>{{ i18n.t('report.share') }}</span></div>
                 </div>
-                <p class="muted small">{{ tip(r) }}</p>
+                <p class="report-tip">{{ tip(r) }}</p>
                 @if (r.mistakes.length) {
-                  <h4>{{ i18n.t('report.mistakes') }}</h4>
-                  @for (m of r.mistakes; track $index) {
-                    <div class="report-mistake">
-                      <p><s>{{ m.correction.original }}</s> → <strong>{{ m.correction.corrected }}</strong></p>
-                      <p class="why small" dir="auto">{{ m.correction.explanation }}</p>
-                      <app-say-again [target]="m.better" [language]="language()" />
-                    </div>
+                  @let i = Math.min(mistakeIndex(), r.mistakes.length - 1);
+                  @let m = r.mistakes[i];
+                  <div class="report-step">
+                    <h4>{{ i18n.t('report.mistakes') }}</h4>
+                    <span class="muted small">{{ i + 1 }} / {{ r.mistakes.length }}</span>
+                  </div>
+                  <div class="report-mistake">
+                    <p class="small"><s>{{ m.correction.original }}</s> → <strong>{{ m.correction.corrected }}</strong>
+                      <span class="why"> · {{ m.correction.explanation }}</span></p>
+                    <app-say-again [target]="m.better" [language]="language()" />
+                  </div>
+                  @if (r.mistakes.length > 1) {
+                    <button type="button" class="report-next" (click)="mistakeIndex.set((i + 1) % r.mistakes.length)">{{ i18n.t('shadow.next') }} →</button>
                   }
                 }
               </section>
@@ -141,6 +145,8 @@ export class CallPanelComponent {
   role = input.required<string>();
   icon = input('user');
   language = input('en');
+  mistakeIndex = signal(0);
+  Math = Math;
   consent = input(false);
   accept = output<void>();
   cancel = output<void>();

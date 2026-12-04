@@ -47,7 +47,7 @@ import { sceneText } from '../core/scenes';
           </section>
           <section>
             <h3>{{ i18n.t('review.rework') }}</h3>
-            @for (e of f.recurringErrors; track $index) {
+            @for (e of f.recurringErrors.slice(0, 2); track $index) {
               <div class="error-pattern">
                 <p class="pattern" dir="auto"><strong>{{ e.pattern }}</strong></p>
                 <p class="example" dir="auto">{{ e.example }}</p>
@@ -68,8 +68,8 @@ import { sceneText } from '../core/scenes';
       }
 
       @if (s.phrases?.length) {
-        <section class="review-phrases">
-          <h3>{{ i18n.t('review.phrases') }}</h3>
+        <details class="review-more review-phrases">
+          <summary>{{ i18n.t('review.phrases') }} <span class="muted">({{ s.phrases?.length }})</span></summary>
           <ul>
             @for (p of s.phrases; track $index) {
               <li>
@@ -78,16 +78,16 @@ import { sceneText } from '../core/scenes';
               </li>
             }
           </ul>
-        </section>
+        </details>
       }
 
       @if (s.words.length) {
-        <section>
-          <h3>{{ i18n.t('review.wordsTitle') }}</h3>
+        <details class="review-more">
+          <summary>{{ i18n.t('review.wordsTitle') }} <span class="muted">({{ s.words.length }})</span></summary>
           <ul class="review-words">
             @for (w of s.words; track w.term) { <li><strong>{{ w.term }}</strong> — <bdi>{{ w.translation }}</bdi></li> }
           </ul>
-        </section>
+        </details>
       }
 
       <div class="review-actions">

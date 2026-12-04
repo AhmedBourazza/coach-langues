@@ -30,6 +30,7 @@ import { SayAgainComponent } from '../core/say-again.component';
             <span>{{ i18n.t('scenes.with', { role: lower(role()) }) }}</span>
             <span class="ai-tag" [title]="i18n.t('common.aiTagTitle')">{{ i18n.t('common.aiTag') }}</span>
           </p>
+          @if (!summary()) { <p class="sc-goal-line"><app-icon name="target" [size]="15" /> {{ sceneDesc() }}</p> }
         </div>
         <div class="sc-actions">
           @if (speech.canSpeak && !summary()) {
@@ -47,15 +48,11 @@ import { SayAgainComponent } from '../core/say-again.component';
         </div>
       </header>
       @if (!summary()) {
-        <p class="sc-goal"><app-icon name="target" [size]="18" /> <span><strong>{{ i18n.t('scene.goal') }}</strong> {{ sceneDesc() }}</span></p>
         @if (call.supported) {
           <!-- L'oral d'abord : l'appel est l'action principale de la scène. -->
           <div class="sc-call-cta">
             <span class="sc-call-icon" aria-hidden="true"><app-icon name="phone" [size]="22" /></span>
-            <span class="sc-call-text">
-              <strong>{{ i18n.t('scene.callCta', { role: lower(role()) }) }}</strong>
-              <span class="muted small">{{ i18n.t('scene.callCtaSub') }}</span>
-            </span>
+            <strong class="sc-call-text">{{ i18n.t('scene.callCta', { role: lower(role()) }) }}</strong>
             <button type="button" class="call-start" [disabled]="sending() || ending()" (click)="askCall()">
               {{ i18n.t('scene.callBtn') }} <app-cost action="call_10s" suffix="/10s" />
             </button>
@@ -99,30 +96,32 @@ import { SayAgainComponent } from '../core/say-again.component';
               <div class="sc-row me">
                 <div class="sc-bubble-wrap">
                   <div class="sc-bubble" dir="auto">{{ m.content }}</div>
-                  @if (m.corrections.length) {
-                    <div class="sc-fixes">
-                      @for (c of m.corrections; track $index) {
-                        <div class="sc-fix" [class.suggestion]="c.kind === 'suggestion'">
-                          <span class="sc-fix-tag">{{ c.kind === 'suggestion' ? i18n.t('fix.suggestion') : i18n.t('fix.error') }}@if (c.category) { · {{ category(c.category) }} }</span>
-                          <p><s>{{ c.original }}</s> <app-icon name="send" [size]="14" /> <strong>{{ c.corrected }}</strong></p>
-                          <p class="why" dir="auto">{{ c.explanation }}</p>
-                        </div>
-                      }
-                    </div>
-                  }
-                  @if (m.natural) {
-                    <div class="sc-natural">
-                      <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('natural.title') }}</span>
-                      <p dir="auto">{{ m.natural }}</p>
-                      <div class="sc-natural-actions">
-                        <button type="button" (click)="useNatural(m.natural)" [disabled]="sending()">
-                          <app-icon name="send" [size]="15" /> {{ i18n.t('natural.use') }}
+                  @if ((m.corrections.length || m.natural) && m.id !== 'pending') {
+                    <!-- Une ligne sous le message ; le détail s'ouvre au clic (ouvert d'office pour le dernier message). -->
+                    <button type="button" class="sc-fix-toggle" [class.has-errors]="errorCount(m) > 0"
+                            (click)="toggleFix(m)" [attr.aria-expanded]="fixOpen(m)">
+                      <app-icon [name]="errorCount(m) ? 'x' : 'sparkles'" [size]="14" />
+                      {{ errorCount(m) ? i18n.t('fix.count', { n: errorCount(m) }) : i18n.t('fix.naturalOnly') }}
+                      <span class="chev" aria-hidden="true">{{ fixOpen(m) ? '▴' : '▾' }}</span>
+                    </button>
+                    @if (fixOpen(m)) {
+                      <div class="sc-fixpanel">
+                        @if (m.corrections.length) {
+                          <ul class="sc-why">
+                            @for (c of m.corrections; track $index) {
+                              <li [class.suggestion]="c.kind === 'suggestion'">
+                                <span><s>{{ c.original }}</s> → <strong>{{ c.corrected }}</strong></span>
+                                <span class="why" dir="auto">{{ c.explanation }}</span>
+                              </li>
+                            }
+                          </ul>
+                        }
+                        <app-say-again [target]="betterLine(m)" [language]="language()" />
+                        <button type="button" class="sc-use" (click)="useNatural(betterLine(m))" [disabled]="sending()">
+                          <app-icon name="send" [size]="14" /> {{ i18n.t('natural.use') }}
                         </button>
                       </div>
-                    </div>
-                  }
-                  @if ((m.corrections.length || m.natural) && m.id !== 'pending') {
-                    <app-say-again [target]="betterLine(m)" [language]="language()" />
+                    }
                   }
                   @if (!m.corrections.length && !m.natural && !m.unchecked && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
@@ -383,6 +382,13 @@ export class ScenePage implements OnInit, OnDestroy {
       this.error.set((e as Error).message);
     }
   }
+
+  /** Panneaux de correction ouverts/fermés à la main ; par défaut seul le dernier message est ouvert. */
+  private fixToggles = signal<Record<string, boolean>>({});
+  private lastLearnerId = computed(() => this.messages().filter(m => m.role === 'User').at(-1)?.id);
+  fixOpen(m: Message) { return this.fixToggles()[m.id] ?? m.id === this.lastLearnerId(); }
+  toggleFix(m: Message) { this.fixToggles.update(t => ({ ...t, [m.id]: !this.fixOpen(m) })); }
+  errorCount(m: Message) { return m.corrections.filter(c => c.kind !== 'suggestion').length; }
 
   /** La phrase à redire : la version naturelle, sinon la phrase avec les corrections appliquées. */
   betterLine(m: Message) {
