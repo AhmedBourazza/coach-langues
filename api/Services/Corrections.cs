@@ -110,7 +110,9 @@ public static partial class Corrections
             _ => "Level C1: be demanding: subtle grammar, collocations, register; suggestions allowed (at most 3).",
         };
         var spokenNote = spoken
-            ? "The line is an automatic speech transcription: ignore hesitations (um, uh, euh), repetitions, missing punctuation and likely transcription artifacts."
+            ? "The line is an automatic speech transcription. Ignore only fillers (um, uh, euh), punctuation, capitalisation and words that are " +
+              "clearly mis-heard by the transcriber. Everything else counts exactly as in writing: flag grammar errors, missing or extra words " +
+              "(including a word or phrase said twice by mistake, like 'concernant sur concernant'), wrong pronouns and wrong word choices."
             : "The line was typed.";
         return $"""
             Target language: {target}. Learner's native language (for explanations): {native}.

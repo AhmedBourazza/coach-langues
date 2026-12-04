@@ -261,7 +261,8 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
     private static MessageDto ToDto(ChatMessage m) => new(
         m.Id, m.Role, m.Content,
         m.CorrectionsJson is null ? [] : JsonSerializer.Deserialize<List<Correction>>(m.CorrectionsJson) ?? [],
-        m.CreatedAt, m.NaturalText);
+        m.CreatedAt, m.NaturalText,
+        Unchecked: m.Role == ChatRole.User && m.CorrectionsJson is null); // phrase d'appel pas (encore) corrigée
 
     private static SessionDto ToDto(ConversationSession s, List<NewWord> words) => new(
         s.Id, ScenarioDto.From(s.Scenario), s.TargetLanguage, s.StartedAt, s.EndedAt,

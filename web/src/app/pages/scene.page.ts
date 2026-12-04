@@ -53,7 +53,7 @@ import { SessionSummaryComponent } from './session-summary.component';
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (consentOpen() || call.state() !== 'idle') {
-      <app-call-panel [role]="role()" [consent]="consentOpen()"
+      <app-call-panel [role]="role()" [icon]="partnerIcon()" [consent]="consentOpen()"
                       (accept)="call.giveConsent(); consentOpen.set(false); startCall()"
                       (cancel)="consentOpen.set(false)"
                       (closed)="call.close()" />
@@ -112,7 +112,7 @@ import { SessionSummaryComponent } from './session-summary.component';
                       </div>
                     </div>
                   }
-                  @if (!m.corrections.length && !m.natural && m.id !== 'pending' && !m.id.startsWith('call-')) {
+                  @if (!m.corrections.length && !m.natural && !m.unchecked && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
                   }
                 </div>
@@ -269,12 +269,12 @@ export class ScenePage implements OnInit, OnDestroy {
     let temp = 0;
     this.call.onTurn = t => {
       const added: Message[] = [];
-      if (t.learner) added.push({ id: t.learnerMessageId ?? `call-${temp++}`, role: 'User', content: t.learner, corrections: [], createdAt: '' });
+      if (t.learner) added.push({ id: t.learnerMessageId ?? `call-${temp++}`, role: 'User', content: t.learner, corrections: [], createdAt: '', unchecked: true });
       if (t.partner) added.push({ id: `call-${temp++}`, role: 'Assistant', content: t.partner, corrections: [], createdAt: '' });
       this.messages.update(ms => [...ms, ...added]);
     };
     this.call.onCorrection = (id, corrections, natural) =>
-      this.messages.update(ms => ms.map(m => (m.id === id ? { ...m, corrections, natural } : m)));
+      this.messages.update(ms => ms.map(m => (m.id === id ? { ...m, corrections, natural, unchecked: false } : m)));
     this.call.onEnded = () => this.reload(s.id);
     this.call.start(s.id);
   }

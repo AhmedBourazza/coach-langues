@@ -171,11 +171,15 @@ public class CallRelay(
         partner.Clear();
         if (learnerText.Length == 0 && partnerText.Length == 0) return;
 
+        // Ce à quoi l'apprenant répond : la dernière réplique du partenaire enregistrée avant ce tour.
+        var previousPartnerLine = await db.Messages.Where(m => m.SessionId == session.Id && m.Role == ChatRole.Assistant)
+            .OrderByDescending(m => m.CreatedAt).Select(m => m.Content).FirstOrDefaultAsync(CancellationToken.None);
+
         var now = DateTime.UtcNow;
         ChatMessage? learnerMessage = null;
         if (learnerText.Length > 0)
         {
-            learnerMessage = new ChatMessage { SessionId = session.Id, Role = ChatRole.User, Content = Clip(learnerText), CorrectionsJson = "[]", CreatedAt = now };
+            learnerMessage = new ChatMessage { SessionId = session.Id, Role = ChatRole.User, Content = Clip(learnerText), CorrectionsJson = null, CreatedAt = now };
             db.Messages.Add(learnerMessage);
         }
         if (partnerText.Length > 0)
@@ -184,11 +188,11 @@ public class CallRelay(
 
         await sender.JsonAsync(new { type = "turn", learner = learnerText, partner = partnerText, learnerMessageId = learnerMessage?.Id });
         if (learnerMessage is not null)
-            _ = CorrectInBackgroundAsync(session.Id, session.UserId, learnerMessage.Id, learnerText, sender);
+            _ = CorrectInBackgroundAsync(session.Id, session.UserId, learnerMessage.Id, learnerText, previousPartnerLine, sender);
     }
 
     /// <summary>Correction au stylo rouge, sans ralentir l'appel (contexte de base séparé).</summary>
-    private async Task CorrectInBackgroundAsync(Guid sessionId, Guid userId, Guid messageId, string line, BrowserSender sender)
+    private async Task CorrectInBackgroundAsync(Guid sessionId, Guid userId, Guid messageId, string line, string? partnerLine, BrowserSender sender)
     {
         try
         {
@@ -198,7 +202,7 @@ public class CallRelay(
             var session = await scopedDb.Sessions.Include(s => s.Scenario).Include(s => s.User)
                 .SingleAsync(s => s.Id == sessionId && s.UserId == userId);
 
-            var check = await ai.CheckLineAsync(session, session.User, null, line, spoken: true);
+            var check = await ai.CheckLineAsync(session, session.User, partnerLine, line, spoken: true);
             var correctionsJson = JsonSerializer.Serialize(check.Corrections);
             await scopedDb.Messages.Where(m => m.Id == messageId)
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson).SetProperty(m => m.NaturalText, check.Natural));

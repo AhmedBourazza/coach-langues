@@ -53,7 +53,7 @@ public record ScenarioDto(int Id, string Slug, string Title, string Description,
 
 public record StartSessionRequest(int ScenarioId);
 
-public record MessageDto(Guid Id, ChatRole Role, string Content, List<Correction> Corrections, DateTime CreatedAt, string? Natural = null);
+public record MessageDto(Guid Id, ChatRole Role, string Content, List<Correction> Corrections, DateTime CreatedAt, string? Natural = null, bool Unchecked = false);
 
 public record SessionDto(
     Guid Id, ScenarioDto Scenario, string TargetLanguage, DateTime StartedAt, DateTime? EndedAt,

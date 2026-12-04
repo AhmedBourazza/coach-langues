@@ -4,6 +4,10 @@ import { DomSanitizer } from '@angular/platform-browser';
 /** Icônes au trait (24×24, couleur du texte). Dessins écrits ici, sans bibliothèque externe. */
 const PATHS: Record<string, string> = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  'mic-off': '<path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.6-1.5M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v3M8 21h8"/>',
+  repeat: '<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/>',
+  slow: '<path d="M4 17h13a3 3 0 0 0 3-3v-1M6 17a7 7 0 0 1 12-5M10 17v-2a2 2 0 0 1 4 0v2M20 11l1.5-1"/>',
+  'phone-off': '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2zM3 21 21 3"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   send: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   phone: '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',

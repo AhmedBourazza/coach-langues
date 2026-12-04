@@ -1,6 +1,7 @@
 import { CostComponent, CreditsService } from '../core/credits';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../core/icon.component';
 import { CallService } from '../core/call';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
@@ -8,7 +9,7 @@ import { TextKey } from '../core/i18n/en';
 /** Écran d'appel : consentement, connexion, appel en cours (durée, voix, sous-titres, micro, raccrocher), fin. */
 @Component({
   selector: 'app-call-panel',
-  imports: [RouterLink, CostComponent],
+  imports: [RouterLink, CostComponent, IconComponent],
   template: `
     <div class="call-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('call.aria', { role: role() })">
       <div class="call-card">
@@ -24,21 +25,35 @@ import { TextKey } from '../core/i18n/en';
             <button type="button" class="primary" (click)="accept.emit()">{{ i18n.t('call.start') }} <app-cost action="call_10s" suffix="/10s" /></button>
           </div>
         } @else {
-          <span class="eyebrow">{{ status() }}</span>
-          <h2>{{ role() }}</h2>
-          <span class="ai-tag">{{ i18n.t('common.aiTag') }}</span>
+          <header class="call-head">
+            <div>
+              <h2>{{ role() }}</h2>
+              <span class="call-sub">{{ status() }} · <span class="ai-tag">{{ i18n.t('common.aiTag') }}</span></span>
+            </div>
+            @if (call.state() === 'live') {
+              <span class="call-meter">
+                <span class="call-time">{{ clock(call.seconds()) }}<span class="muted"> / {{ clock(call.maxSeconds()) }}</span></span>
+                @if (spent() > 0) { <span class="cost" [title]="i18n.t('credits.callSpent')">−{{ spent() }} ⚡</span> }
+              </span>
+            }
+          </header>
 
-          <div class="call-visual" [class.speaking]="call.partnerSpeaking()" aria-hidden="true">
-            <span class="ring" [style.transform]="'scale(' + (1 + call.level() * 0.6) + ')'"></span>
-            <svg class="call-mark" viewBox="0 0 48 48"><path d="M22 13 11 24l11 11M37 13 26 24l11 11" /></svg>
+          <div class="call-stage">
+            <div class="call-visual" [class.speaking]="call.partnerSpeaking()" aria-hidden="true">
+              <span class="ring" [style.transform]="'scale(' + (1 + call.level() * 0.6) + ')'"></span>
+              <span class="call-avatar"><app-icon [name]="icon()" [size]="44" /></span>
+            </div>
+            @if (call.state() === 'live') {
+              <p class="call-turn" [class.mine]="!call.partnerSpeaking()" aria-live="polite">
+                {{ call.partnerSpeaking() ? i18n.t('call.theySpeak', { role: role() }) : call.muted() ? i18n.t('call.mutedHint') : i18n.t('call.yourTurn') }}
+              </p>
+            }
           </div>
 
           @if (call.state() === 'live') {
-            <p class="call-time">{{ clock(call.seconds()) }} <span class="muted">/ {{ clock(call.maxSeconds()) }}</span>
-              @if (spent() > 0) { <span class="cost" [title]="i18n.t('credits.callSpent')">−{{ spent() }} ⚡</span> }</p>
             <div class="captions" aria-live="polite">
               @if (call.partnerCaption()) {
-                <p><span class="speaker">{{ role() }}</span> <bdi dir="auto">{{ tail(call.partnerCaption()) }}</bdi></p>
+                <p class="them"><bdi dir="auto">{{ tail(call.partnerCaption()) }}</bdi></p>
               }
               @if (call.learnerCaption()) {
                 <p class="me"><span class="speaker">{{ i18n.t('common.you') }}</span> <bdi dir="auto">{{ tail(call.learnerCaption()) }}</bdi></p>
@@ -53,19 +68,31 @@ import { TextKey } from '../core/i18n/en';
           }
           @if (call.error()) { <p class="error">{{ call.error() }}</p> }
 
-          <div class="call-actions">
-            @if (call.state() === 'live' || call.state() === 'connecting') {
-              <button type="button" class="secondary" [class.selected]="call.muted()" [disabled]="call.state() !== 'live'"
+          @if (call.state() === 'live' || call.state() === 'connecting') {
+            <div class="call-controls">
+              <button type="button" class="ctl" [class.on]="call.muted()" [disabled]="call.state() !== 'live'"
                       (click)="call.toggleMute()" [attr.aria-pressed]="call.muted()">
-                {{ call.muted() ? i18n.t('call.muted') : i18n.t('call.mic') }}
+                <span class="ctl-icon"><app-icon [name]="call.muted() ? 'mic-off' : 'mic'" [size]="22" /></span>
+                <span class="ctl-label">{{ call.muted() ? i18n.t('call.muted') : i18n.t('call.mic') }}</span>
               </button>
-              <button type="button" class="secondary" [disabled]="call.state() !== 'live'" (click)="call.ask('repeat')">{{ i18n.t('call.repeat') }}</button>
-              <button type="button" class="secondary" [disabled]="call.state() !== 'live'" (click)="call.ask('slower')">{{ i18n.t('call.slower') }}</button>
-              <button type="button" class="hangup" (click)="call.hangUp()">{{ i18n.t('call.hangup') }}</button>
-            } @else {
+              <button type="button" class="ctl" [disabled]="call.state() !== 'live'" (click)="call.ask('repeat')">
+                <span class="ctl-icon"><app-icon name="repeat" [size]="22" /></span>
+                <span class="ctl-label">{{ i18n.t('call.repeat') }}</span>
+              </button>
+              <button type="button" class="ctl" [disabled]="call.state() !== 'live'" (click)="call.ask('slower')">
+                <span class="ctl-icon"><app-icon name="slow" [size]="22" /></span>
+                <span class="ctl-label">{{ i18n.t('call.slower') }}</span>
+              </button>
+              <button type="button" class="ctl end" (click)="call.hangUp()">
+                <span class="ctl-icon"><app-icon name="phone-off" [size]="24" /></span>
+                <span class="ctl-label">{{ i18n.t('call.hangup') }}</span>
+              </button>
+            </div>
+          } @else {
+            <div class="call-actions">
               <button type="button" class="primary" (click)="closed.emit()">{{ i18n.t('call.back') }}</button>
-            }
-          </div>
+            </div>
+          }
         }
       </div>
     </div>
@@ -78,6 +105,7 @@ export class CallPanelComponent {
   spent = computed(() => Math.ceil(this.call.seconds() / 10) * (this.credits.cost('call_10s') ?? 0));
   i18n = inject(I18n);
   role = input.required<string>();
+  icon = input('user');
   consent = input(false);
   accept = output<void>();
   cancel = output<void>();

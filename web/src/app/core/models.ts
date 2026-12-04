@@ -51,6 +51,8 @@ export interface Message {
   createdAt: string;
   /** Comment un natif dirait la phrase (si elle sonne peu naturelle). */
   natural?: string | null;
+  /** Phrase dite en appel dont la correction n'est pas (encore) arrivée : pas de « Parfait ». */
+  unchecked?: boolean;
 }
 
 export interface Session {
