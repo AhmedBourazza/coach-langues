@@ -104,7 +104,7 @@ import { sceneImage, sceneText } from '../core/scenes';
           <figure class="photo-ticket">
             <img [src]="img(c.slug)" [alt]="text(c.slug, 'alt')" loading="lazy" width="600" height="400" />
             <figcaption>
-              <span class="scene-no">SC. {{ (i + 1).toString().padStart(2, '0') }} <span class="badge">{{ c.level }}</span></span>
+              <span class="scene-no">{{ (i + 1).toString().padStart(2, '0') }} <span class="badge">{{ c.level }}</span></span>
               <span class="scene-title">{{ text(c.slug, 'title') }}</span>
             </figcaption>
           </figure>
