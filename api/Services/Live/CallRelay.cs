@@ -36,7 +36,7 @@ public class CallRelay(
             return;
         }
 
-        var setup = new LiveSetup(BuildInstruction(session), config["Gemini:LiveVoice"] ?? "Kore");
+        var setup = new LiveSetup(BuildInstruction(session), config["Gemini:LiveVoice"] ?? "Kore", LiveSetup.SilenceFor(session.User.Level));
         ILiveVoiceSession call;
         try
         {
@@ -129,6 +129,7 @@ public class CallRelay(
     private static async Task PumpMicrophoneAsync(WebSocket browser, ILiveVoiceSession call, CancellationToken ct)
     {
         var buffer = new byte[64 * 1024];
+        var lastRequest = DateTime.MinValue;
         try
         {
             while (browser.State == WebSocketState.Open && !ct.IsCancellationRequested)
@@ -145,8 +146,17 @@ public class CallRelay(
 
                 if (result.MessageType == WebSocketMessageType.Binary)
                     await call.SendAudioAsync(frame.ToArray(), ct);
-                else if (Encoding.UTF8.GetString(frame.ToArray()).Contains("\"hangup\""))
-                    return;
+                else
+                {
+                    var text = Encoding.UTF8.GetString(frame.ToArray());
+                    if (text.Contains("\"hangup\"")) return;
+                    // « Répète » / « Plus lentement » : une consigne discrète au partenaire (au plus une toutes les 2 s).
+                    if (LearnerRequest(text) is { } note && DateTime.UtcNow - lastRequest > TimeSpan.FromSeconds(2))
+                    {
+                        lastRequest = DateTime.UtcNow;
+                        await call.SendTextAsync(note, ct);
+                    }
+                }
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or WebSocketException) { }
@@ -223,6 +233,15 @@ public class CallRelay(
               "briefly repeat or rephrase your last question so the conversation continues. Never mention this note.]"
             : "[The learner has just picked up the phone. Speak first, in character and in the target language: " +
               "greet them and open the scene with one short question. Never mention this note.]";
+
+    /// <summary>Consigne envoyée quand l'apprenant appuie sur « Répète » ou « Plus lentement ».</summary>
+    public static string? LearnerRequest(string frame) =>
+        frame.Contains("\"repeat\"")
+            ? "[The learner did not catch that. Repeat your last sentence, a little more slowly and clearly, then wait. Never mention this note.]"
+            : frame.Contains("\"slower\"")
+                ? "[The learner asks you to speak more slowly. From now on use slower speech, short sentences and simple words. " +
+                  "Say your last sentence again that way. Never mention this note.]"
+                : null;
 
     private static string Clip(string text) => text.Length > 2000 ? text[..2000] : text;
 

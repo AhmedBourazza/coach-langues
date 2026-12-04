@@ -22,23 +22,28 @@ public class SpeechTranscriber(IHttpClientFactory http, ICoachAiService ai, ICon
         "sous-titres réalisés par la communauté d'amara.org",
     ];
 
-    public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct)
+    /// <summary>Formats compressés que seul Whisper lit (le moteur de secours demande alors du WAV).</summary>
+    private static readonly HashSet<string> WhisperOnly = ["audio/webm", "audio/mp4"];
+
+    /// <param name="context">Dernière réplique entendue : aide Whisper à reconnaître les mots attendus.</param>
+    public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, string? context, CancellationToken ct)
     {
         if (ApiKey is { } key)
         {
             try
             {
-                return await WhisperAsync(key, audio, mimeType, language, ct);
+                return await WhisperAsync(key, audio, mimeType, language, context, ct);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
             {
                 logger.LogWarning("Transcription principale indisponible ({Error}) : passage au moteur de secours", ex.Message);
             }
         }
+        if (WhisperOnly.Contains(mimeType)) throw new UnsupportedAudioFormatException();
         return await ai.TranscribeAsync(audio, mimeType, language, ct);
     }
 
-    private async Task<string> WhisperAsync(string key, byte[] audio, string mimeType, string language, CancellationToken ct)
+    private async Task<string> WhisperAsync(string key, byte[] audio, string mimeType, string language, string? context, CancellationToken ct)
     {
         using var form = new MultipartFormDataContent();
         var file = new ByteArrayContent(audio);
@@ -48,6 +53,8 @@ public class SpeechTranscriber(IHttpClientFactory http, ICoachAiService ai, ICon
         form.Add(new StringContent(language), "language");      // langue apprise : meilleure précision
         form.Add(new StringContent("json"), "response_format");
         form.Add(new StringContent("0"), "temperature");
+        // Contexte de la conversation, pour l'orthographe des mots attendus ; ce que dit l'apprenant reste mot pour mot.
+        if (!string.IsNullOrWhiteSpace(context)) form.Add(new StringContent(context.Trim()), "prompt");
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "audio/transcriptions") { Content = form };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
@@ -65,6 +72,11 @@ public class SpeechTranscriber(IHttpClientFactory http, ICoachAiService ai, ICon
         "audio/ogg" => ".ogg",
         "audio/flac" => ".flac",
         "audio/mpeg" => ".mp3",
+        "audio/webm" => ".webm",
+        "audio/mp4" => ".m4a",
         _ => ".wav",
     };
 }
+
+/// <summary>Le moteur de secours ne lit pas ce format : le navigateur doit renvoyer l'audio en WAV.</summary>
+public class UnsupportedAudioFormatException : Exception;

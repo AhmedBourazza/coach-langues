@@ -51,6 +51,15 @@ public class GeminiLiveClient(IConfiguration config, ILogger<GeminiLiveClient> l
                     {
                         ["parts"] = new JsonArray(new JsonObject { ["text"] = setup.SystemInstruction }),
                     },
+                    // Patience : on attend une vraie pause avant de considérer que l'apprenant a fini.
+                    ["realtimeInputConfig"] = new JsonObject
+                    {
+                        ["automaticActivityDetection"] = new JsonObject
+                        {
+                            ["endOfSpeechSensitivity"] = "END_SENSITIVITY_LOW",
+                            ["silenceDurationMs"] = setup.SilenceMs,
+                        },
+                    },
                     ["inputAudioTranscription"] = new JsonObject(),
                     ["outputAudioTranscription"] = new JsonObject(),
                     ["contextWindowCompression"] = new JsonObject { ["slidingWindow"] = new JsonObject() },

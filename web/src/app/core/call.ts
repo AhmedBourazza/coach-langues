@@ -91,6 +91,11 @@ export class CallService {
     }
   }
 
+  /** Demande au partenaire de répéter, ou de parler plus lentement. */
+  ask(request: 'repeat' | 'slower') {
+    if (this.state() === 'live' && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: request }));
+  }
+
   hangUp() {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'hangup' }));
     this.stopMicrophone();

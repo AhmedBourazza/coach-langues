@@ -38,9 +38,11 @@ export class ApiService {
   }
 
   /** Transcrit un enregistrement WAV de l'apprenant (dans sa langue apprise). */
-  transcribe(wav: Blob) {
+  /** Transcription d'une dictée ; le contexte (dernière réplique du partenaire) aide à reconnaître les mots attendus. */
+  transcribe(audio: Blob, fileName = 'dictee.wav', context?: string) {
     const form = new FormData();
-    form.append('audio', wav, 'dictee.wav');
+    form.append('audio', audio, fileName);
+    if (context) form.append('context', context.slice(0, 300));
     return firstValueFrom(this.http.post<{ text: string }>('/api/speech/transcribe', form));
   }
 

@@ -19,6 +19,10 @@ const RATES: Record<CefrLevel, number> = { A1: 0.8, A2: 0.9, B1: 1, B2: 1.05, C1
 
 const AUTO_READ_KEY = 'coach.autoRead';
 const MAX_RECORDING_MS = 60_000;
+/** Silence après la parole qui termine la dictée. */
+const SILENCE_STOP_MS = 1600;
+/** Sans voix détectée, la dictée s'arrête au bout de ce délai. */
+const NO_SPEECH_STOP_MS = 8000;
 
 /**
  * Voix du coach :
@@ -33,6 +37,8 @@ export class SpeechService {
   private i18n = inject(I18n);
 
   private recorder: MediaRecorder | null = null;
+  private cancelled = false;
+  private heardSpeech = false;
   private recorderTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly canRecord =
@@ -43,6 +49,11 @@ export class SpeechService {
 
   /** Micro ouvert (enregistrement en cours). */
   readonly listening = signal(false);
+  /** Volume du micro (0 à 1), pour l'onde affichée pendant la dictée. */
+  readonly level = signal(0);
+  /** Secondes écoulées depuis le début de la dictée. */
+  readonly elapsed = signal(0);
+  readonly maxSeconds = MAX_RECORDING_MS / 1000;
   /** Enregistrement envoyé au serveur, en attente du texte. */
   readonly transcribing = signal(false);
   /** La dictée passe toujours par un enregistrement : le texte apparaît à la fin. */
@@ -60,10 +71,17 @@ export class SpeechService {
    * Enregistre le micro ; <paramref name="onText"/> reçoit le texte transcrit par le serveur (dans la langue apprise).
    * La promesse se termine après la transcription, ou échoue avec un message lisible.
    */
-  listen(_language: string, onText: (text: string) => void): Promise<void> {
+  listen(_language: string, onText: (text: string) => void, context?: string): Promise<void> {
     this.stopListening();
     this.stopSpeaking(); // ne pas enregistrer la voix du coach
-    return this.record(onText);
+    return this.record(onText, context);
+  }
+
+  /** Annule la dictée en cours : rien n'est envoyé, aucun crédit dépensé. */
+  cancelListening() {
+    if (this.recorder?.state !== 'recording') return;
+    this.cancelled = true;
+    this.recorder.stop();
   }
 
   /** Arrête l'écoute ; en mode enregistrement, l'audio est alors envoyé pour transcription. */
@@ -96,39 +114,55 @@ export class SpeechService {
     this.speakingText.set(null);
   }
 
-  /** Enregistre le micro jusqu'à l'arrêt (ou 1 minute), puis envoie l'audio au serveur pour transcription. */
-  private async record(onText: (text: string) => void): Promise<void> {
+  /**
+   * Enregistre le micro et s'arrête tout seul après un court silence (ou au clic, ou au bout d'1 minute),
+   * puis envoie l'audio compressé au serveur pour transcription.
+   */
+  private async record(onText: (text: string) => void, context?: string): Promise<void> {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
     } catch (e) {
       const name = (e as DOMException)?.name;
       throw new Error(name === 'NotFoundError' ? errorMessage('audio-capture', this.i18n) : errorMessage('not-allowed', this.i18n));
     }
 
-    const recorder = new MediaRecorder(stream);
+    const recorder = new MediaRecorder(stream, pickRecorderOptions());
     const chunks: Blob[] = [];
     this.recorder = recorder;
+    this.cancelled = false;
     recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
 
     const stopped = new Promise<void>(resolve => (recorder.onstop = () => resolve()));
     recorder.start();
-    this.listening.set(true);
+    const stopMeter = this.watchLevel(stream);
+    this.zone.run(() => { this.listening.set(true); this.elapsed.set(0); });
     this.recorderTimer = setTimeout(() => this.stopListening(), MAX_RECORDING_MS);
 
     await stopped;
+    stopMeter();
     if (this.recorderTimer) clearTimeout(this.recorderTimer);
     stream.getTracks().forEach(t => t.stop());
     this.recorder = null;
-    this.zone.run(() => this.listening.set(false));
+    this.zone.run(() => { this.listening.set(false); this.level.set(0); });
 
     const recording = new Blob(chunks, { type: recorder.mimeType });
-    if (recording.size < 1000) return; // clic trop court, rien à transcrire
+    if (this.cancelled || recording.size < 1000) return; // annulé, ou clic trop court
+    if (!this.heardSpeech) throw new UserFacingError(this.i18n.t('speech.nothingHeard'));
 
     this.zone.run(() => this.transcribing.set(true));
     try {
-      const wav = await toWav16kMono(recording);
-      const { text } = await this.api.transcribe(wav);
+      let text: string;
+      try {
+        // Format compressé du navigateur (Opus, AAC) : jusqu'à 20 fois plus léger que le WAV.
+        ({ text } = await this.api.transcribe(recording, fileName(recording.type), context));
+      } catch (e) {
+        // Le moteur de secours n'accepte pas ce format : on renvoie en WAV.
+        if (!(e instanceof HttpErrorResponse && e.status === 415)) throw e;
+        ({ text } = await this.api.transcribe(await toWav16kMono(recording), 'dictee.wav', context));
+      }
       this.zone.run(() => {
         if (text.trim()) onText(text.trim());
       });
@@ -141,6 +175,56 @@ export class SpeechService {
       this.zone.run(() => this.transcribing.set(false));
     }
   }
+
+  /**
+   * Mesure le volume du micro (pour l'onde affichée) et détecte la fin de la parole :
+   * après avoir entendu la voix, 1,6 s de silence arrête l'enregistrement. Sans voix pendant 8 s, on arrête aussi.
+   */
+  private watchLevel(stream: MediaStream): () => void {
+    this.heardSpeech = false;
+    let ctx: AudioContext;
+    try { ctx = new AudioContext(); } catch { return () => {}; }
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Float32Array(analyser.fftSize);
+    const started = performance.now();
+    let lastVoice = started;
+    let noise = 0.01; // bruit de fond estimé au début
+    let frame = 0;
+
+    const tick = () => {
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0;
+      for (const v of data) sum += v * v;
+      const rms = Math.sqrt(sum / data.length);
+      const now = performance.now();
+      if (now - started < 300) noise = Math.max(noise, rms); // calibrage sur les premières millisecondes
+      const voice = rms > Math.max(0.02, noise * 2.5);
+      if (voice) { this.heardSpeech = true; lastVoice = now; }
+
+      this.zone.run(() => {
+        this.level.set(Math.min(1, rms * 8));
+        this.elapsed.set(Math.floor((now - started) / 1000));
+      });
+      if (this.heardSpeech && now - lastVoice > SILENCE_STOP_MS) return this.stopListening();
+      if (!this.heardSpeech && now - started > NO_SPEECH_STOP_MS) return this.stopListening();
+      frame = requestAnimationFrame(tick);
+    };
+    this.zone.runOutsideAngular(() => (frame = requestAnimationFrame(tick)));
+    return () => { cancelAnimationFrame(frame); ctx.close().catch(() => {}); };
+  }
+}
+
+/** Opus (WebM/Ogg) si possible, sinon AAC (Safari) ; à défaut, le format par défaut du navigateur. */
+function pickRecorderOptions(): MediaRecorderOptions | undefined {
+  const types = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  const mimeType = types.find(t => MediaRecorder.isTypeSupported?.(t));
+  return mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined;
+}
+
+function fileName(type: string) {
+  return type.includes('ogg') ? 'dictee.ogg' : type.includes('mp4') ? 'dictee.m4a' : 'dictee.webm';
 }
 
 class UserFacingError extends Error {}

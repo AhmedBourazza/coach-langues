@@ -341,9 +341,11 @@ export class ScenePage implements OnInit, OnDestroy {
     const before = this.text.trim();
     this.error.set(null);
     try {
+      // La dernière réplique du partenaire aide à reconnaître les mots attendus.
+      const partner = this.session()?.messages.filter(m => m.role === 'Assistant').at(-1)?.content;
       await this.speech.listen(this.language(), heard => {
         this.text = before ? `${before} ${heard}` : heard;
-      });
+      }, partner);
     } catch (e) {
       this.error.set((e as Error).message);
     }

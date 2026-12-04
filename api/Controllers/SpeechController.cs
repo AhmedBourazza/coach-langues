@@ -17,11 +17,11 @@ public record TranscriptionDto(string Text);
 public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, CreditService credits) : ControllerBase
 {
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono
-    private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac"];
+    private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac", "audio/webm", "video/webm", "audio/mp4", "audio/x-m4a"];
 
     [HttpPost("transcribe")]
     [RequestSizeLimit(MaxBytes + 64 * 1024)]
-    public async Task<ActionResult<TranscriptionDto>> Transcribe(IFormFile audio, CancellationToken ct)
+    public async Task<ActionResult<TranscriptionDto>> Transcribe(IFormFile audio, [FromForm] string? context, CancellationToken ct)
     {
         if (audio.Length == 0) return BadRequest(new { message = "Enregistrement vide." });
         if (audio.Length > MaxBytes) return BadRequest(new { message = "Enregistrement trop long : parle moins de 2 minutes." });
@@ -47,7 +47,14 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
         if (spend.Error is not null) return spend.Error;
         try
         {
-            return new TranscriptionDto(await transcriber.TranscribeAsync(bytes, realType, language, ct));
+            var hint = context is { Length: > 0 } ? context[..Math.Min(context.Length, 300)] : null;
+            return new TranscriptionDto(await transcriber.TranscribeAsync(bytes, realType, language, hint, ct));
+        }
+        catch (UnsupportedAudioFormatException)
+        {
+            // Le moteur de secours ne lit pas ce format compressé : le navigateur renverra en WAV.
+            await credits.RefundAsync(spend.SpendId);
+            return StatusCode(415, new { message = "Format audio non pris en charge.", code = "needs_wav" });
         }
         catch (CoachAiException ex)
         {
@@ -56,13 +63,15 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
         }
     }
 
-    /// <summary>Reconnaît WAV, Ogg, FLAC et MP3 à leurs premiers octets ; null si ce n'est aucun d'eux.</summary>
+    /// <summary>Reconnaît WAV, Ogg, FLAC, MP3, WebM et MP4 à leurs premiers octets ; null si ce n'est aucun d'eux.</summary>
     internal static string? DetectAudioType(ReadOnlySpan<byte> b)
     {
         if (b.Length < 12) return null;
         if (b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WAVE"u8)) return "audio/wav";
         if (b[..4].SequenceEqual("OggS"u8)) return "audio/ogg";
         if (b[..4].SequenceEqual("fLaC"u8)) return "audio/flac";
+        if (b[..4].SequenceEqual(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 })) return "audio/webm"; // WebM/Matroska (Chrome, Firefox)
+        if (b[4..8].SequenceEqual("ftyp"u8)) return "audio/mp4";                                // MP4/M4A (Safari)
         if (b[..3].SequenceEqual("ID3"u8) || (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0)) return "audio/mpeg";
         return null;
     }

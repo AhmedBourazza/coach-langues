@@ -59,6 +59,8 @@ import { TextKey } from '../core/i18n/en';
                       (click)="call.toggleMute()" [attr.aria-pressed]="call.muted()">
                 {{ call.muted() ? i18n.t('call.muted') : i18n.t('call.mic') }}
               </button>
+              <button type="button" class="secondary" [disabled]="call.state() !== 'live'" (click)="call.ask('repeat')">{{ i18n.t('call.repeat') }}</button>
+              <button type="button" class="secondary" [disabled]="call.state() !== 'live'" (click)="call.ask('slower')">{{ i18n.t('call.slower') }}</button>
               <button type="button" class="hangup" (click)="call.hangUp()">{{ i18n.t('call.hangup') }}</button>
             } @else {
               <button type="button" class="primary" (click)="closed.emit()">{{ i18n.t('call.back') }}</button>

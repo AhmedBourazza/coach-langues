@@ -4,13 +4,14 @@ import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { I18n, SITE_LANGS, SiteLang } from './core/i18n';
 import { CreditsComponent } from './core/credits';
+import { DictationBarComponent } from './core/dictation-bar.component';
 import { LogoComponent } from './core/logo.component';
 import { SignatureComponent } from './core/signature.component';
 import { ThemeService } from './core/theme';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent, DictationBarComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

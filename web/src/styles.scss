@@ -747,6 +747,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .call-actions {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 16px;
   .selected { background: var(--paper-3); }
@@ -1945,3 +1946,29 @@ body { overflow-x: clip; }
 }
 .google-slot { min-height: 44px; display: flex; justify-content: center; }
 .google-note { margin: 0; text-align: center; }
+
+/* Bandeau de dictée (onde, chrono, annulation) */
+.dictation-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  translate: -50% 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: 4px 4px 0 var(--ink);
+  animation: rise .25s ease both;
+}
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #c62828; animation: rec-pulse 1.2s ease-in-out infinite; flex: none; }
+.wave { display: flex; align-items: center; gap: 3px; height: 26px; i { width: 4px; border-radius: 3px; background: var(--vermilion); transition: height .08s linear; } }
+.dictation-time { font-family: var(--mono); font-size: .85rem; white-space: nowrap; }
+.dictation-hint { font-size: .85rem; color: var(--ink-soft); }
+.dictation-stop { border: 1.5px solid var(--ink); background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 5px 14px; font-weight: 700; cursor: pointer; }
+.dictation-cancel { border: 0; background: transparent; color: var(--ink-soft); font-size: 1rem; cursor: pointer; padding: 4px 8px; &:hover { color: var(--ink); } }
+@media (max-width: 600px) { .dictation-hint { display: none; } .dictation-bar { bottom: 84px; } }
