@@ -2064,3 +2064,20 @@ body { overflow-x: clip; }
 .dictation-stop { border: 1.5px solid var(--ink); background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 5px 14px; font-weight: 700; cursor: pointer; }
 .dictation-cancel { border: 0; background: transparent; color: var(--ink-soft); font-size: 1rem; cursor: pointer; padding: 4px 8px; &:hover { color: var(--ink); } }
 @media (max-width: 600px) { .dictation-hint { display: none; } .dictation-bar { bottom: 84px; } }
+
+/* ---------- Redis-le mieux ---------- */
+.say-again { margin-top: 8px; }
+.say-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.say-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1.5px solid var(--vermilion); background: var(--vermilion); color: #fff; font-size: .85rem; font-weight: 600;
+  &.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+  &:disabled { opacity: .5; }
+}
+.say-result {
+  margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--paper-2); line-height: 1.8;
+  .w { border-radius: 4px; padding: 1px 3px; }
+  .ok { color: #2e7d32; }
+  .miss { border: 0; font: inherit; background: color-mix(in srgb, #c62828 18%, transparent); color: #e57373; text-decoration: underline dotted; cursor: pointer; }
+}
+.say-verdict { margin: 0; font-size: .88rem; color: var(--ink-soft); text-align: end; &.good { color: #2e7d32; } strong { margin-inline-end: 6px; } }

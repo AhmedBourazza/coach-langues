@@ -13,11 +13,12 @@ import { SpeechService } from '../core/speech.service';
 import { CallService } from '../core/call';
 import { CallPanelComponent } from './call-panel.component';
 import { SessionSummaryComponent } from './session-summary.component';
+import { SayAgainComponent } from '../core/say-again.component';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, SayAgainComponent],
   template: `
     @if (session(); as s) {
       <header class="sc-head">
@@ -114,16 +115,14 @@ import { SessionSummaryComponent } from './session-summary.component';
                       <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('natural.title') }}</span>
                       <p dir="auto">{{ m.natural }}</p>
                       <div class="sc-natural-actions">
-                        @if (speech.canSpeak) {
-                          <button type="button" (click)="toggleSpeak(m.natural)">
-                            <app-icon [name]="speech.speakingText() === m.natural ? 'stop' : 'volume'" [size]="15" /> {{ i18n.t('natural.listen') }}
-                          </button>
-                        }
                         <button type="button" (click)="useNatural(m.natural)" [disabled]="sending()">
                           <app-icon name="send" [size]="15" /> {{ i18n.t('natural.use') }}
                         </button>
                       </div>
                     </div>
+                  }
+                  @if ((m.corrections.length || m.natural) && m.id !== 'pending') {
+                    <app-say-again [target]="betterLine(m)" [language]="language()" />
                   }
                   @if (!m.corrections.length && !m.natural && !m.unchecked && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
@@ -382,6 +381,12 @@ export class ScenePage implements OnInit, OnDestroy {
     }
   }
 
+  /** La phrase à redire : la version naturelle, sinon la phrase avec les corrections appliquées. */
+  betterLine(m: Message) {
+    if (m.natural) return m.natural;
+    return m.corrections.reduce((line, c) => (c.original && line.includes(c.original) ? line.replace(c.original, c.corrected) : line), m.content);
+  }
+
   /** Reprend la version naturelle dans le champ : l'apprenant peut la relire, l'adapter et la renvoyer. */
   useNatural(text: string) {
     this.text = text;
@@ -412,7 +417,7 @@ export class ScenePage implements OnInit, OnDestroy {
     this.speech.speak(text, this.language(), this.auth.profile()?.level);
   }
 
-  private language() {
+  language() {
     return this.session()?.targetLanguage ?? this.auth.profile()?.targetLanguage ?? 'en';
   }
 }
