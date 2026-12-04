@@ -99,7 +99,7 @@ import { SayAgainComponent } from '../core/say-again.component';
                     @if (speech.canSpeak) {
                       <button type="button" class="sc-listen" [class.playing]="speech.speakingText() === m.content" (click)="toggleSpeak(m.content)"
                               [attr.aria-label]="speech.speakingText() === m.content ? i18n.t('common.stopListening') : i18n.t('common.listen')">
-                        <app-icon [name]="speech.speakingText() === m.content ? 'stop' : 'volume'" [size]="16" />
+                        @if (speech.preparingText() === m.content) { <span class="spinner sm" aria-hidden="true"></span> } @else { <app-icon [name]="speech.speakingText() === m.content ? 'stop' : 'volume'" [size]="16" /> }
                       </button>
                     }
                   </div>

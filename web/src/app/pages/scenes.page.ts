@@ -31,6 +31,11 @@ import { TextKey } from '../core/i18n/en';
     @if (error()) { <p class="error">{{ error() }}</p> }
 
 
+    @if (!scenarios().length && !error()) {
+      <div class="scene-grid" aria-busy="true">
+        @for (k of [1, 2, 3, 4, 5, 6]; track k) { <div class="skeleton sk-scene"></div> }
+      </div>
+    } @else {
     <div class="scene-grid">
       @for (s of scenarios(); track s.id; let i = $index) {
         <button type="button" class="photo-ticket scene-card"
@@ -57,6 +62,7 @@ import { TextKey } from '../core/i18n/en';
         }
       }
     </div>
+    }
   `,
 })
 export class ScenesPage implements OnInit {

@@ -72,6 +72,7 @@
   </div>
 }
 
+@if (loading.busy()) { <div class="top-loader" role="progressbar" aria-label="…"></div> }
 <main class="container">
   <router-outlet />
 </main>

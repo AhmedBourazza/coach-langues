@@ -51,7 +51,7 @@ import { GameEndComponent } from './game-end.component';
           </div>
           <div class="row-actions shadow-actions">
             <button type="button" class="secondary" (click)="play(line.text)">
-              <app-icon [name]="speech.speakingText() === line.text ? 'stop' : 'volume'" [size]="18" /> {{ i18n.t('shadow.listen') }}
+              @if (speech.preparingText() === line.text) { <span class="spinner sm" aria-hidden="true"></span> } @else { <app-icon [name]="speech.speakingText() === line.text ? 'stop' : 'volume'" [size]="18" /> } {{ i18n.t('shadow.listen') }}
             </button>
             <button type="button" class="primary" [disabled]="speech.listening() || speech.transcribing()" (click)="repeat(line.text)">
               <app-icon name="mic" [size]="18" /> {{ i18n.t('shadow.repeat') }} <app-cost action="transcribe" />

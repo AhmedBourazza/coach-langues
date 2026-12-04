@@ -73,7 +73,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
         }
         @if (speech.canSpeak) {
           <button type="button" class="say-btn ghost" (click)="listen(target())">
-            <app-icon [name]="speech.speakingText() === target() ? 'stop' : 'volume'" [size]="15" /> {{ i18n.t('natural.listen') }}
+            @if (speech.preparingText() === target()) { <span class="spinner sm" aria-hidden="true"></span> } @else { <app-icon [name]="speech.speakingText() === target() ? 'stop' : 'volume'" [size]="15" /> } {{ i18n.t('natural.listen') }}
           </button>
         }
       </div>

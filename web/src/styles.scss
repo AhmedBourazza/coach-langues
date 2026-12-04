@@ -2354,3 +2354,17 @@ body { overflow-x: clip; }
   .oral-tiles > div { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); }
   .oral-chart { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper-2); }
 }
+
+/* ---------- Chargements ---------- */
+.top-loader {
+  position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 1000; overflow: hidden; pointer-events: none;
+  background: color-mix(in srgb, var(--vermilion) 20%, transparent);
+  animation: top-loader-in .2s .25s both; /* invisible pour les réponses rapides */
+  &::before { content: ''; position: absolute; inset-block: 0; width: 40%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--vermilion), var(--mustard)); animation: top-loader-run 1s ease-in-out infinite; }
+}
+@keyframes top-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes top-loader-run { from { inset-inline-start: -40%; } to { inset-inline-start: 100%; } }
+.spinner.sm { width: 14px; height: 14px; border-width: 2px; }
+.sk-scene { aspect-ratio: 4 / 3.6; border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .top-loader::before { animation-duration: 3s; } }

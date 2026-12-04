@@ -1,3 +1,4 @@
+import { LoadingService } from './core/loading';
 import { IconComponent } from './core/icon.component';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -20,6 +21,7 @@ export class App {
   protected auth = inject(AuthService);
   protected i18n = inject(I18n);
   protected theme = inject(ThemeService);
+  protected loading = inject(LoadingService);
   protected langs = SITE_LANGS;
 
   protected menuOpen = signal(false);   // menu mobile

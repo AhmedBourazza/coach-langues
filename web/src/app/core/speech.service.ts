@@ -66,6 +66,8 @@ export class SpeechService {
   /** La dictée passe toujours par un enregistrement : le texte apparaît à la fin. */
   readonly recordMode = signal(true);
   readonly speakingText = signal<string | null>(null);
+  /** Phrase dont l'audio est en préparation (afficher un loader sur son bouton). */
+  readonly preparingText = signal<string | null>(null);
   readonly autoRead = signal(readFlag(AUTO_READ_KEY, localStorageSafe()));
 
   setAutoRead(on: boolean) {
@@ -111,6 +113,7 @@ export class SpeechService {
     if (typeof globalThis.Audio === 'undefined' || Date.now() < this.serverVoiceOffUntil) return false;
     let url = this.audioCache.get(text);
     if (!url) {
+      this.preparingText.set(text);
       try {
         const blob = await firstValueFrom(this.http.post('/api/speech/speak', { text }, { responseType: 'blob' }));
         url = URL.createObjectURL(blob);
@@ -122,6 +125,8 @@ export class SpeechService {
       } catch (e) {
         if (e instanceof HttpErrorResponse && e.status !== 429) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;
         return false;
+      } finally {
+        if (this.preparingText() === text) this.preparingText.set(null);
       }
     }
     if (this.speakingText() !== text) return true; // arrêté entre-temps
@@ -150,6 +155,7 @@ export class SpeechService {
   }
 
   stopSpeaking() {
+    this.preparingText.set(null);
     this.audio?.pause();
     this.audio = null;
     globalThis.speechSynthesis?.cancel();
