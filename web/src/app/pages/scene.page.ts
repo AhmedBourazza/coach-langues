@@ -1,5 +1,5 @@
 import { CostComponent } from '../core/credits';
-import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
@@ -33,17 +33,30 @@ import { SayAgainComponent } from '../core/say-again.component';
           @if (!summary()) { <p class="sc-goal-line"><app-icon name="target" [size]="15" /> {{ sceneDesc() }}</p> }
         </div>
         <div class="sc-actions">
-          @if (speech.canSpeak && !summary()) {
-            <button type="button" class="sc-chip" [class.on]="speech.autoRead()" [attr.aria-pressed]="speech.autoRead()"
-                    (click)="speech.setAutoRead(!speech.autoRead())" [title]="i18n.t('scene.autoTitle')">
-              <app-icon [name]="speech.autoRead() ? 'volume' : 'volume-off'" [size]="18" /> {{ i18n.t('scene.auto') }}
+          @if (!summary()) {
+            <button type="button" class="sc-chip" (click)="wordsOpen.set(!wordsOpen()); moreOpen.set(false)" [attr.aria-expanded]="wordsOpen()"
+                    [title]="i18n.t('scene.notebookAria')" [attr.aria-label]="i18n.t('scene.notebookAria')">
+              <app-icon name="book" [size]="18" /> {{ words().length }}
             </button>
-          }
-          @if (hasLearnerMessages() && !summary()) {
-            <button type="button" class="sc-chip strong" [disabled]="ending() || sending()" (click)="end()">
-              @if (ending()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="flag" [size]="18" /> }
-              {{ i18n.t('scene.review') }}
-            </button>
+            <div class="sc-more">
+              <button type="button" class="sc-chip" (click)="moreOpen.set(!moreOpen()); wordsOpen.set(false)" [attr.aria-expanded]="moreOpen()"
+                      aria-haspopup="menu" [attr.aria-label]="i18n.t('scene.more')"><app-icon name="more" [size]="18" /></button>
+              @if (moreOpen()) {
+                <div class="sc-more-menu" role="menu">
+                  @if (speech.canSpeak) {
+                    <button role="menuitemcheckbox" type="button" [attr.aria-checked]="speech.autoRead()" (click)="speech.setAutoRead(!speech.autoRead())">
+                      <app-icon [name]="speech.autoRead() ? 'volume' : 'volume-off'" [size]="16" /> {{ i18n.t('scene.autoTitle') }}
+                      <span class="sw" [class.on]="speech.autoRead()"></span>
+                    </button>
+                  }
+                  @if (hasLearnerMessages()) {
+                    <button role="menuitem" type="button" [disabled]="ending() || sending()" (click)="moreOpen.set(false); end()">
+                      <app-icon name="flag" [size]="16" /> {{ i18n.t('scene.review') }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
           }
         </div>
       </header>
@@ -199,6 +212,16 @@ export class ScenePage implements OnInit, OnDestroy {
   lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   consentOpen = signal(false);
   wordsOpen = signal(false);
+  moreOpen = signal(false);
+
+  /** Un clic ailleurs ferme le menu ⋯ et le carnet. */
+  @HostListener('document:click', ['$event'])
+  closePopovers(e: Event) {
+    const t = e.target as HTMLElement | null;
+    if (t?.closest('.sc-actions, .sc-words')) return;
+    this.moreOpen.set(false);
+    this.wordsOpen.set(false);
+  }
 
   /** Identifiant de la conversation, lié au paramètre de route :id. */
   id = input.required<string>();

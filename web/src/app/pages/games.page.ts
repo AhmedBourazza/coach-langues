@@ -21,14 +21,13 @@ import { apiError } from '../core/models';
       <div class="gm-grid">
         @for (g of games; track g.id) {
           <a class="gm-card" [class]="'gm-card ' + g.id" [routerLink]="['/jeux', g.route]">
-            <span class="gm-art" aria-hidden="true"><app-icon [name]="g.icon" [size]="24" /></span>
+            <span class="gm-art" aria-hidden="true">
+              <app-icon [name]="g.icon" [size]="44" />
+              @if (best(g.id) !== null) { <span class="gm-best-tag">🏆 {{ best(g.id) }}</span> }
+            </span>
             <span class="gm-body">
               <strong>{{ i18n.t(g.title) }}</strong>
               <span class="muted small">{{ i18n.t(g.desc) }}</span>
-              <span class="gm-meta">
-                <span class="badge">{{ i18n.t(g.skill) }}</span>
-                @if (best(g.id) !== null) { <span class="gm-best">🏆 {{ best(g.id) }}{{ g.id === 'words' ? '' : ' / 100' }}</span> }
-              </span>
             </span>
           </a>
         }

@@ -12,6 +12,7 @@
 
   <div class="nav-tools">
     @if (auth.profile()) { <app-credits /> }
+    @if (!auth.profile()) {
     <label class="lang-select">
       <span class="sr-only">{{ i18n.t('lang.choose') }}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z" /></svg>
@@ -29,6 +30,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
       }
     </button>
+    }
 
     @if (auth.profile(); as p) {
       <div class="account">
@@ -41,14 +43,21 @@
               <span class="muted small"><bdi>{{ p.email }}</bdi></span>
             </div>
             <a role="menuitem" routerLink="/profil">{{ i18n.t('nav.profile') }}</a>
+            <div class="account-row">
+              <span>{{ i18n.t('lang.choose') }}</span>
+              <span class="seg">
+                @for (l of langs; track l.code) {
+                  <button type="button" [class.on]="l.code === i18n.lang()" (click)="setLang(l.code)">{{ l.short }}</button>
+                }
+              </span>
+            </div>
+            <button role="menuitem" type="button" (click)="theme.toggle()">
+              {{ theme.theme() === 'dark' ? i18n.t('theme.toLight') : i18n.t('theme.toDark') }}
+            </button>
             <button role="menuitem" type="button" (click)="logout()">{{ i18n.t('nav.logout') }}</button>
           </div>
         }
       </div>
-      <button type="button" class="icon-btn burger" (click)="menuOpen.set(!menuOpen()); $event.stopPropagation()"
-              [attr.aria-expanded]="menuOpen()" [attr.aria-label]="i18n.t('nav.menu')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-      </button>
     } @else {
       <a routerLink="/login" class="nav-text">{{ i18n.t('nav.login') }}</a>
       <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="nav-cta">{{ i18n.t('nav.start') }}</a>

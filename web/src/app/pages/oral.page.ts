@@ -75,8 +75,9 @@ interface Speaking {
         <div><strong>{{ d.calls }}</strong><span>{{ i18n.t('oral.calls') }}</span></div>
       </div>
 
-      <h2 class="oral-h2">{{ i18n.t('oral.trend') }}</h2>
       @if (d.history.length) {
+        <details class="review-more oral-trend">
+          <summary>{{ i18n.t('oral.trend') }}</summary>
         <div class="oral-charts">
           @for (c of charts(); track c.label) {
             <figure class="oral-chart">
@@ -88,13 +89,9 @@ interface Speaking {
             </figure>
           }
         </div>
-      } @else {
-        <p class="muted">{{ i18n.t('oral.trendEmpty') }}</p>
+        </details>
       }
 
-      <a class="oral-shadow" routerLink="/jeux/repete">
-        <app-icon name="repeat" [size]="22" /> <span>{{ i18n.t('oral.shadowing') }}</span> <strong>{{ i18n.t('oral.shadowingBtn') }} →</strong>
-      </a>
     } @else if (!error()) {
       <div class="un-loading" aria-busy="true"><span class="spinner"></span></div>
     }

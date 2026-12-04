@@ -19,7 +19,7 @@ import { TextKey } from '../core/i18n/en';
         <p class="page-sub">{{ i18n.t('scenes.sub') }}</p>
       </div>
       <div class="coach-controls">
-        <label class="level-picker"><span class="eyebrow">{{ i18n.t('scenes.level') }}</span>
+        <label class="level-picker"><span class="sr-only">{{ i18n.t('scenes.level') }}</span>
           <select name="level" [ngModel]="auth.profile()?.level" (ngModelChange)="changeLevel($event)" [disabled]="savingLevel()">
             @for (l of levels; track l) { <option [value]="l">{{ levelLabel(l) }}</option> }
           </select>
@@ -30,12 +30,6 @@ import { TextKey } from '../core/i18n/en';
     @if (levelNotice()) { <p class="ok small">{{ levelNotice() }}</p> }
     @if (error()) { <p class="error">{{ error() }}</p> }
 
-    @if (current(); as c) {
-      <div class="resume-bar">
-        <span><span class="eyebrow">{{ i18n.t('scenes.inProgress') }}</span> {{ title(c.scenario) }}</span>
-        <button type="button" class="primary" (click)="resume(c)">{{ i18n.t('scenes.resume') }}</button>
-      </div>
-    }
 
     <div class="scene-grid">
       @for (s of scenarios(); track s.id; let i = $index) {
