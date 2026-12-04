@@ -24,8 +24,8 @@ type Tab = 'all' | 'due' | 'mastered';
     <div class="nb">
       <header class="nb-head">
         <div>
-          <span class="eyebrow">{{ data() ? lang(data()!.language) : '' }}</span>
           <h1>{{ i18n.t('vocab.title') }} <em>{{ i18n.t('vocab.titleEm') }}</em></h1>
+          <p class="page-sub">{{ i18n.t('vocab.sub') }}</p>
         </div>
       </header>
 

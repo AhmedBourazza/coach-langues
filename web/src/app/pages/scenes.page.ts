@@ -1,4 +1,3 @@
-import { CostComponent } from '../core/credits';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -12,11 +11,12 @@ import { TextKey } from '../core/i18n/en';
 /** Grille des scènes : choisir une scène ouvre la page de chat. */
 @Component({
   selector: 'app-scenes',
-  imports: [FormsModule, CostComponent],
+  imports: [FormsModule],
   template: `
     <header class="coach-head">
       <div>
         <h1>{{ i18n.t('scenes.title') }} <em>{{ lang(auth.profile()?.targetLanguage ?? 'en') }}</em></h1>
+        <p class="page-sub">{{ i18n.t('scenes.sub') }}</p>
       </div>
       <div class="coach-controls">
         <label class="level-picker"><span class="eyebrow">{{ i18n.t('scenes.level') }}</span>
@@ -45,14 +45,12 @@ import { TextKey } from '../core/i18n/en';
                 (click)="open(s)">
           <img [src]="img(s.slug)" [alt]="text(s, 'alt')" loading="lazy" width="600" height="450" />
           <span class="card-body">
-            <span class="scene-no">
-              SC. {{ (i + 1).toString().padStart(2, '0') }}
-              <span>
+            @if (current()?.scenario?.id === s.id || above(s)) {
+              <span class="scene-no">
                 @if (current()?.scenario?.id === s.id) { <span class="badge live">{{ i18n.t('scenes.inProgress') }}</span> }
                 @if (above(s)) { <span class="badge" [title]="i18n.t('scenes.harder')">{{ s.minLevel }}</span> }
-                @if (current()?.scenario?.id !== s.id) { <app-cost action="scene_start" /> }
               </span>
-            </span>
+            }
             <span class="scene-title">{{ title(s) }}</span>
             <span class="scene-role">{{ starting() === s.id ? i18n.t('scenes.curtain') : i18n.t('scenes.with', { role: lower(text(s, 'role')) }) }}</span>
           </span>

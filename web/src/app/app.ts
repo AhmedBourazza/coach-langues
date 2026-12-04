@@ -1,3 +1,4 @@
+import { IconComponent } from './core/icon.component';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -11,7 +12,7 @@ import { ThemeService } from './core/theme';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent, DictationBarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent, DictationBarComponent, IconComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

@@ -25,5 +25,5 @@ export const onboardingGuard: CanActivateFn = async () => {
 export const guestGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const profile = await inject(AuthService).ensureProfile();
-  return profile ? router.parseUrl('/scenes') : true;
+  return profile ? router.parseUrl('/aujourdhui') : true;
 };

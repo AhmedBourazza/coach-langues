@@ -42,6 +42,6 @@ describe('guards', () => {
   it('laisse passer un utilisateur prêt et l’éloigne de la page de connexion', async () => {
     current = profile(true);
     expect(url(await run(appGuard))).toBeTrue();
-    expect(url(await run(guestGuard))).toBe('/scenes');
+    expect(url(await run(guestGuard))).toBe('/aujourdhui');
   });
 });

@@ -90,7 +90,7 @@ export class LoginPage {
     this.error.set(null);
     try {
       await this.auth.google(credential);
-      this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/scenes' : '/onboarding');
+      this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/aujourdhui' : '/onboarding');
     } catch (e) {
       this.error.set(apiError(e));
     } finally {
@@ -104,7 +104,7 @@ export class LoginPage {
     try {
       if (this.mode() === 'login') await this.auth.login(this.email, this.password);
       else await this.auth.register(this.email, this.password, this.displayName, this.acceptTerms);
-      this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/scenes' : '/onboarding');
+      this.router.navigateByUrl(this.auth.profile()?.onboardingDone ? '/aujourdhui' : '/onboarding');
     } catch (e) {
       this.error.set(apiError(e));
     } finally {

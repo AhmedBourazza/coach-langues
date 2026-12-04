@@ -8,7 +8,7 @@
   padding: 12px max(20px, calc((100% - 1080px) / 2));
   background: color-mix(in srgb, var(--paper) 88%, transparent);
   backdrop-filter: blur(8px);
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
 }
 
 .brand { text-decoration: none; color: var(--ink); flex: none; }
@@ -19,16 +19,18 @@
   margin-inline-start: 8px;
 
   a {
-    font-family: var(--mono);
-    font-size: .76rem;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: .92rem;
+    font-weight: 600;
+    color: var(--ink-soft);
     text-decoration: none;
     padding: 8px 12px;
-    border-radius: 999px;
-    &:hover { background: var(--paper-3); }
-    &.active { background: var(--ink); color: var(--on-ink); }
+    border-radius: 10px;
+    &:hover { background: var(--paper-3); color: var(--ink); }
+    &.active { background: color-mix(in srgb, var(--vermilion) 12%, transparent); color: var(--vermilion); }
+    &:focus-visible { outline: 2px solid var(--vermilion); outline-offset: 2px; }
   }
 }
 
@@ -158,22 +160,24 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 }
 
 @media (max-width: 680px) {
-  .topbar { padding: 10px 16px; gap: 10px; }
+  .topbar { padding: 10px 16px; gap: 10px; backdrop-filter: none; background: var(--paper); }
   .container { padding: 18px 16px 32px; }
-  .burger { display: inline-flex; }
+  .burger { display: none; }
+  /* Mobile : barre d'onglets fixe en bas, comme une application. */
   .nav-links {
-    display: none;
-    position: absolute;
-    top: 100%;
+    position: fixed;
+    bottom: 0;
     inset-inline: 0;
+    z-index: 45;
     margin: 0;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 16px 14px;
-    background: var(--paper);
-    border-bottom: 1.5px solid var(--ink);
-    &.open { display: flex; }
-    a { padding: 12px; font-size: .82rem; }
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: var(--paper-2);
+    border-top: 1px solid var(--rule);
+    a { flex-direction: column; gap: 3px; padding: 6px 2px; font-size: .7rem; border-radius: 10px; justify-content: center; }
+    a.active { background: none; }
   }
   .nav-text { display: none; }
   .lang-select svg { display: none; }

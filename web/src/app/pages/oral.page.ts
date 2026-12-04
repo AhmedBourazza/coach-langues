@@ -7,7 +7,7 @@ import { CostComponent } from '../core/credits';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
-import { Scenario, apiError } from '../core/models';
+import { Scenario, Session, apiError } from '../core/models';
 import { sceneImage, sceneText } from '../core/scenes';
 
 interface CallStat {
@@ -26,7 +26,10 @@ interface Speaking {
   selector: 'app-oral',
   imports: [RouterLink, IconComponent, CostComponent],
   template: `
-    <h1 class="page-title">{{ i18n.t('oral.title') }}</h1>
+    <header class="page-head">
+      <h1>{{ i18n.t('oral.title') }}</h1>
+      <p class="page-sub">{{ i18n.t('oral.sub') }}</p>
+    </header>
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (data(); as d) {
@@ -46,6 +49,25 @@ interface Speaking {
           }
         </div>
       </section>
+
+      @if (current() || due() > 0) {
+        <div class="today-next">
+          @if (current(); as c) {
+            <a class="today-card" [routerLink]="['/scene', c.id]">
+              <img [src]="img(c.scenario.slug)" alt="" width="56" height="56" />
+              <span><span class="muted small">{{ i18n.t('scenes.inProgress') }}</span><strong>{{ text(c.scenario.slug, 'title') }}</strong></span>
+              <span class="go">{{ i18n.t('scenes.resume') }}</span>
+            </a>
+          }
+          @if (due() > 0) {
+            <a class="today-card" routerLink="/vocabulaire">
+              <span class="today-icon"><app-icon name="cards" [size]="22" /></span>
+              <span><span class="muted small">{{ i18n.t('nav.notebook') }}</span><strong>{{ due() }} {{ i18n.t('vocab.due') }}</strong></span>
+              <span class="go">→</span>
+            </a>
+          }
+        </div>
+      }
 
       <div class="report-tiles oral-tiles">
         <div><strong>🔥 {{ d.challenge.streak }}</strong><span>{{ i18n.t('oral.streak') }}</span></div>
@@ -90,6 +112,8 @@ export class OralPage implements OnInit {
   scenarios = signal<Scenario[]>([]);
   error = signal<string | null>(null);
   starting = signal(false);
+  current = signal<Session | null>(null);
+  due = signal(0);
 
   scene = computed(() => this.scenarios().find(s => s.id === this.data()?.challenge.scenarioId) ?? null);
   todayPercent = computed(() => {
@@ -119,6 +143,9 @@ export class OralPage implements OnInit {
       const [d, sc] = await Promise.all([firstValueFrom(this.http.get<Speaking>('/api/speaking')), this.api.scenarios()]);
       this.data.set(d);
       this.scenarios.set(sc);
+      // Secondaire : la page s'affiche même si ces deux appels échouent.
+      this.api.currentSession().then(s => this.current.set(s && !s.endedAt ? s : null)).catch(() => {});
+      this.api.vocabulary().then(v => this.due.set(v.stats.due)).catch(() => {});
     } catch (e) { this.error.set(apiError(e)); }
   }
 
