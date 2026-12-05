@@ -32,8 +32,8 @@ public static class CreditActions
 
 public record CreditsDto(int? Daily, int Used, int? Left, Dictionary<string, int> Costs, DateTime ResetsAt);
 
-/// <summary>Une dépense enregistrée (rendue si l'action échoue).</summary>
-public record CreditSpendResult(Guid? SpendId, ActionResult? Error);
+/// <summary>Une dépense enregistrée (rendue si l'action échoue). En cas de refus : la réponse HTTP, son code et son message.</summary>
+public record CreditSpendResult(Guid? SpendId, ActionResult? Error, string? Code = null, string? Message = null);
 
 /// <summary>
 /// Crédits du jour : un solde par utilisateur (configurable par offre), remis à zéro chaque jour à minuit UTC,
@@ -67,9 +67,18 @@ public class CreditService(AppDbContext db, IConfiguration config)
         return new CreditsDto(daily, used, daily is { } d ? Math.Max(0, d - used) : null, Costs(), Today.AddDays(1));
     }
 
-    /// <summary>Crédits restants (int.MaxValue si sans limite).</summary>
-    public async Task<int> LeftAsync(User user, CancellationToken ct) =>
-        DailyAllowance(user) is { } d ? Math.Max(0, d - await UsedTodayAsync(user.Id, ct)) : int.MaxValue;
+    /// <summary>Crédits restants à l'utilisateur, plafond global du site compris (int.MaxValue si sans limite).</summary>
+    public async Task<int> LeftAsync(User user, CancellationToken ct)
+    {
+        var own = DailyAllowance(user) is { } d ? Math.Max(0, d - await UsedTodayAsync(user.Id, ct)) : int.MaxValue;
+        return Math.Min(own, await GlobalLeftAsync(ct));
+    }
+
+    /// <summary>Crédits restants pour tout le site aujourd'hui (int.MaxValue sans plafond global).</summary>
+    public async Task<int> GlobalLeftAsync(CancellationToken ct) =>
+        GlobalDaily > 0 ? Math.Max(0, GlobalDaily - await db.CreditSpends.Where(s => s.CreatedAt >= Today).SumAsync(s => s.Amount, ct)) : int.MaxValue;
+
+    public const string GlobalQuotaMessage = "La démo a atteint sa limite du jour. Reviens demain !";
 
     /// <summary>
     /// Dépense le coût de l'action, sous un verrou PostgreSQL propre à l'utilisateur : des requêtes simultanées
@@ -88,14 +97,15 @@ public class CreditService(AppDbContext db, IConfiguration config)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({lockKey})", ct);
 
             if (GlobalDaily > 0 && await db.CreditSpends.Where(s => s.CreatedAt >= Today).SumAsync(s => s.Amount, ct) + amount > GlobalDaily)
-                return new CreditSpendResult(null, new ObjectResult(new { message = "La démo a atteint sa limite du jour. Reviens demain !", code = "global_quota" }) { StatusCode = 503 });
+                return new CreditSpendResult(null, new ObjectResult(new { message = GlobalQuotaMessage, code = "global_quota" }) { StatusCode = 503 },
+                    "global_quota", GlobalQuotaMessage);
 
             if (DailyAllowance(user) is { } daily && await UsedTodayAsync(user.Id, ct) + amount > daily)
-                return new CreditSpendResult(null, new ObjectResult(new
-                {
-                    message = $"Plus assez de crédits aujourd'hui : il en faut {amount}. Ils reviennent demain.",
-                    code = "credits_exhausted",
-                }) { StatusCode = 402 });
+            {
+                var message = $"Plus assez de crédits aujourd'hui : il en faut {amount}. Ils reviennent demain.";
+                return new CreditSpendResult(null, new ObjectResult(new { message, code = "credits_exhausted" }) { StatusCode = 402 },
+                    "credits_exhausted", message);
+            }
 
             var spend = new CreditSpend { UserId = user.Id, Action = action, Amount = amount };
             db.CreditSpends.Add(spend);

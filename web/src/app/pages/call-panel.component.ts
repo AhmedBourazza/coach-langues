@@ -159,7 +159,7 @@ export class CallPanelComponent {
 
   endMessage = computed(() => {
     const reason = this.call.endReason() ?? 'hangup';
-    return ['time', 'service', 'hangup'].includes(reason)
+    return ['time', 'service', 'hangup', 'credits'].includes(reason)
       ? this.i18n.t(`call.end.${reason}` as TextKey)
       : this.i18n.t('call.end.default');
   });

@@ -47,6 +47,7 @@ public static partial class ApiText
         ("La connexion avec Google n'est pas disponible.", "Google sign-in is not available.", "تسجيل الدخول عبر Google غير متاح."),
         ("Connexion Google refusée. Réessaie.", "Google sign-in was refused. Please try again.", "تم رفض تسجيل الدخول عبر Google. أعد المحاولة."),
         ("Retape l'email du compte pour confirmer.", "Type the account email again to confirm.", "أعد كتابة البريد الإلكتروني للحساب للتأكيد."),
+        ("Un appel est déjà en cours sur ce compte. Raccroche-le avant d'en ouvrir un autre.", "A call is already in progress on this account. Hang it up before starting another one.", "توجد مكالمة جارية بالفعل على هذا الحساب. أنهِها قبل بدء مكالمة أخرى."),
         ("La démo a atteint sa limite du jour. Reviens demain !", "The demo has reached its daily limit. Come back tomorrow!", "بلغ العرض التجريبي حدّه اليومي. عُد غدًا!"),
         ("La démo n'est pas disponible.", "The demo isn't available.", "العرض التجريبي غير متاح."),
         ("Tu as joué tes {0} parties du jour. Reviens demain !", "You've played your {0} games for today. Come back tomorrow!", "لعبت جولاتك الـ {0} لهذا اليوم. عُد غدًا!"),

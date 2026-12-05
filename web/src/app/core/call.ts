@@ -32,8 +32,8 @@ type ServerMessage =
   | { type: 'interrupted' }
   | { type: 'turn'; learner: string; partner: string; learnerMessageId: string | null }
   | { type: 'correction'; messageId: string; corrections: Correction[]; natural?: string | null }
-  | { type: 'ended'; reason: 'hangup' | 'time' | 'service'; seconds: number }
-  | { type: 'error'; message: string };
+  | { type: 'ended'; reason: 'hangup' | 'time' | 'service' | 'credits'; seconds: number }
+  | { type: 'error'; message: string; code?: string };
 
 const MIC_RATE = 16000;     // attendu par le modèle
 /** Niveau du micro (0 à 1) au-dessus duquel l'apprenant coupe la parole au partenaire. */
@@ -238,7 +238,11 @@ export class CallService {
         this.finish(msg.reason);
         break;
       case 'error':
-        this.fail(msg.message);
+        // Refus connus (appel déjà ouvert ailleurs, crédits, limite du site) : texte de l'interface, sinon celui du serveur.
+        this.fail(msg.code === 'call_in_progress' ? this.i18n.t('call.err.inProgress')
+          : msg.code === 'credits_exhausted' ? this.i18n.t('call.err.credits')
+          : msg.code === 'global_quota' ? this.i18n.t('call.err.globalQuota')
+          : msg.message);
         break;
     }
   }

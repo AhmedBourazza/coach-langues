@@ -148,6 +148,24 @@ public class CreditSpend
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>Ticket d'appel déjà présenté : un ticket ne sert qu'une fois, sur toutes les instances. Purgé après un jour.</summary>
+public class CallTicketUse
+{
+    public Guid Nonce { get; set; }
+    public DateTime UsedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Appel en cours : une ligne par utilisateur (un seul appel à la fois, toutes instances confondues).
+/// Le bail est prolongé à chaque tranche payée ; si l'instance s'arrête, il expire tout seul.
+/// </summary>
+public class ActiveCall
+{
+    public Guid UserId { get; set; }
+    public Guid CallId { get; set; }
+    public DateTime ExpiresAt { get; set; }
+}
+
 /// <summary>Consommation réelle d'un appel au modèle : sert à mesurer les coûts et à régler les crédits.</summary>
 public class AiUsage
 {

@@ -194,6 +194,7 @@ export const AR: Record<TextKey, string> = {
   'call.end.service': 'انقطعت المكالمة.',
   'call.end.hangup': 'أنهيت المكالمة.',
   'call.end.default': 'انتهت المكالمة.',
+  'call.end.credits': 'انتهت المكالمة: لم يعد لديك رصيد لهذا اليوم (أو بلغ العرض التجريبي حدّه اليومي).',
   'call.added': 'أُضيفت المكالمة إلى النص، مع التصحيحات بالقلم الأحمر.',
   'call.speakAnytime': 'تحدّث متى شئت…',
   'call.mic': '🎙 الميكروفون',
@@ -220,6 +221,9 @@ export const AR: Record<TextKey, string> = {
   'call.err.micDenied': 'تم رفض الوصول إلى الميكروفون. اسمح بالميكروفون لهذا الموقع.',
   'call.err.noMic': 'لم يُعثر على ميكروفون.',
   'call.err.start': 'تعذّر بدء المكالمة.',
+  'call.err.inProgress': 'توجد مكالمة جارية بالفعل على حسابك (ربما في تبويب آخر). أنهِها قبل بدء مكالمة أخرى.',
+  'call.err.credits': 'لا يكفي رصيدك للاتصال اليوم. يتجدد الرصيد غدًا.',
+  'call.err.globalQuota': 'بلغ العرض التجريبي حدّه اليومي. عُد غدًا!',
   'call.err.retry': 'تعذّر بدء المكالمة. أعد المحاولة بعد قليل.',
 
   'review.eyebrow': 'التقييم · {title}',

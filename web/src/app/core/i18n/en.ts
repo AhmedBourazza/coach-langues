@@ -201,6 +201,7 @@ export const EN = {
   'call.end.service': 'The call was cut off.',
   'call.end.hangup': 'You hung up.',
   'call.end.default': 'Call ended.',
+  'call.end.credits': 'Call ended: no credits left for today (or the demo has reached its daily limit).',
   'call.added': 'The call has been added to the script, with red-ink corrections.',
   'call.speakAnytime': 'Speak whenever you like…',
   'call.mic': '🎙 Mic',
@@ -227,6 +228,9 @@ export const EN = {
   'call.err.micDenied': 'Microphone access denied. Allow the microphone for this site.',
   'call.err.noMic': 'No microphone found.',
   'call.err.start': 'Couldn’t start the call.',
+  'call.err.inProgress': 'A call is already in progress on your account (maybe in another tab). Hang it up before starting another one.',
+  'call.err.credits': 'Not enough credits to call today. They come back tomorrow.',
+  'call.err.globalQuota': 'The demo has reached its daily limit. Come back tomorrow!',
   'call.err.retry': 'The call couldn’t start. Try again in a moment.',
 
   // Critique de fin de scène

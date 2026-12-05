@@ -22,6 +22,22 @@ namespace CoachLangues.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CoachLangues.Api.Data.ActiveCall", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CallId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ActiveCalls");
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.AiUsage", b =>
                 {
                     b.Property<long>("Id")
@@ -111,6 +127,22 @@ namespace CoachLangues.Api.Data.Migrations
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("CallStats");
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.CallTicketUse", b =>
+                {
+                    b.Property<Guid>("Nonce")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Nonce");
+
+                    b.HasIndex("UsedAt");
+
+                    b.ToTable("CallTicketUses");
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.ChatMessage", b =>
@@ -585,6 +617,15 @@ namespace CoachLangues.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Vocabulary_Box", "\"Box\" BETWEEN 1 AND 5");
                         });
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.ActiveCall", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.CallStat", b =>

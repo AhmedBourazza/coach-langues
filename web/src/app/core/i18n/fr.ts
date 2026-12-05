@@ -194,6 +194,7 @@ export const FR: Record<TextKey, string> = {
   'call.end.service': 'La communication a été coupée.',
   'call.end.hangup': 'Tu as raccroché.',
   'call.end.default': 'Appel terminé.',
+  'call.end.credits': 'Appel terminé : plus de crédits pour aujourd’hui (ou la démo a atteint sa limite du jour).',
   'call.added': 'L’appel est ajouté au script, avec les corrections au stylo rouge.',
   'call.speakAnytime': 'Parle quand tu veux…',
   'call.mic': '🎙 Micro',
@@ -220,6 +221,9 @@ export const FR: Record<TextKey, string> = {
   'call.err.micDenied': 'Accès au micro refusé. Autorise le micro pour ce site.',
   'call.err.noMic': 'Aucun micro détecté.',
   'call.err.start': 'Impossible de démarrer l’appel.',
+  'call.err.inProgress': 'Un appel est déjà en cours sur ton compte (peut-être dans un autre onglet). Raccroche-le avant d’en ouvrir un autre.',
+  'call.err.credits': 'Plus assez de crédits pour appeler aujourd’hui. Ils reviennent demain.',
+  'call.err.globalQuota': 'La démo a atteint sa limite du jour. Reviens demain !',
   'call.err.retry': 'L’appel n’a pas pu démarrer. Réessaie dans un instant.',
 
   'review.eyebrow': 'La critique · {title}',

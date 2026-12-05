@@ -100,6 +100,7 @@ if (config.GetValue("Privacy:BackgroundCleanup", true))
 builder.Services.AddSingleton<CoachLangues.Api.Services.Live.CallTicketService>();
 builder.Services.AddSingleton<CoachLangues.Api.Services.Live.ILiveVoiceClient, CoachLangues.Api.Services.Live.GeminiLiveClient>();
 builder.Services.AddScoped<CoachLangues.Api.Services.Live.CallRelay>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Live.CallGuard>();
 
 // ---------- Limitation de débit ----------
 // "ai" : par utilisateur, protège le quota et le coût du modèle de langage.

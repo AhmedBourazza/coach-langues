@@ -13,18 +13,24 @@ namespace CoachLangues.Api.Services.Live;
 /// - la voix du partenaire (PCM 24 kHz) est renvoyée au navigateur en trames binaires ;
 /// - les transcriptions arrivent en messages JSON (sous-titres) et chaque échange est enregistré dans le script ;
 /// - chaque phrase de l'apprenant est corrigée en arrière-plan (stylo rouge) ;
-/// - l'appel est coupé à la durée maximale ; sa durée est décomptée des crédits du jour.
+/// - l'appel est payé par tranches de 10 s, chacune au moment où elle commence (la première avant l'ouverture,
+///   voir CallsController) : solde ou plafond global atteint = fin de l'appel (« credits ») ; un arrêt brutal
+///   du serveur ne laisse donc au plus qu'une tranche entamée, déjà payée ;
+/// - l'appel est coupé à la durée maximale.
 /// </summary>
 public class CallRelay(
-    AppDbContext db, ILiveVoiceClient live, CreditService credits, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger,
+    AppDbContext db, ILiveVoiceClient live, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger,
     AiUsageLog usageLog)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Durée d'une tranche d'appel payée d'avance (unité de l'action « call_10s »).</summary>
+    public const int SliceSeconds = 10;
+
     /// <summary>Langue du site, pour les messages d'erreur envoyés pendant l'appel.</summary>
     public string Language { get; set; } = "en";
 
-    public async Task RunAsync(WebSocket browser, Guid userId, Guid sessionId, int maxSeconds, CancellationToken requestAborted)
+    public async Task RunAsync(WebSocket browser, Guid userId, Guid sessionId, int maxSeconds, Guid callId, CancellationToken requestAborted)
     {
         var session = await db.Sessions
             .Include(s => s.Scenario).Include(s => s.User).Include(s => s.Messages)
@@ -64,6 +70,21 @@ public class CallRelay(
             var upstream = PumpMicrophoneAsync(browser, call, cts.Token);
             var timer = Task.Delay(TimeSpan.FromSeconds(maxSeconds), cts.Token)
                 .ContinueWith(t => { if (!t.IsCanceled) endReason = "time"; }, TaskScheduler.Default);
+            // La première tranche est payée ; les suivantes le sont au moment où elles commencent.
+            var billing = Task.Run(async () =>
+            {
+                for (var paid = 1; paid * SliceSeconds < maxSeconds; paid++)
+                {
+                    var wait = TimeSpan.FromSeconds(paid * SliceSeconds) - clock.Elapsed;
+                    if (wait > TimeSpan.Zero) await Task.Delay(wait, cts.Token);
+                    if (!await PaySliceAsync(userId, callId, cts.Token))
+                    {
+                        endReason = "credits";
+                        return;
+                    }
+                }
+                await Task.Delay(Timeout.Infinite, cts.Token); // plus rien à payer : la minuterie terminera l'appel
+            }, cts.Token);
             var downstream = Task.Run(async () =>
             {
                 await foreach (var ev in call.ReadEventsAsync(cts.Token))
@@ -102,9 +123,9 @@ public class CallRelay(
             try { await call.SendTextAsync(KickOff(session), cts.Token); }
             catch (Exception ex) when (ex is OperationCanceledException or WebSocketException) { }
 
-            await Task.WhenAny(upstream, downstream, timer);
+            await Task.WhenAny(upstream, downstream, timer, billing);
             await cts.CancelAsync();
-            try { await Task.WhenAll(upstream, downstream); } catch { /* arrêt de l'appel */ }
+            try { await Task.WhenAll(upstream, downstream, billing); } catch { /* arrêt de l'appel */ }
         }
 
         // Ce qui a été dit avant la coupure est conservé.
@@ -113,9 +134,6 @@ public class CallRelay(
         var seconds = (int)Math.Ceiling(clock.Elapsed.TotalSeconds);
         session.CallSeconds += seconds;
         await db.SaveChangesAsync(CancellationToken.None);
-        // Durée de l'appel décomptée des crédits du jour (par tranches de 10 s entamées).
-        if (seconds > 0)
-            await credits.ChargeAsync(userId, CreditActions.Call10s, (seconds + 9) / 10, CancellationToken.None);
 
         var cost = usageLog.LiveCost(usage.Prompt, usage.AudioPrompt, usage.Response, usage.AudioResponse);
         logger.LogInformation(
@@ -133,6 +151,31 @@ public class CallRelay(
 
         await sender.JsonAsync(new { type = "ended", reason = endReason, seconds });
         await CloseAsync(browser);
+    }
+
+    /// <summary>
+    /// Paie la tranche qui commence (solde de l'utilisateur et plafond global vérifiés) et prolonge le bail de l'appel.
+    /// Contexte de base séparé : la boucle de paiement tourne en même temps que l'enregistrement des répliques.
+    /// </summary>
+    private async Task<bool> PaySliceAsync(Guid userId, Guid callId, CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var scopedDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await scopedDb.Users.FindAsync([userId], ct);
+            if (user is null) return false;
+            var spend = await scope.ServiceProvider.GetRequiredService<CreditService>().TrySpendAsync(user, CreditActions.Call10s, ct);
+            if (spend.Error is not null) return false;
+            await scope.ServiceProvider.GetRequiredService<CallGuard>().RenewAsync(userId, callId, ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Sans paiement possible, l'appel s'arrête : mieux vaut couper que parler à crédit.
+            logger.LogWarning(ex, "Paiement d'une tranche d'appel impossible");
+            return false;
+        }
     }
 
     /// <summary>Micro du navigateur → modèle. S'arrête quand le navigateur raccroche ou ferme la connexion.</summary>
@@ -268,7 +311,7 @@ public class CallRelay(
         try
         {
             if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
-                await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None);
+                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "fin", CancellationToken.None); // sans attendre la réponse du navigateur
         }
         catch (WebSocketException) { }
     }

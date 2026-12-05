@@ -48,6 +48,11 @@ public class PrivacyMaintenance(AppDbContext db, IConfiguration config, ILogger<
         var oldRounds = DateTime.UtcNow.AddDays(-2);
         await db.GameRounds.Where(r => r.FinishedAt == null && r.CreatedAt < oldRounds).ExecuteDeleteAsync(ct);
 
+        // Tickets d'appel déjà utilisés (valables 60 s : un jour de marge suffit) et places d'appel abandonnées.
+        await db.CallTicketUses.Where(t => t.UsedAt < stale).ExecuteDeleteAsync(ct);
+        var now = DateTime.UtcNow;
+        await db.ActiveCalls.Where(c => c.ExpiresAt < now).ExecuteDeleteAsync(ct);
+
         // Journal des crédits : seul le jour en cours compte, on garde une semaine pour vérification.
         await db.CreditSpends.Where(c => c.CreatedAt < DateTime.UtcNow.AddDays(-7)).ExecuteDeleteAsync(ct);
 

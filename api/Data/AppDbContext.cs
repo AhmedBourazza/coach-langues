@@ -20,6 +20,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AiUsage> AiUsages => Set<AiUsage>();
     public DbSet<GameContent> GameContents => Set<GameContent>();
     public DbSet<TtsClip> TtsClips => Set<TtsClip>();
+    public DbSet<CallTicketUse> CallTicketUses => Set<CallTicketUse>();
+    public DbSet<ActiveCall> ActiveCalls => Set<ActiveCall>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -42,6 +44,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             t.HasKey(x => x.Key);
             t.Property(x => x.Key).HasMaxLength(64);
             t.HasIndex(x => x.LastUsedAt);
+        });
+        b.Entity<CallTicketUse>(c =>
+        {
+            c.HasKey(x => x.Nonce);
+            c.HasIndex(x => x.UsedAt);
+        });
+        b.Entity<ActiveCall>(c =>
+        {
+            c.HasKey(x => x.UserId);
+            c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<CallStat>(c =>
         {

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using CoachLangues.Api.Controllers;
 using CoachLangues.Api.Data;
+using CoachLangues.Api.Services;
 using CoachLangues.Api.Services.Live;
 using CoachLangues.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
@@ -119,11 +120,148 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var tickets = Factory.Services.GetRequiredService<CallTicketService>();
         var (userId, sessionId) = (Guid.NewGuid(), Guid.NewGuid());
 
-        Assert.Equal((userId, sessionId), tickets.Validate(tickets.Create(userId, sessionId)));
+        var valid = tickets.Validate(tickets.Create(userId, sessionId));
+        Assert.Equal((userId, sessionId), (valid!.UserId, valid.SessionId));
+        Assert.NotEqual(valid.Nonce, tickets.Validate(tickets.Create(userId, sessionId))!.Nonce); // chaque ticket est unique
         // Changer la scène dans le ticket casse la signature.
         var parts = tickets.Create(userId, sessionId).Split('.');
         parts[1] = Guid.NewGuid().ToString("N");
         Assert.Null(tickets.Validate(string.Join('.', parts)));
+    }
+
+    // ---------- Budget des appels ----------
+
+    /// <summary>Appels payants (1 crédit par tranche de 10 s), solde et plafond global réglables.</summary>
+    private ApiFactory PaidCalls(int daily = 100, int globalDaily = 0) => new(Postgres.NewDatabase(), settings: new Dictionary<string, string>
+    {
+        ["Credits:FreeDaily"] = daily.ToString(),
+        ["Credits:GlobalDaily"] = globalDaily.ToString(),
+        [$"Credits:Costs:{CreditActions.Call10s}"] = "1",
+    });
+
+    private static Task<int> CallCreditsAsync(ApiFactory factory, Guid userId)
+    {
+        var total = 0;
+        return factory.WithDbAsync(async db => total = await db.CreditSpends
+                .Where(c => c.UserId == userId && c.Action == CreditActions.Call10s).SumAsync(c => c.Amount))
+            .ContinueWith(_ => total);
+    }
+
+    [Fact]
+    public async Task Un_ticket_ne_sert_qu_une_fois()
+    {
+        var user = await NewUserAsync();
+        var session = await user.StartSessionAsync();
+        var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{session.Id}/call");
+
+        using (var first = await ConnectAsync(Factory, ticket.Ticket))
+        {
+            Assert.Equal("ready", (await ReceiveJsonAsync(first)).GetProperty("type").GetString());
+            await first.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
+            await ReceiveUntilAsync(first, "ended");
+        }
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => ConnectAsync(Factory, ticket.Ticket));
+        Assert.Contains("401", ex.Message);
+    }
+
+    [Fact]
+    public async Task Un_seul_appel_a_la_fois_par_utilisateur()
+    {
+        var user = await NewUserAsync();
+        var session = await user.StartSessionAsync();
+        var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{session.Id}/call");
+        using var first = await ConnectAsync(Factory, ticket.Ticket);
+        Assert.Equal("ready", (await ReceiveJsonAsync(first)).GetProperty("type").GetString());
+
+        // Pas de nouveau ticket pendant l'appel…
+        var refused = await user.PostRawAsync($"/api/sessions/{session.Id}/call");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains("déjà en cours", await ApiClient.MessageOf(refused));
+
+        // … et un ticket obtenu avant (ou forgé côté serveur) ne permet pas d'ouvrir une seconde connexion.
+        var spare = Factory.Services.GetRequiredService<CallTicketService>().Create(user.Profile!.Id, session.Id);
+        using var second = await ConnectAsync(Factory, spare);
+        var error = await ReceiveJsonAsync(second);
+        Assert.Equal("error", error.GetProperty("type").GetString());
+        Assert.Equal("call_in_progress", error.GetProperty("code").GetString());
+
+        // Une fois le premier raccroché, la place se libère.
+        await first.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
+        await ReceiveUntilAsync(first, "ended");
+        await WaitUntilAsync(async () => (await user.PostRawAsync($"/api/sessions/{session.Id}/call")).IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task L_appel_est_paye_par_tranche_et_s_arrete_quand_le_solde_est_epuise()
+    {
+        await using var factory = PaidCalls(daily: 100);
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync();
+        var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{session.Id}/call");
+
+        using var ws = await ConnectAsync(factory, ticket.Ticket);
+        Assert.Equal("ready", (await ReceiveJsonAsync(ws)).GetProperty("type").GetString());
+        Assert.Equal(1, await CallCreditsAsync(factory, user.Profile!.Id)); // première tranche payée avant de parler
+
+        // Le solde est vidé pendant l'appel (une autre activité, un autre onglet…) : la tranche suivante est refusée.
+        await factory.WithDbAsync(async db =>
+        {
+            db.CreditSpends.Add(new CreditSpend { UserId = user.Profile!.Id, Action = CreditActions.GameTurn, Amount = 200 });
+            await db.SaveChangesAsync();
+        });
+        var ended = (await ReceiveUntilAsync(ws, "ended")).Last().Json!.Value;
+
+        Assert.Equal("credits", ended.GetProperty("reason").GetString());
+        Assert.Equal(1, await CallCreditsAsync(factory, user.Profile!.Id)); // rien de plus n'a été débité
+        await factory.WithDbAsync(async db =>
+            Assert.InRange((await db.Sessions.SingleAsync(s => s.Id == session.Id)).CallSeconds, 9, 15));
+    }
+
+    [Fact]
+    public async Task Le_plafond_global_bloque_et_arrete_les_appels()
+    {
+        await using var factory = PaidCalls(daily: 100, globalDaily: 20);
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync();
+        var someoneElse = await ApiClient.NewUserAsync(factory);
+        var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{session.Id}/call");
+
+        using (var ws = await ConnectAsync(factory, ticket.Ticket))
+        {
+            Assert.Equal("ready", (await ReceiveJsonAsync(ws)).GetProperty("type").GetString());
+            // D'autres utilisateurs épuisent le budget du site pendant l'appel.
+            await factory.WithDbAsync(async db =>
+            {
+                db.CreditSpends.Add(new CreditSpend { UserId = someoneElse.Profile!.Id, Action = CreditActions.GameTurn, Amount = 20 });
+                await db.SaveChangesAsync();
+            });
+            var ended = (await ReceiveUntilAsync(ws, "ended")).Last().Json!.Value;
+            Assert.Equal("credits", ended.GetProperty("reason").GetString());
+        }
+
+        // Budget du site épuisé : plus de ticket, et un ticket déjà délivré est refusé à la connexion.
+        var refused = await user.PostRawAsync($"/api/sessions/{session.Id}/call");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        var tickets = factory.Services.GetRequiredService<CallTicketService>();
+        await WaitUntilAsync(async () =>
+        {
+            // (juste après « ended », la place d'appel peut ne pas encore être libérée : on réessaie)
+            using var again = await ConnectAsync(factory, tickets.Create(user.Profile!.Id, session.Id));
+            var error = await ReceiveJsonAsync(again);
+            return error.GetProperty("type").GetString() == "error" && error.GetProperty("code").GetString() == "global_quota";
+        });
+    }
+
+    /// <summary>La place d'appel est libérée juste après « ended » : on laisse un court délai.</summary>
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            if (await condition()) return;
+            await Task.Delay(100);
+        }
+        Assert.Fail("condition jamais remplie");
     }
 
     private PostgresFixture Postgres { get; } = postgres;
@@ -133,7 +271,7 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         // Ticket signé avec la bonne clé mais déjà expiré.
         var key = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(
             "call-ticket:" + Factory.Services.GetRequiredService<IConfiguration>()["Jwt:Key"]));
-        var payload = $"{userId:N}.{sessionId:N}.{DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds()}";
+        var payload = $"{userId:N}.{sessionId:N}.{Guid.NewGuid():N}.{DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeSeconds()}";
         var sig = Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
         return $"{payload}.{sig}";
     }
@@ -151,7 +289,7 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
     private static async Task<Frame> ReceiveAsync(WebSocket ws)
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25)); // une tranche d'appel dure 10 s
         var buffer = new byte[64 * 1024];
         using var message = new MemoryStream();
         WebSocketReceiveResult result;
