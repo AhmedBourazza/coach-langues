@@ -253,6 +253,25 @@ namespace CoachLangues.Api.Data.Migrations
                     b.ToTable("CreditSpends");
                 });
 
+            modelBuilder.Entity("CoachLangues.Api.Data.DemoSignup", b =>
+                {
+                    b.Property<string>("IpHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("Day")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.HasKey("IpHash", "Day");
+
+                    b.HasIndex("Day");
+
+                    b.ToTable("DemoSignups");
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.GameContent", b =>
                 {
                     b.Property<Guid>("Id")

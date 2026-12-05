@@ -75,6 +75,12 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<LoginGuard>();
 builder.Services.AddScoped<PrivacyMaintenance>();
 builder.Services.AddScoped<CreditService>();
+builder.Services.AddScoped<DemoGuard>();
+// Anti-robot de la démo : désactivé par défaut, « turnstile » pour Cloudflare Turnstile (Captcha:SecretKey).
+if (string.Equals(builder.Configuration["Captcha:Provider"], "turnstile", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddSingleton<IHumanCheck, TurnstileHumanCheck>();
+else
+    builder.Services.AddSingleton<IHumanCheck, NoHumanCheck>();
 builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 // Transcription de la voix (Whisper, API compatible OpenAI) : délai court, pas de nouvel essai,
 // le moteur de secours prend le relais en cas d'échec.

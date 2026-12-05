@@ -48,6 +48,8 @@ public static partial class ApiText
         ("Connexion Google refusée. Réessaie.", "Google sign-in was refused. Please try again.", "تم رفض تسجيل الدخول عبر Google. أعد المحاولة."),
         ("Retape l'email du compte pour confirmer.", "Type the account email again to confirm.", "أعد كتابة البريد الإلكتروني للحساب للتأكيد."),
         ("Un appel est déjà en cours sur ce compte. Raccroche-le avant d'en ouvrir un autre.", "A call is already in progress on this account. Hang it up before starting another one.", "توجد مكالمة جارية بالفعل على هذا الحساب. أنهِها قبل بدء مكالمة أخرى."),
+        ("Trop de démos créées depuis cette connexion aujourd'hui. Crée un compte gratuit ou reviens demain.", "Too many demos started from this connection today. Create a free account or come back tomorrow.", "تم إنشاء عدد كبير من العروض التجريبية من هذا الاتصال اليوم. أنشئ حسابًا مجانيًا أو عُد غدًا."),
+        ("Vérification anti-robot échouée. Recharge la page et réessaie.", "Bot check failed. Reload the page and try again.", "فشل التحقق من أنك لست روبوتًا. أعد تحميل الصفحة وحاول مجددًا."),
         ("La démo a atteint sa limite du jour. Reviens demain !", "The demo has reached its daily limit. Come back tomorrow!", "بلغ العرض التجريبي حدّه اليومي. عُد غدًا!"),
         ("La démo n'est pas disponible.", "The demo isn't available.", "العرض التجريبي غير متاح."),
         ("Tu as joué tes {0} parties du jour. Reviens demain !", "You've played your {0} games for today. Come back tomorrow!", "لعبت جولاتك الـ {0} لهذا اليوم. عُد غدًا!"),

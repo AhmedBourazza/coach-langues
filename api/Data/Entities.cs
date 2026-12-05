@@ -148,6 +148,17 @@ public class CreditSpend
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>
+/// Comptes démo créés depuis une même connexion, par jour : limite valable sur toutes les instances.
+/// L'adresse IP n'est jamais stockée, seulement son empreinte (HMAC avec une clé du serveur). Purgé après un jour.
+/// </summary>
+public class DemoSignup
+{
+    public required string IpHash { get; set; }
+    public DateTime Day { get; set; }
+    public int Count { get; set; }
+}
+
 /// <summary>Ticket d'appel déjà présenté : un ticket ne sert qu'une fois, sur toutes les instances. Purgé après un jour.</summary>
 public class CallTicketUse
 {

@@ -13,6 +13,9 @@ public record RegisterRequest(
 /// <summary>Suppression du compte : mot de passe, ou email retapé pour un compte Google sans mot de passe.</summary>
 public record DeleteAccountRequest([MaxLength(128)] string? Password, [MaxLength(254)] string? Email = null);
 
+/// <summary>« Essayer la démo » : jeton anti-robot, seulement si la vérification est activée (Captcha:Provider).</summary>
+public record DemoRequest([MaxLength(2048)] string? CaptchaToken = null);
+
 /// <summary>Jeton renvoyé par le bouton Google ; continuer vaut acceptation des conditions (mention sous le bouton).</summary>
 public record GoogleLoginRequest([Required, MaxLength(4096)] string Credential);
 

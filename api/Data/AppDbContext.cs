@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TtsClip> TtsClips => Set<TtsClip>();
     public DbSet<CallTicketUse> CallTicketUses => Set<CallTicketUse>();
     public DbSet<ActiveCall> ActiveCalls => Set<ActiveCall>();
+    public DbSet<DemoSignup> DemoSignups => Set<DemoSignup>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -44,6 +45,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             t.HasKey(x => x.Key);
             t.Property(x => x.Key).HasMaxLength(64);
             t.HasIndex(x => x.LastUsedAt);
+        });
+        b.Entity<DemoSignup>(d =>
+        {
+            d.HasKey(x => new { x.IpHash, x.Day });
+            d.Property(x => x.IpHash).HasMaxLength(64);
+            d.HasIndex(x => x.Day);
         });
         b.Entity<CallTicketUse>(c =>
         {

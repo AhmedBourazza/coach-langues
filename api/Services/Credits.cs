@@ -47,6 +47,12 @@ public class CreditService(AppDbContext db, IConfiguration config)
     private int DemoDaily => config.GetValue("Credits:DemoDaily", 20);
     /// <summary>Crédits pour tout le site sur une journée (0 = sans limite). Par défaut sous le quota gratuit du modèle (~500 requêtes/jour).</summary>
     private int GlobalDaily => config.GetValue("Credits:GlobalDaily", 450);
+    /// <summary>Part du plafond global que les comptes démo peuvent consommer ensemble (0 = pas de sous-plafond) :
+    /// la démo ne peut pas épuiser le budget des vrais inscrits.</summary>
+    private int DemoGlobalDaily => config.GetValue("Credits:DemoGlobalDaily", 150);
+
+    /// <summary>Clé du verrou PostgreSQL qui sérialise les dépenses quand un plafond global s'applique.</summary>
+    private const long GlobalLockKey = 0x5245504C49515545; // « REPLIQUE »
 
     public int Cost(string action) => Math.Max(0, config.GetValue($"Credits:Costs:{action}", CreditActions.Defaults[action]));
 
@@ -67,12 +73,16 @@ public class CreditService(AppDbContext db, IConfiguration config)
         return new CreditsDto(daily, used, daily is { } d ? Math.Max(0, d - used) : null, Costs(), Today.AddDays(1));
     }
 
-    /// <summary>Crédits restants à l'utilisateur, plafond global du site compris (int.MaxValue si sans limite).</summary>
+    /// <summary>Crédits restants à l'utilisateur, plafond global (et sous-plafond démo) compris (int.MaxValue si sans limite).</summary>
     public async Task<int> LeftAsync(User user, CancellationToken ct)
     {
         var own = DailyAllowance(user) is { } d ? Math.Max(0, d - await UsedTodayAsync(user.Id, ct)) : int.MaxValue;
-        return Math.Min(own, await GlobalLeftAsync(ct));
+        var demo = user.IsDemo && DemoGlobalDaily > 0 ? Math.Max(0, DemoGlobalDaily - await DemoUsedTodayAsync(ct)) : int.MaxValue;
+        return Math.Min(Math.Min(own, demo), await GlobalLeftAsync(ct));
     }
+
+    private Task<int> DemoUsedTodayAsync(CancellationToken ct) =>
+        db.CreditSpends.Where(s => s.CreatedAt >= Today && db.Users.Any(u => u.Id == s.UserId && u.IsDemo)).SumAsync(s => s.Amount, ct);
 
     /// <summary>Crédits restants pour tout le site aujourd'hui (int.MaxValue sans plafond global).</summary>
     public async Task<int> GlobalLeftAsync(CancellationToken ct) =>
@@ -81,15 +91,17 @@ public class CreditService(AppDbContext db, IConfiguration config)
     public const string GlobalQuotaMessage = "La démo a atteint sa limite du jour. Reviens demain !";
 
     /// <summary>
-    /// Dépense le coût de l'action, sous un verrou PostgreSQL propre à l'utilisateur : des requêtes simultanées
-    /// ne peuvent pas dépasser le solde. Renvoie l'erreur à renvoyer au navigateur si le solde ne suffit pas.
+    /// Dépense le coût de l'action, sous un verrou PostgreSQL : des requêtes simultanées ne peuvent pas dépasser le solde.
+    /// Avec un plafond global, le verrou est commun à tout le site (sinon deux utilisateurs pourraient le dépasser
+    /// ensemble) ; il ne couvre que la vérification et l'enregistrement de la dépense (deux requêtes indexées).
+    /// Renvoie l'erreur à renvoyer au navigateur si le solde ne suffit pas.
     /// </summary>
     public async Task<CreditSpendResult> TrySpendAsync(User user, string action, CancellationToken ct, int units = 1)
     {
         var amount = Cost(action) * units;
         if (amount == 0) return new CreditSpendResult(null, null);
 
-        var lockKey = BitConverter.ToInt64(user.Id.ToByteArray(), 0);
+        var lockKey = GlobalDaily > 0 || (user.IsDemo && DemoGlobalDaily > 0) ? GlobalLockKey : BitConverter.ToInt64(user.Id.ToByteArray(), 0);
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
@@ -97,6 +109,10 @@ public class CreditService(AppDbContext db, IConfiguration config)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({lockKey})", ct);
 
             if (GlobalDaily > 0 && await db.CreditSpends.Where(s => s.CreatedAt >= Today).SumAsync(s => s.Amount, ct) + amount > GlobalDaily)
+                return new CreditSpendResult(null, new ObjectResult(new { message = GlobalQuotaMessage, code = "global_quota" }) { StatusCode = 503 },
+                    "global_quota", GlobalQuotaMessage);
+
+            if (user.IsDemo && DemoGlobalDaily > 0 && await DemoUsedTodayAsync(ct) + amount > DemoGlobalDaily)
                 return new CreditSpendResult(null, new ObjectResult(new { message = GlobalQuotaMessage, code = "global_quota" }) { StatusCode = 503 },
                     "global_quota", GlobalQuotaMessage);
 

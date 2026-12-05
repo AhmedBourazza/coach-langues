@@ -51,13 +51,26 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
 
     /// <summary>
     /// « Essayer la démo » : crée un compte temporaire prêt à jouer (anglais, niveau A2), sans email ni mot de passe.
-    /// Quotas réduits ; le compte et ses données sont effacés au bout de 24 h.
+    /// Quotas réduits ; le compte et ses données sont effacés au bout de 24 h. Au plus Demo:MaxPerIpPerDay comptes
+    /// par connexion et par jour ; vérification anti-robot si elle est configurée (Captcha:Provider).
     /// </summary>
     [HttpPost("demo")]
-    public async Task<ActionResult<AuthResponse>> Demo([FromServices] IConfiguration config)
+    public async Task<ActionResult<AuthResponse>> Demo([FromServices] IConfiguration config, [FromServices] DemoGuard demos,
+        [FromServices] IHumanCheck human, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] DemoRequest? req,
+        CancellationToken ct)
     {
         if (!config.GetValue("Demo:Enabled", false))
             return NotFound(new { message = "La démo n'est pas disponible." });
+
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "inconnue";
+        if (human.Enabled && !await human.VerifyAsync(req?.CaptchaToken, ip, ct))
+            return BadRequest(new { message = "Vérification anti-robot échouée. Recharge la page et réessaie.", code = "captcha" });
+        if (!await demos.TryCountAsync(ip, ct))
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = "Trop de démos créées depuis cette connexion aujourd'hui. Crée un compte gratuit ou reviens demain.",
+                code = "demo_limit",
+            });
 
         var native = ApiText.LanguageOf(HttpContext) switch { "fr" => "fr", "ar" => "ar", _ => "fr" };
         var user = new User
