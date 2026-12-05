@@ -28,7 +28,7 @@ public static class WordGames
     public const string Story = "story";
 
     public const int MaxQuestions = 20;
-    public const int DescribeAttempts = 3;
+    public const int DescribeAttempts = 6;
     public const int StoryTurns = 6;
 
     private const string CorrectionRules = """
@@ -215,14 +215,14 @@ public static class WordGames
         return Bare(g) == Bare(w) || Bare(g).TrimEnd('s') == Bare(w).TrimEnd('s');
     }
 
-    /// <summary>Par mot trouvé : 20 points au premier essai, 14 au deuxième, 8 au troisième (sur 100 pour 5 mots).</summary>
+    /// <summary>Par mot trouvé : 20 points au premier essai, puis 3 de moins par essai (5 au sixième) ; sur 100 pour 5 mots.</summary>
     public static int DescribeScore(DescribeState s)
     {
         var points = 0;
         foreach (var group in s.Attempts.GroupBy(a => a.Index))
         {
             var found = group.Select((a, i) => (a, i)).FirstOrDefault(x => x.a.Found);
-            if (found.a is not null) points += found.i switch { 0 => 20, 1 => 14, _ => 8 };
+            if (found.a is not null) points += Math.Max(5, 20 - 3 * found.i); // 20, 17, 14, 11, 8, 5
         }
         return Math.Clamp((int)Math.Round(points * 5.0 / Math.Max(1, s.Words.Count)), 0, 100);
     }

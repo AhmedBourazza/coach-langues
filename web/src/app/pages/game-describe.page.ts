@@ -11,11 +11,11 @@ import { CorrectionComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
 
-const TRIES = 3;
+const TRIES = 6;
 
 /**
  * Fais-moi deviner : un duel face à un robot devineur. Le joueur tient une carte (le mot, ses mots interdits) et la
- * décrit ; le robot réfléchit puis propose sa réponse dans une bulle. 3 ampoules = 3 essais par carte. Les mots
+ * décrit ; le robot réfléchit puis propose sa réponse dans une bulle. 6 ampoules = 6 essais par carte. Les mots
  * interdits sont repérés pendant la frappe, avant l'envoi. 5 cartes par partie, visibles en haut comme un paquet.
  */
 @Component({
@@ -62,7 +62,10 @@ const TRIES = 3;
     .dg-bot.happy .dg-face b { height: 10px; border-radius: 0 0 12px 12px; }
     .dg-bot.sad .dg-head { animation: dg-no .45s ease; } .dg-bot.sad .dg-face b { border-radius: 12px 12px 0 0; height: 6px; bottom: 6px; }
     @keyframes dg-jump { 50% { transform: translateY(-14px); } } @keyframes dg-no { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
-    .dg-bulbs { display: flex; gap: 6px; font-size: 1.3rem; } .dg-bulbs span.off { filter: grayscale(1); opacity: .3; }
+    .dg-tries { display: grid; justify-items: center; gap: 4px; }
+    .dg-bulbs { display: flex; gap: 3px; font-size: 1.1rem; } .dg-bulbs span { transition: filter .3s, opacity .3s; } .dg-bulbs span.off { filter: grayscale(1); opacity: .3; }
+    .dg-tries-n { font-family: var(--mono); font-size: .78rem; font-weight: 700; letter-spacing: .03em; color: var(--ink-soft); }
+    .dg-tries.low .dg-tries-n { color: #e53935; }
     .dg-form { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--rule); }
     .dg-form textarea { resize: vertical; }
     .dg-warn { margin: 0; color: #c62828; font-weight: 700; font-size: .92rem; }
@@ -82,7 +85,7 @@ const TRIES = 3;
       .dg-stage { grid-template-columns: minmax(0, 1fr); gap: 18px; } .dg-bot { grid-template-columns: auto 1fr; align-items: center; justify-items: start; }
       .dg-head { width: 86px; height: 70px; border-radius: 22px; } .dg-face { width: 62px; height: 40px; }
       .dg-head::before { left: 41px; } .dg-head::after { left: 36px; } .dg-face b { left: 20px; }
-      .dg-bubble { font-size: 1.05rem; } .dg-bubble::after { display: none; } .dg-bulbs { grid-column: 1 / -1; }
+      .dg-bubble { font-size: 1.05rem; } .dg-bubble::after { display: none; } .dg-tries { grid-column: 1 / -1; }
     }
     @media (prefers-reduced-motion: reduce) { .dg-card, .dg-mini, .dg-bubble.pop, .dg-head, .dg-face i, .dg-dots i, .dg-banner { animation: none !important; } }
   `],
@@ -140,8 +143,11 @@ const TRIES = 3;
               <div class="dg-bubble">{{ i18n.t('dg.ready') }}</div>
             }
             <div class="dg-head" aria-hidden="true"><div class="dg-face"><i></i><i></i><b></b></div></div>
-            <div class="dg-bulbs" role="img" [attr.aria-label]="i18n.t('games.triesLeft', { n: triesLeft() })">
-              @for (b of [0, 1, 2]; track b) { <span [class.off]="b >= triesLeft()">💡</span> }
+            <div class="dg-tries" [class.low]="triesLeft() <= 2">
+              <div class="dg-bulbs" aria-hidden="true">
+                @for (b of bulbs; track b) { <span [class.off]="b >= triesLeft()">💡</span> }
+              </div>
+              <span class="dg-tries-n" aria-live="polite">{{ i18n.t('dg.robotTries', { n: triesLeft(), total: bulbs.length }) }}</span>
             </div>
           </div>
         </div>
@@ -209,6 +215,7 @@ export class GameDescribePage implements OnDestroy {
 
   lastTry = computed(() => this.tries().at(-1) ?? null);
   found = computed(() => this.tries().some(t => t.found));
+  bulbs = Array.from({ length: TRIES }, (_, i) => i);
   triesLeft = computed(() => TRIES - this.tries().filter(t => !t.rejected).length);
   wordDone = computed(() => this.found() || this.triesLeft() <= 0);
   mood = computed(() => (this.busy() ? null : this.found() ? 'happy' : this.lastTry() && !this.lastTry()!.rejected ? 'sad' : null));

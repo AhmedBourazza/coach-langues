@@ -42,7 +42,7 @@ public class WordGamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var banned = await user.PostAsync<DescribeResultDto>($"/api/games/describe/{round.Id}/attempt", new { index = 0, text = "You use it when it rains" });
         Assert.True(banned.Rejected);
         Assert.Equal("rain", banned.ForbiddenWord);
-        Assert.Equal(3, banned.AttemptsLeft);              // un refus ne coûte pas d'essai
+        Assert.Equal(WordGames.DescribeAttempts, banned.AttemptsLeft); // un refus ne coûte pas d'essai
 
         var miss = await user.PostAsync<DescribeResultDto>($"/api/games/describe/{round.Id}/attempt", new { index = 0, text = "It is a thing with a handle" });
         Assert.False(miss.Found);
@@ -50,7 +50,7 @@ public class WordGamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.True(hit.Found);                            // « an umbrella » = « umbrella »
 
         var end = await user.PostAsync<FinishDto>($"/api/games/describe/{round.Id}/finish", new { score = 0 });
-        Assert.Equal(14, end.Score);                       // 1 mot sur 5, trouvé au 2e essai
+        Assert.Equal(17, end.Score);                       // 1 mot sur 5, trouvé au 2e essai (20 − 3)
     }
 
     [Theory]
