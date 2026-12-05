@@ -4,18 +4,19 @@ namespace CoachLangues.Api.Services;
 
 // ---------- Qui suis-je ? ----------
 public record WhoAmISecret(string Word, string Category, List<string> Hints);
-public record WhoAmITurn(string Text, string Kind, string Answer, List<Correction> Corrections);
+public record WhoAmITurn(string Text, string Kind, string Answer, List<Correction> Corrections, bool Spoken = false);
 public record WhoAmIState(WhoAmISecret Secret, List<WhoAmITurn> Turns, int HintsUsed, bool Solved, bool Over);
 public record WhoAmIVerdict(string Kind, string Answer, bool Correct, List<Correction>? Corrections);
 
 // ---------- Fais-moi deviner ----------
 public record DescribeWord(string Word, List<string> Forbidden, string Translation);
-public record DescribeAttempt(int Index, string Text, string Guess, bool Found, List<Correction> Corrections);
+public record DescribeAttempt(int Index, string Text, string Guess, bool Found, List<Correction> Corrections, bool Spoken = false);
 public record DescribeState(List<DescribeWord> Words, List<DescribeAttempt> Attempts);
 public record DescribeGuess(string Guess, List<Correction>? Corrections);
 
 // ---------- Histoire à deux voix ----------
-public record StoryLine(string Who, string Text, List<Correction> Corrections, string? Natural);
+/// <summary><paramref name="Text"/> : phrase exacte de l'apprenant (ou de l'IA) ; les corrections restent à part.</summary>
+public record StoryLine(string Who, string Text, List<Correction> Corrections, string? Natural, bool Spoken = false);
 public record StoryState(int Starter, List<StoryLine> Lines);
 public record StoryTurn(List<Correction>? Corrections, string? Natural, string Next);
 
@@ -83,9 +84,10 @@ public static class WordGames
             "corrections": { "type": "array", "items": {{CorrectionItem}} } } }
         """;
 
-    public static string AskRequest(User user, string target, WhoAmISecret secret, string text) => $"""
+    public static string AskRequest(User user, string target, WhoAmISecret secret, string text, bool spoken = false) => $"""
         TARGET language: {CoachPrompt.LanguageName(target)}. NATIVE language: {CoachPrompt.LanguageName(user.NativeLanguage ?? "fr")}.
         Learner level: {user.Level}.
+        {Corrections.SpokenNote(spoken)}
         SECRET: {secret.Word} ({secret.Category})
         LEARNER: {text}
         """;
@@ -126,9 +128,10 @@ public static class WordGames
           "properties": { "guess": { "type": "string" }, "corrections": { "type": "array", "items": {{CorrectionItem}} } } }
         """;
 
-    public static string GuessRequest(User user, string target, IEnumerable<string> descriptions, IEnumerable<string> wrongGuesses) => $"""
+    public static string GuessRequest(User user, string target, IEnumerable<string> descriptions, IEnumerable<string> wrongGuesses, bool spoken = false) => $"""
         TARGET language: {CoachPrompt.LanguageName(target)}. NATIVE language: {CoachPrompt.LanguageName(user.NativeLanguage ?? "fr")}.
         Learner level: {user.Level}.
+        {Corrections.SpokenNote(spoken)}
         Your previous wrong guesses (do not repeat them): {(wrongGuesses.Any() ? string.Join(", ", wrongGuesses) : "none")}
         LEARNER'S DESCRIPTION (correct the LAST part only):
         {string.Join("\n", descriptions)}
@@ -216,9 +219,10 @@ public static class WordGames
             "corrections": { "type": "array", "items": {{CorrectionItem}} } } }
         """;
 
-    public static string StoryRequest(User user, string target, StoryState s, string? learnerLine, bool end) => $"""
+    public static string StoryRequest(User user, string target, StoryState s, string? learnerLine, bool end, bool spoken = false) => $"""
         TARGET language: {CoachPrompt.LanguageName(target)}. NATIVE language: {CoachPrompt.LanguageName(user.NativeLanguage ?? "fr")}.
         Learner level: {user.Level}.
+        {(learnerLine is null ? "" : Corrections.SpokenNote(spoken))}
         Story starter: {Starters[s.Starter]}
         STORY SO FAR:
         {(s.Lines.Count == 0 ? "(nothing yet: write the opening sentence, and return [] and \"\" for the learner fields)" : string.Join("\n", s.Lines.Select(l => $"{(l.Who == "me" ? "LEARNER" : "YOU")}: {l.Text}")))}

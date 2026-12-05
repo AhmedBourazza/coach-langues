@@ -8,15 +8,19 @@ import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
 import { Correction, apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
-import { FixesComponent } from './fixes.component';
+import { CorrectionComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 
-interface Line { who: 'me' | 'ai'; text: string; corrections: Correction[]; natural: string | null }
+/** text : phrase exacte de l'apprenant (ou de l'IA) ; la version corrigée reste à part. */
+interface Line {
+  who: 'me' | 'ai'; text: string; corrections: Correction[]; natural: string | null;
+  corrected?: string | null; spoken?: boolean; pending?: boolean;
+}
 
 /** Histoire à deux voix : une phrase chacun, 6 tours ; chaque phrase est corrigée et l'IA continue l'histoire. */
 @Component({
   selector: 'app-game-story',
-  imports: [FormsModule, RouterLink, IconComponent, FixesComponent, GameEndComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, GameEndComponent],
   template: `
     <div class="gm-play">
       <a routerLink="/jeux" class="back-link">{{ i18n.t('games.back') }}</a>
@@ -44,13 +48,8 @@ interface Line { who: 'me' | 'ai'; text: string; corrections: Correction[]; natu
               <p class="gm-line ai" dir="auto">{{ l.text }}</p>
             } @else {
               <div class="gm-line me">
-                <p dir="auto">{{ l.natural ?? applied(l) }}</p>
-                @if (l.corrections.length || l.natural) {
-                  <details><summary>{{ i18n.t('games.yourVersion') }}</summary>
-                    <p class="muted small" dir="auto">{{ l.text }}</p>
-                    <app-fixes [items]="l.corrections" />
-                  </details>
-                }
+                <app-correction [original]="l.text" [corrections]="l.corrections" [natural]="l.natural" [corrected]="l.corrected"
+                                [spoken]="!!l.spoken" [showPerfect]="!l.pending" />
               </div>
             }
           }
@@ -64,7 +63,6 @@ interface Line { who: 'me' | 'ai'; text: string; corrections: Correction[]; natu
         } @else if (done()) {
           <div class="ex-actions"><button type="button" class="primary" (click)="finish()">{{ i18n.t('games.seeScore') }}</button></div>
         } @else {
-          @if (lastFixes().length) { <app-fixes [items]="lastFixes()" /> }
           <form class="gm-answer" (ngSubmit)="send()">
             <textarea name="s" [(ngModel)]="text" rows="2" maxlength="400" [placeholder]="i18n.t('games.storyPlaceholder')"
                       [disabled]="busy()" (keydown.enter)="$event.preventDefault(); send()"></textarea>
@@ -92,7 +90,6 @@ export class GameStoryPage implements OnDestroy {
   id = signal<string | null>(null);
   chosen = signal(0);
   lines = signal<Line[]>([]);
-  lastFixes = signal<Correction[]>([]);
   turnsLeft = signal(6);
   done = signal(false);
   end = signal<FinishResult | null>(null);
@@ -104,15 +101,8 @@ export class GameStoryPage implements OnDestroy {
 
   starter = (i: number) => this.i18n.t(`story.starter.${i}` as TextKey);
 
-  /** Phrase de l'apprenant avec ses corrections appliquées (affichée dans l'histoire). */
-  applied(l: Line) {
-    let t = l.text;
-    for (const c of l.corrections.filter(c => c.kind !== 'suggestion')) {
-      const i = t.toLowerCase().indexOf(c.original.toLowerCase());
-      if (i >= 0) t = t.slice(0, i) + c.corrected + t.slice(i + c.original.length);
-    }
-    return t;
-  }
+  /** Dictée utilisée pour la phrase en cours : le serveur sait alors qu'il corrige une transcription. */
+  private spoken = false;
 
   async start(starter: number) {
     this.busy.set(true);
@@ -134,21 +124,23 @@ export class GameStoryPage implements OnDestroy {
     this.speech.stopListening();
     this.busy.set(true);
     this.error.set(null);
-    this.lines.update(ls => [...ls, { who: 'me', text, corrections: [], natural: null }]);
+    const spoken = this.spoken;
+    this.lines.update(ls => [...ls, { who: 'me', text, corrections: [], natural: null, spoken, pending: true }]);
     this.text = '';
+    this.spoken = false;
     try {
-      const r: StoryResult = await this.games.storyTurn(id, text);
+      const r: StoryResult = await this.games.storyTurn(id, text, spoken);
       this.lines.update(ls => [
         ...ls.slice(0, -1),
-        { who: 'me', text, corrections: r.corrections, natural: r.natural },
+        { who: 'me', text: r.original, corrections: r.corrections, natural: r.natural, corrected: r.corrected, spoken: r.spoken },
         { who: 'ai', text: r.next, corrections: [], natural: null },
       ]);
-      this.lastFixes.set(r.corrections);
       this.turnsLeft.set(r.turnsLeft);
       this.done.set(r.done);
     } catch (e) {
       this.lines.update(ls => ls.slice(0, -1));
       this.text = text;
+      this.spoken = spoken;
       this.error.set(apiError(e));
     } finally { this.busy.set(false); }
   }
@@ -161,18 +153,19 @@ export class GameStoryPage implements OnDestroy {
   }
 
   reset() {
-    this.id.set(null); this.lines.set([]); this.done.set(false); this.end.set(null); this.lastFixes.set([]);
+    this.id.set(null); this.lines.set([]); this.done.set(false); this.end.set(null); this.spoken = false;
     this.starters = this.pickStarters();
   }
 
   readAll() {
-    const story = this.lines().map(l => (l.who === 'me' ? l.natural ?? this.applied(l) : l.text)).join(' ');
+    // L'histoire est relue dans sa version corrigée ; la phrase de l'apprenant reste affichée telle quelle.
+    const story = this.lines().map(l => (l.who === 'me' ? l.natural || l.corrected || l.text : l.text)).join(' ');
     this.speech.speak(story, this.auth.profile()?.targetLanguage ?? 'en', this.auth.profile()?.level);
   }
 
   async mic() {
     if (this.speech.listening()) { this.speech.stopListening(); return; }
-    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => (this.text = heard)); }
+    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => { this.text = heard; this.spoken = true; }); }
     catch (e) { this.error.set((e as Error).message); }
   }
 

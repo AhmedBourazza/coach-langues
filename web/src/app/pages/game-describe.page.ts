@@ -7,15 +7,15 @@ import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
-import { FixesComponent } from './fixes.component';
+import { CorrectionComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 
-interface Try { text: string; result: DescribeResult }
+interface Try { result: DescribeResult }
 
 /** Fais-moi deviner : décrire un mot sans le dire ni dire les mots interdits ; l'IA doit le trouver (3 essais). */
 @Component({
   selector: 'app-game-describe',
-  imports: [FormsModule, RouterLink, IconComponent, FixesComponent, GameEndComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, GameEndComponent],
   template: `
     <div class="gm-play">
       <a routerLink="/jeux" class="back-link">{{ i18n.t('games.back') }}</a>
@@ -44,13 +44,14 @@ interface Try { text: string; result: DescribeResult }
 
         @for (t of tries(); track $index) {
           <div class="gm-try">
-            <p dir="auto"><span class="muted small">{{ i18n.t('games.you') }}</span> {{ t.text }}</p>
+            <!-- Mot interdit : la description n'est pas jugée, elle reste affichée telle quelle. -->
+            <app-correction [original]="t.result.original" [corrections]="t.result.corrections" [corrected]="t.result.corrected"
+                            [spoken]="t.result.spoken" [showPerfect]="!t.result.rejected" />
             @if (t.result.rejected) {
               <p class="error small">{{ i18n.t('games.usedForbidden', { word: t.result.forbiddenWord ?? '' }) }}</p>
             } @else {
               <p class="gm-ai-guess" [class.good]="t.result.found">🤖 {{ i18n.t('games.aiGuess', { guess: t.result.guess ?? '' }) }}
                 {{ t.result.found ? '✓' : '✗' }}</p>
-              <app-fixes [items]="t.result.corrections" />
             }
           </div>
         }
@@ -97,6 +98,8 @@ export class GameDescribePage implements OnInit, OnDestroy {
   busy = signal(false);
   error = signal<string | null>(null);
   text = '';
+  /** Dictée utilisée pour la description en cours. */
+  private spoken = false;
 
   found = computed(() => this.tries().some(t => t.result.found));
   triesLeft = computed(() => 3 - this.tries().filter(t => !t.result.rejected).length);
@@ -106,7 +109,7 @@ export class GameDescribePage implements OnInit, OnDestroy {
   ngOnDestroy() { this.speech.stopListening(); }
 
   async start() {
-    this.round.set(null); this.end.set(null); this.error.set(null); this.index.set(0); this.tries.set([]); this.text = '';
+    this.round.set(null); this.end.set(null); this.error.set(null); this.index.set(0); this.tries.set([]); this.text = ''; this.spoken = false;
     try { this.round.set(await this.games.startDescribe()); }
     catch (e) { this.error.set(apiError(e)); }
   }
@@ -119,9 +122,9 @@ export class GameDescribePage implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const r = await this.games.attempt(rd.id, this.index(), text);
-      this.tries.update(t => [...t, { text, result: r }]);
-      if (!r.rejected) this.text = '';
+      const r = await this.games.attempt(rd.id, this.index(), text, this.spoken);
+      this.tries.update(t => [...t, { result: r }]);
+      if (!r.rejected) { this.text = ''; this.spoken = false; }
     } catch (e) { this.error.set(apiError(e)); }
     finally { this.busy.set(false); }
   }
@@ -133,6 +136,7 @@ export class GameDescribePage implements OnInit, OnDestroy {
       this.index.update(i => i + 1);
       this.tries.set([]);
       this.text = '';
+      this.spoken = false;
       return;
     }
     try { this.end.set(await this.games.finish('describe', rd.id, 0)); }
@@ -141,7 +145,7 @@ export class GameDescribePage implements OnInit, OnDestroy {
 
   async mic() {
     if (this.speech.listening()) { this.speech.stopListening(); return; }
-    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => (this.text = heard)); }
+    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => { this.text = heard; this.spoken = true; }); }
     catch (e) { this.error.set((e as Error).message); }
   }
 }

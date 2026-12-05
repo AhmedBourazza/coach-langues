@@ -14,7 +14,9 @@ public record GamesDto(List<GameStatDto> Games, int NotebookWords);
 public record InterpreterRoundDto(Guid Id, List<InterpreterPromptDto> Items);
 public record InterpreterPromptDto(string Context, string Source);
 public record AnswerRequest(int Index, string Text, bool Spoken = false);
-public record InterpreterResultDto(int Index, string Meaning, string MeaningNote, List<Correction> Corrections, string? Natural, string Reference, int Points);
+/// <summary><paramref name="Original"/> : la réponse telle que reçue, jamais modifiée ; <paramref name="Corrected"/> : la même avec les corrections appliquées.</summary>
+public record InterpreterResultDto(int Index, string Meaning, string MeaningNote, List<Correction> Corrections, string? Natural, string Reference, int Points,
+    string Original, string Corrected, bool Spoken);
 public record ShadowingRoundDto(Guid Id, string Language, List<Games.ShadowLine> Lines);
 public record DetectiveRoundDto(Guid Id, List<DetectiveText> Texts);
 public record WordRaceItem(string Term, List<string> Options, int Answer);
@@ -129,7 +131,7 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         var corrections = meaning == "wrong" ? [] : Corrections.Clean(text, verdict.Corrections ?? [], user.Level);
         var natural = meaning == "wrong" ? null : Corrections.CleanNatural(text, verdict.Natural, corrections);
         var answer = new InterpreterAnswer(req.Index, text, meaning, (verdict.MeaningNote ?? "").Trim(), corrections, natural,
-            Games.Points(meaning, corrections, natural));
+            Games.Points(meaning, corrections, natural), req.Spoken);
 
         round.StateJson = JsonSerializer.Serialize(state with { Answers = [.. state.Answers, answer] }, Games.Json);
         await db.SaveChangesAsync(ct);
@@ -293,7 +295,8 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
     }
 
     private ActionResult<InterpreterResultDto> Result(InterpreterAnswer a, InterpreterItem item) =>
-        new InterpreterResultDto(a.Index, a.Meaning, a.MeaningNote, a.Corrections, a.Natural, item.Reference, a.Points);
+        new InterpreterResultDto(a.Index, a.Meaning, a.MeaningNote, a.Corrections, a.Natural, item.Reference, a.Points,
+            a.Text, Corrections.Apply(a.Text, a.Corrections), a.Spoken);
 
     private async Task<User?> CurrentUser(CancellationToken ct) => await db.Users.FindAsync([User.UserId()], ct);
 

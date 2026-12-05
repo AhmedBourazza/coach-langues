@@ -8,15 +8,15 @@ import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
-import { FixesComponent } from './fixes.component';
+import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 
-interface Turn { text: string; result: AskResult }
+interface Turn { result: AskResult }
 
 /** Qui suis-je ? : deviner le mot secret en posant des questions oui/non (corrigées), 20 au maximum. */
 @Component({
   selector: 'app-game-whoami',
-  imports: [FormsModule, RouterLink, IconComponent, FixesComponent, GameEndComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent],
   template: `
     <div class="gm-play">
       <a routerLink="/jeux" class="back-link">{{ i18n.t('games.back') }}</a>
@@ -44,11 +44,17 @@ interface Turn { text: string; result: AskResult }
 
         <div class="gm-log" #log>
           @for (t of turns(); track $index) {
-            <div class="gm-q">
-              <span class="gm-q-text" dir="auto">{{ t.text }}</span>
-              <span class="gm-a" [class]="'gm-a ' + t.result.answer">{{ i18n.t(answerKey(t.result)) }}</span>
+            <div class="gm-turn">
+              <div class="gm-q">
+                <span class="gm-q-text" dir="auto">
+                  @if (t.result.spoken) { <app-icon name="mic" [size]="13" /> }
+                  <app-diff-text [text]="t.result.original" [other]="t.result.corrected" />
+                </span>
+                <span class="gm-a" [class]="'gm-a ' + t.result.answer">{{ i18n.t(answerKey(t.result)) }}</span>
+              </div>
+              <app-correction [original]="t.result.original" [corrections]="t.result.corrections" [corrected]="t.result.corrected"
+                              [spoken]="t.result.spoken" [showOriginal]="false" />
             </div>
-            <app-fixes [items]="t.result.corrections" />
           }
         </div>
 
@@ -90,6 +96,8 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
   busy = signal(false);
   error = signal<string | null>(null);
   text = '';
+  /** Dictée utilisée pour la question en cours. */
+  private spoken = false;
   private log = viewChild<ElementRef<HTMLElement>>('log');
 
   constructor() {
@@ -101,7 +109,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
 
   async start() {
     this.round.set(null); this.turns.set([]); this.hints.set([]); this.hintsLeft.set(3); this.secret.set(null);
-    this.solved.set(false); this.end.set(null); this.error.set(null); this.text = '';
+    this.solved.set(false); this.end.set(null); this.error.set(null); this.text = ''; this.spoken = false;
     try {
       const rd = await this.games.startWhoAmI();
       this.left.set(rd.maxQuestions);
@@ -122,8 +130,9 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const r = await this.games.ask(rd.id, text);
-      this.turns.update(t => [...t, { text, result: r }]);
+      const r = await this.games.ask(rd.id, text, this.spoken);
+      this.turns.update(t => [...t, { result: r }]);
+      this.spoken = false;
       this.left.set(r.questionsLeft);
       this.text = '';
       if (r.over) await this.finish(r);
@@ -150,7 +159,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
 
   async mic() {
     if (this.speech.listening()) { this.speech.stopListening(); return; }
-    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => (this.text = heard)); }
+    try { await this.speech.listen(this.auth.profile()?.targetLanguage ?? 'en', heard => { this.text = heard; this.spoken = true; }); }
     catch (e) { this.error.set((e as Error).message); }
   }
 

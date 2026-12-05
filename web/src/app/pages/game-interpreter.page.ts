@@ -9,11 +9,12 @@ import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { GameEndComponent } from './game-end.component';
+import { CorrectionComponent } from '../core/correction.component';
 
 /** L'Interprète : traduire 6 à 8 phrases de la vie réelle, à l'écrit ou à la voix ; le sens et la langue sont jugés. */
 @Component({
   selector: 'app-game-interpreter',
-  imports: [FormsModule, RouterLink, IconComponent, GameEndComponent],
+  imports: [FormsModule, RouterLink, IconComponent, GameEndComponent, CorrectionComponent],
   template: `
     <div class="gm-play">
       <a routerLink="/jeux" class="back-link">{{ i18n.t('games.back') }}</a>
@@ -65,24 +66,18 @@ import { GameEndComponent } from './game-end.component';
             </div>
             <span class="gm-gain">+{{ r.points }}</span>
           </div>
-          <p class="gm-mine" dir="auto"><span class="muted small">{{ i18n.t('games.you') }}</span> {{ lastAnswer }}</p>
-          @if (r.corrections.length) {
-            <div class="sc-fixes">
-              @for (c of r.corrections; track $index) {
-                <div class="sc-fix" [class.suggestion]="c.kind === 'suggestion'">
-                  <p><s>{{ c.original }}</s> <app-icon name="send" [size]="14" /> <strong>{{ c.corrected }}</strong></p>
-                  <p class="why" dir="auto">{{ c.explanation }}</p>
-                </div>
+          <!-- Sens faux : la phrase n'est pas corrigée, seule la bonne traduction est montrée. -->
+          <app-correction [original]="r.original" [corrections]="r.corrections" [natural]="r.natural" [corrected]="r.corrected"
+                          [spoken]="r.spoken" [showPerfect]="r.meaning !== 'wrong'" />
+          @if (!r.natural) {
+            <div class="sc-natural">
+              <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('games.reference') }}</span>
+              <p dir="auto">{{ r.reference }}</p>
+              @if (speech.canSpeak) {
+                <div class="sc-natural-actions"><button type="button" (click)="say(r.reference)"><app-icon name="volume" [size]="15" /> {{ i18n.t('natural.listen') }}</button></div>
               }
             </div>
           }
-          <div class="sc-natural">
-            <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ r.natural ? i18n.t('natural.title') : i18n.t('games.reference') }}</span>
-            <p dir="auto">{{ r.natural ?? r.reference }}</p>
-            @if (speech.canSpeak) {
-              <div class="sc-natural-actions"><button type="button" (click)="say(r.natural ?? r.reference)"><app-icon name="volume" [size]="15" /> {{ i18n.t('natural.listen') }}</button></div>
-            }
-          </div>
           <div class="ex-actions">
             <button type="button" class="primary" (click)="next()">{{ index() + 1 < rd.items.length ? i18n.t('games.next') : i18n.t('games.seeScore') }}</button>
           </div>
@@ -107,7 +102,6 @@ export class GameInterpreterPage implements OnInit, OnDestroy {
   busy = signal(false);
   error = signal<string | null>(null);
   text = '';
-  lastAnswer = '';
   private spoken = false;
 
   total = computed(() => this.results().reduce((s, r) => s + r.points, 0));
@@ -140,8 +134,7 @@ export class GameInterpreterPage implements OnInit, OnDestroy {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.lastAnswer = this.text.trim();
-      const r = await this.games.answer(rd.id, this.index(), this.lastAnswer, this.spoken);
+      const r = await this.games.answer(rd.id, this.index(), this.text.trim(), this.spoken);
       this.result.set(r);
       this.results.update(rs => [...rs, r]);
     } catch (e) { this.error.set(apiError(e)); }

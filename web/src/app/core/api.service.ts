@@ -24,8 +24,8 @@ export class ApiService {
     return firstValueFrom(this.http.get<Session>(`/api/sessions/${id}`));
   }
 
-  send(sessionId: string, text: string) {
-    return firstValueFrom(this.http.post<TurnResponse>(`/api/sessions/${sessionId}/messages`, { text }));
+  send(sessionId: string, text: string, spoken = false) {
+    return firstValueFrom(this.http.post<TurnResponse>(`/api/sessions/${sessionId}/messages`, { text, spoken }));
   }
 
   /** Termine la conversation et renvoie son bilan. */

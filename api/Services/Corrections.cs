@@ -109,15 +109,10 @@ public static partial class Corrections
             CefrLevel.B2 => "Level B2: flag all errors; suggestions allowed for unnatural phrasing (at most 2).",
             _ => "Level C1: be demanding: subtle grammar, collocations, register; suggestions allowed (at most 3).",
         };
-        var spokenNote = spoken
-            ? "The line is an automatic speech transcription. Ignore only fillers (um, uh, euh), punctuation, capitalisation and words that are " +
-              "clearly mis-heard by the transcriber. Everything else counts exactly as in writing: flag grammar errors, missing or extra words " +
-              "(including a word or phrase said twice by mistake, like 'concernant sur concernant'), wrong pronouns and wrong word choices."
-            : "The line was typed.";
         return $"""
             Target language: {target}. Learner's native language (for explanations): {native}.
             {rules}
-            {spokenNote}
+            {SpokenNote(spoken)}
             Partner's previous line: {(string.IsNullOrWhiteSpace(partnerLine) ? "(none)" : partnerLine)}
             LEARNER LINE: {line}
             """;
@@ -127,6 +122,13 @@ public static partial class Corrections
     /// Vérifications indépendantes du modèle : supprime les corrections vides, identiques à l'original,
     /// absentes de la phrase, réécrivant toute la phrase, en double ou qui se chevauchent ; applique le plafond du niveau.
     /// </summary>
+    /// <summary>Consigne commune à toutes les corrections : texte tapé, ou transcription automatique de la voix.</summary>
+    public static string SpokenNote(bool spoken) => spoken
+        ? "The learner's text is an automatic speech transcription. Ignore only fillers (um, uh, euh), punctuation, capitalisation and words that are " +
+          "clearly mis-heard by the transcriber. Everything else counts exactly as in writing: flag grammar errors, missing or extra words " +
+          "(including a word or phrase said twice by mistake, like 'concernant sur concernant'), wrong pronouns and wrong word choices."
+        : "The learner's text was typed.";
+
     public static List<Correction> Clean(string line, IEnumerable<Correction> candidates, CefrLevel level)
     {
         var normalizedLine = Normalize(line);

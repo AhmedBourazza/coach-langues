@@ -108,7 +108,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         // La réponse du partenaire et la correction tournent en parallèle : la correction n'allonge pas l'attente.
         var partnerLine = session.Messages.Where(m => m.Role == ChatRole.Assistant).OrderBy(m => m.CreatedAt).LastOrDefault()?.Content;
         var turnTask = ai.NextTurnAsync(session, session.User, history, ct);
-        var checkTask = ai.CheckLineAsync(session, session.User, partnerLine, userMsg.Content, spoken: false, ct);
+        var checkTask = ai.CheckLineAsync(session, session.User, partnerLine, userMsg.Content, req.Spoken, ct);
 
         CoachTurn turn;
         try { turn = await turnTask; }

@@ -69,7 +69,8 @@ public record SessionSummaryDto(
 /// <summary>Une phrase de l'apprenant et sa version naturelle.</summary>
 public record NaturalPhrase(string Said, string Natural);
 
-public record SendMessageRequest([Required, MaxLength(1000)] string Text);
+/// <summary><paramref name="Spoken"/> : réplique dictée au micro (le correcteur sait qu'il lit une transcription).</summary>
+public record SendMessageRequest([Required, MaxLength(1000)] string Text, bool Spoken = false);
 
 /// <summary>Résultat d'un tour : le message de l'apprenant (avec corrections), la réponse de l'IA et les mots nouveaux.</summary>
 public record TurnResponse(MessageDto UserMessage, MessageDto AssistantMessage, List<NewWord> NewWords);

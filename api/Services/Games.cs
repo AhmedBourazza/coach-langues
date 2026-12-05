@@ -5,7 +5,9 @@ namespace CoachLangues.Api.Services;
 
 // ---------- L'Interprète ----------
 public record InterpreterItem(string Context, string Source, string Reference);
-public record InterpreterAnswer(int Index, string Text, string Meaning, string MeaningNote, List<Correction> Corrections, string? Natural, int Points);
+/// <summary><paramref name="Text"/> : réponse exacte de l'apprenant (écrite ou transcrite), jamais remplacée par sa correction.</summary>
+public record InterpreterAnswer(int Index, string Text, string Meaning, string MeaningNote, List<Correction> Corrections, string? Natural, int Points,
+    bool Spoken = false);
 public record InterpreterState(List<InterpreterItem> Items, List<InterpreterAnswer> Answers);
 public record TranslationJudgement(string Meaning, string MeaningNote, List<Correction>? Corrections, string? Natural);
 
@@ -96,7 +98,7 @@ public static class Games
     public static string JudgeRequest(User user, string target, InterpreterItem item, string answer, bool spoken) => $"""
         TARGET language: {CoachPrompt.LanguageName(target)}. NATIVE language: {CoachPrompt.LanguageName(user.NativeLanguage ?? "fr")}.
         Learner level: {user.Level}.
-        {(spoken ? "The translation was spoken (automatic transcription): ignore hesitations and transcription artifacts." : "")}
+        {Corrections.SpokenNote(spoken)}
         Situation: {item.Context}
         ORIGINAL: {item.Source}
         REFERENCE: {item.Reference}

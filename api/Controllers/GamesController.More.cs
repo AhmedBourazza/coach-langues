@@ -7,16 +7,20 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CoachLangues.Api.Controllers;
 
 public record WhoAmIRoundDto(Guid Id, string Category, int MaxQuestions);
-public record AskRequest(string Text);
-public record AskResultDto(string Kind, string Answer, bool Solved, bool Over, List<Correction> Corrections, int QuestionsLeft, string? Secret);
+/// <summary><paramref name="Spoken"/> : texte issu de la dictée vocale (transcription gardée telle quelle).</summary>
+public record AskRequest(string Text, bool Spoken = false);
+public record AskResultDto(string Kind, string Answer, bool Solved, bool Over, List<Correction> Corrections, int QuestionsLeft, string? Secret,
+    string Original, string Corrected, bool Spoken);
 public record HintDto(string Hint, int HintsLeft);
 public record DescribeRoundDto(Guid Id, List<DescribeWord> Words);
-public record DescribeRequest(int Index, string Text);
-public record DescribeResultDto(bool Rejected, string? ForbiddenWord, string? Guess, bool Found, int AttemptsLeft, List<Correction> Corrections);
+public record DescribeRequest(int Index, string Text, bool Spoken = false);
+public record DescribeResultDto(bool Rejected, string? ForbiddenWord, string? Guess, bool Found, int AttemptsLeft, List<Correction> Corrections,
+    string Original, string Corrected, bool Spoken);
 public record StoryStartRequest(int Starter);
 public record StoryRoundDto(Guid Id, string Opening, int Turns);
-public record StoryRequest(string Text);
-public record StoryResultDto(List<Correction> Corrections, string? Natural, string Next, bool Done, int TurnsLeft);
+public record StoryRequest(string Text, bool Spoken = false);
+public record StoryResultDto(List<Correction> Corrections, string? Natural, string Next, bool Done, int TurnsLeft,
+    string Original, string Corrected, bool Spoken);
 
 /// <summary>Qui suis-je ?, Fais-moi deviner et Histoire à deux voix.</summary>
 public partial class GamesController
@@ -60,7 +64,7 @@ public partial class GamesController
 
         if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         WhoAmIVerdict? v;
-        try { v = Parse<WhoAmIVerdict>(await ai.GenerateAsync(WordGames.AskSystem, WordGames.AskRequest(user, round.TargetLanguage, state.Secret, text), WordGames.AskSchema, 800, ct)); }
+        try { v = Parse<WhoAmIVerdict>(await ai.GenerateAsync(WordGames.AskSystem, WordGames.AskRequest(user, round.TargetLanguage, state.Secret, text, req.Spoken), WordGames.AskSchema, 800, ct)); }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (v is null) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
 
@@ -70,14 +74,14 @@ public partial class GamesController
                                || Corrections.Normalize(text).Contains(Corrections.Normalize(state.Secret.Word)));
         var answer = guess ? (solved ? "yes" : "no") : v.Answer is "yes" or "no" or "sometimes" ? v.Answer : "unclear";
         var corrections = Corrections.Clean(text, v.Corrections ?? [], user.Level);
-        var turns = state.Turns.Append(new WhoAmITurn(text, guess ? "guess" : "question", answer, corrections)).ToList();
+        var turns = state.Turns.Append(new WhoAmITurn(text, guess ? "guess" : "question", answer, corrections, req.Spoken)).ToList();
         var over = solved || turns.Count >= WordGames.MaxQuestions;
         state = state with { Turns = turns, Solved = solved, Over = over };
         round.StateJson = JsonSerializer.Serialize(state, Games.Json);
         await db.SaveChangesAsync(ct);
 
         return new AskResultDto(guess ? "guess" : "question", answer, solved, over, corrections,
-            WordGames.MaxQuestions - turns.Count, over ? state.Secret.Word : null);
+            WordGames.MaxQuestions - turns.Count, over ? state.Secret.Word : null, text, Corrections.Apply(text, corrections), req.Spoken);
     }
 
     [HttpPost("whoami/{id:guid}/hint")]
@@ -102,7 +106,7 @@ public partial class GamesController
         var state = JsonSerializer.Deserialize<WhoAmIState>(round.StateJson, Games.Json)! with { Over = true };
         round.StateJson = JsonSerializer.Serialize(state, Games.Json);
         await db.SaveChangesAsync(ct);
-        return new AskResultDto("giveup", "no", state.Solved, true, [], 0, state.Secret.Word);
+        return new AskResultDto("giveup", "no", state.Solved, true, [], 0, state.Secret.Word, "", "", false);
     }
 
     // ---------- Fais-moi deviner ----------
@@ -146,14 +150,14 @@ public partial class GamesController
         if (previous.Any(a => a.Found) || previous.Count >= WordGames.DescribeAttempts)
             return BadRequest(new { message = "Cette partie est terminée." });
         if (WordGames.ForbiddenUsed(text, word) is { } banned)
-            return new DescribeResultDto(true, banned, null, false, WordGames.DescribeAttempts - previous.Count, []);
+            return new DescribeResultDto(true, banned, null, false, WordGames.DescribeAttempts - previous.Count, [], text, text, req.Spoken);
 
         if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         DescribeGuess? g;
         try
         {
             g = Parse<DescribeGuess>(await ai.GenerateAsync(WordGames.GuessSystem,
-                WordGames.GuessRequest(user, round.TargetLanguage, previous.Select(a => a.Text).Append(text), previous.Select(a => a.Guess)),
+                WordGames.GuessRequest(user, round.TargetLanguage, previous.Select(a => a.Text).Append(text), previous.Select(a => a.Guess), req.Spoken),
                 WordGames.GuessSchema, 800, ct));
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
@@ -161,10 +165,11 @@ public partial class GamesController
 
         var found = WordGames.SameWord(g.Guess ?? "", word.Word);
         var corrections = Corrections.Clean(text, g.Corrections ?? [], user.Level);
-        state = state with { Attempts = [.. state.Attempts, new DescribeAttempt(req.Index, text, (g.Guess ?? "").Trim(), found, corrections)] };
+        state = state with { Attempts = [.. state.Attempts, new DescribeAttempt(req.Index, text, (g.Guess ?? "").Trim(), found, corrections, req.Spoken)] };
         round.StateJson = JsonSerializer.Serialize(state, Games.Json);
         await db.SaveChangesAsync(ct);
-        return new DescribeResultDto(false, null, (g.Guess ?? "").Trim(), found, WordGames.DescribeAttempts - previous.Count - 1, corrections);
+        return new DescribeResultDto(false, null, (g.Guess ?? "").Trim(), found, WordGames.DescribeAttempts - previous.Count - 1, corrections,
+            text, Corrections.Apply(text, corrections), req.Spoken);
     }
 
     // ---------- Histoire à deux voix ----------
@@ -205,16 +210,17 @@ public partial class GamesController
         if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         var end = mine + 1 >= WordGames.StoryTurns;
         StoryTurn? t;
-        try { t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user, round.TargetLanguage, state, text, end), WordGames.StorySchema, 1200, ct)); }
+        try { t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user, round.TargetLanguage, state, text, end, req.Spoken), WordGames.StorySchema, 1200, ct)); }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (string.IsNullOrWhiteSpace(t?.Next)) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
 
         var corrections = Corrections.Clean(text, t.Corrections ?? [], user.Level);
         var natural = Corrections.CleanNatural(text, t.Natural, corrections);
-        state = state with { Lines = [.. state.Lines, new StoryLine("me", text, corrections, natural), new StoryLine("ai", t.Next.Trim(), [], null)] };
+        state = state with { Lines = [.. state.Lines, new StoryLine("me", text, corrections, natural, req.Spoken), new StoryLine("ai", t.Next.Trim(), [], null)] };
         round.StateJson = JsonSerializer.Serialize(state, Games.Json);
         await db.SaveChangesAsync(ct);
-        return new StoryResultDto(corrections, natural, t.Next.Trim(), end, WordGames.StoryTurns - mine - 1);
+        return new StoryResultDto(corrections, natural, t.Next.Trim(), end, WordGames.StoryTurns - mine - 1,
+            text, Corrections.Apply(text, corrections), req.Spoken);
     }
 
     /// <summary>Score calculé ici pour les jeux dont l'état est sur le serveur (null : score envoyé par le navigateur).</summary>

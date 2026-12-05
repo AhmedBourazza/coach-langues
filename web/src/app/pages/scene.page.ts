@@ -13,12 +13,13 @@ import { SpeechService } from '../core/speech.service';
 import { CallService } from '../core/call';
 import { CallPanelComponent } from './call-panel.component';
 import { SessionSummaryComponent } from './session-summary.component';
-import { SayAgainComponent } from '../core/say-again.component';
+import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
+import { applyCorrections } from '../core/correction';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, SayAgainComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, CorrectionComponent, DiffTextComponent],
   template: `
     @if (session(); as s) {
       <header class="sc-head">
@@ -108,22 +109,11 @@ import { SayAgainComponent } from '../core/say-again.component';
             } @else {
               <div class="sc-row me">
                 <div class="sc-bubble-wrap">
-                  <div class="sc-bubble" dir="auto">{{ m.content }}</div>
+                  <!-- La réplique reste telle qu'écrite ou dite ; les passages corrigés y sont seulement surlignés. -->
+                  <div class="sc-bubble" dir="auto"><app-diff-text [text]="m.content" [other]="corrected(m)" /></div>
                   @if ((m.corrections.length || m.natural) && m.id !== 'pending') {
-                    <div class="sc-review">
-                      <span class="sc-review-tag">✏️ {{ m.corrections.length ? i18n.t('fix.count', { n: m.corrections.length }) : i18n.t('fix.naturalOnly') }}</span>
-                      @if (m.corrections.length) {
-                        <ul class="sc-review-list">
-                          @for (c of m.corrections; track $index) {
-                            <li [class.suggestion]="c.kind === 'suggestion'" [title]="c.category ? category(c.category) : ''">
-                              <span class="fx" dir="auto"><s>{{ c.original }}</s> <app-icon name="send" [size]="13" /> <strong>{{ c.corrected }}</strong></span>
-                              <span class="why" dir="auto">{{ c.explanation }}</span>
-                            </li>
-                          }
-                        </ul>
-                      }
-                      <app-say-again [target]="betterLine(m)" [language]="language()" />
-                    </div>
+                    <app-correction class="sc-review-slot" [original]="m.content" [corrections]="m.corrections" [natural]="m.natural"
+                                    [showOriginal]="false" [showPerfect]="false" [sayAgain]="true" [language]="language()" />
                   }
                   @if (!m.corrections.length && !m.natural && !m.unchecked && m.id !== 'pending' && !m.id.startsWith('call-')) {
                     <span class="sc-perfect"><app-icon name="check" [size]="14" /> {{ i18n.t('scene.perfectShort') }}</span>
@@ -317,19 +307,22 @@ export class ScenePage implements OnInit, OnDestroy {
     this.sending.set(true);
     this.error.set(null);
 
-    // Affiche immédiatement le message (remplacé par la version corrigée renvoyée par le serveur).
+    // Affiche immédiatement le message, puis celui enregistré par le serveur (texte identique, corrections à part).
     const pending: Message = { id: 'pending', role: 'User', content: text, corrections: [], createdAt: '' };
     this.messages.update(ms => [...ms, pending]);
     this.text = '';
+    const spoken = this.dictated;
+    this.dictated = false;
 
     try {
-      const turn = await this.api.send(session.id, text);
+      const turn = await this.api.send(session.id, text, spoken);
       this.messages.update(ms => [...ms.filter(m => m.id !== 'pending'), turn.userMessage, turn.assistantMessage]);
       this.words.update(ws => [...turn.newWords.filter(n => !ws.some(w => w.term === n.term)), ...ws]);
       this.readAloudIfAuto(turn.assistantMessage.content);
     } catch (e) {
       this.messages.update(ms => ms.filter(m => m.id !== 'pending'));
       this.text = text;
+      this.dictated = spoken;
       this.error.set(apiError(e));
     } finally {
       this.sending.set(false);
@@ -356,6 +349,8 @@ export class ScenePage implements OnInit, OnDestroy {
   /** Dictée : le texte reconnu remplit le champ ; l'apprenant le relit avant d'envoyer. */
   /** Appui long = message vocal (envoyé au relâchement) ; appui court = dictée dans le champ. */
   private pressStart = 0;
+  /** La réplique en cours vient (au moins en partie) de la dictée. */
+  private dictated = false;
   private sendWhenHeard = false;
 
   micDown(e: PointerEvent) {
@@ -388,6 +383,7 @@ export class ScenePage implements OnInit, OnDestroy {
       const partner = this.session()?.messages.filter(m => m.role === 'Assistant').at(-1)?.content;
       await this.speech.listen(this.language(), heard => {
         this.text = before ? `${before} ${heard}` : heard;
+        this.dictated = true;
         if (this.sendWhenHeard && this.text.trim()) { this.sendWhenHeard = false; this.send(); }
       }, partner);
     } catch (e) {
@@ -402,11 +398,8 @@ export class ScenePage implements OnInit, OnDestroy {
   toggleFix(m: Message) { this.fixToggles.update(t => ({ ...t, [m.id]: !this.fixOpen(m) })); }
   errorCount(m: Message) { return m.corrections.filter(c => c.kind !== 'suggestion').length; }
 
-  /** La phrase à redire : la version naturelle, sinon la phrase avec les corrections appliquées. */
-  betterLine(m: Message) {
-    if (m.natural) return m.natural;
-    return m.corrections.reduce((line, c) => (c.original && line.includes(c.original) ? line.replace(c.original, c.corrected) : line), m.content);
-  }
+  /** Copie corrigée de la réplique (pour surligner ce qui change) ; la réplique elle-même n'est jamais modifiée. */
+  corrected(m: Message) { return applyCorrections(m.content, m.corrections); }
 
   /** Reprend la version naturelle dans le champ : l'apprenant peut la relire, l'adapter et la renvoyer. */
   useNatural(text: string) {

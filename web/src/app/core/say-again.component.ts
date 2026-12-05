@@ -62,7 +62,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
           <strong>{{ r.score }}%</strong>
           {{ r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}
         </p>
-      } @else {
+      } @else if (!compact()) {
         <p class="say-target" dir="auto"><span class="say-label">{{ i18n.t('say.label') }}</span> {{ target() }}</p>
       }
       <div class="say-actions">
@@ -84,6 +84,8 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
 export class SayAgainComponent {
   target = input.required<string>();
   language = input.required<string>();
+  /** La phrase est déjà affichée juste au-dessus : seulement les boutons (le résultat mot à mot reste affiché). */
+  compact = input(false);
   speech = inject(SpeechService);
   i18n = inject(I18n);
   private auth = inject(AuthService);

@@ -3,12 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Correction } from './models';
 
+/** Ce que l'apprenant a écrit ou dit (intact) et sa version corrigée, renvoyés à part par le serveur. */
+export interface Checked { original: string; corrected: string; spoken: boolean }
+
 export type GameId = 'shadowing' | 'interpreter' | 'detective' | 'words' | 'whoami' | 'describe' | 'story';
 export interface GameStat { game: GameId; best: number | null; played: number }
 export interface GamesOverview { games: GameStat[]; notebookWords: number }
 
 export interface InterpreterRound { id: string; items: { context: string; source: string }[] }
-export interface InterpreterResult {
+export interface InterpreterResult extends Checked {
   index: number; meaning: 'correct' | 'partial' | 'wrong'; meaningNote: string;
   corrections: Correction[]; natural: string | null; reference: string; points: number;
 }
@@ -18,17 +21,17 @@ export interface DetectiveRound { id: string; texts: DetectiveText[] }
 export interface ShadowingRound { id: string; language: string; lines: { text: string; translation: string }[] }
 export interface WordRaceRound { id: string; language: string; items: { term: string; options: string[]; answer: number }[] }
 export interface WhoAmIRound { id: string; category: string; maxQuestions: number }
-export interface AskResult {
+export interface AskResult extends Checked {
   kind: 'question' | 'guess' | 'giveup'; answer: 'yes' | 'no' | 'sometimes' | 'unclear';
   solved: boolean; over: boolean; corrections: Correction[]; questionsLeft: number; secret: string | null;
 }
 export interface DescribeWord { word: string; forbidden: string[]; translation: string }
 export interface DescribeRound { id: string; words: DescribeWord[] }
-export interface DescribeResult {
+export interface DescribeResult extends Checked {
   rejected: boolean; forbiddenWord: string | null; guess: string | null; found: boolean; attemptsLeft: number; corrections: Correction[];
 }
 export interface StoryRound { id: string; opening: string; turns: number }
-export interface StoryResult { corrections: Correction[]; natural: string | null; next: string; done: boolean; turnsLeft: number }
+export interface StoryResult extends Checked { corrections: Correction[]; natural: string | null; next: string; done: boolean; turnsLeft: number }
 export const STORY_STARTERS = 9;
 
 export interface FinishResult { score: number; best: number; record: boolean }
@@ -45,15 +48,17 @@ export class GamesService {
   startShadowing() { return firstValueFrom(this.http.post<ShadowingRound>('/api/games/shadowing', {})); }
   startWords() { return firstValueFrom(this.http.post<WordRaceRound>('/api/games/words', {})); }
   startWhoAmI() { return firstValueFrom(this.http.post<WhoAmIRound>('/api/games/whoami', {})); }
-  ask(id: string, text: string) { return firstValueFrom(this.http.post<AskResult>(`/api/games/whoami/${id}/ask`, { text })); }
+  ask(id: string, text: string, spoken = false) { return firstValueFrom(this.http.post<AskResult>(`/api/games/whoami/${id}/ask`, { text, spoken })); }
   hint(id: string) { return firstValueFrom(this.http.post<{ hint: string; hintsLeft: number }>(`/api/games/whoami/${id}/hint`, {})); }
   giveUp(id: string) { return firstValueFrom(this.http.post<AskResult>(`/api/games/whoami/${id}/giveup`, {})); }
   startDescribe() { return firstValueFrom(this.http.post<DescribeRound>('/api/games/describe', {})); }
-  attempt(id: string, index: number, text: string) {
-    return firstValueFrom(this.http.post<DescribeResult>(`/api/games/describe/${id}/attempt`, { index, text }));
+  attempt(id: string, index: number, text: string, spoken = false) {
+    return firstValueFrom(this.http.post<DescribeResult>(`/api/games/describe/${id}/attempt`, { index, text, spoken }));
   }
   startStory(starter: number) { return firstValueFrom(this.http.post<StoryRound>('/api/games/story', { starter })); }
-  storyTurn(id: string, text: string) { return firstValueFrom(this.http.post<StoryResult>(`/api/games/story/${id}/turn`, { text })); }
+  storyTurn(id: string, text: string, spoken = false) {
+    return firstValueFrom(this.http.post<StoryResult>(`/api/games/story/${id}/turn`, { text, spoken }));
+  }
   finish(game: GameId, id: string, score: number) {
     return firstValueFrom(this.http.post<FinishResult>(`/api/games/${game}/${id}/finish`, { score }));
   }
