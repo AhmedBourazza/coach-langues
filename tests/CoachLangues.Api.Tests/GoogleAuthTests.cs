@@ -41,8 +41,47 @@ public class GoogleAuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var auth = await (await Google($"g-2|{email}|1|Autre nom")).Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
 
         Assert.Equal(user.Profile.Id, auth!.Profile.Id);
-        Assert.True(auth.Profile.HasPassword);
         Assert.True(auth.Profile.HasGoogle);
+        // Email jamais prouvé à l'inscription : le mot de passe est effacé au rattachement (voir le test suivant).
+        Assert.False(auth.Profile.HasPassword);
+    }
+
+    [Fact]
+    public async Task Un_inscrit_avec_l_email_d_un_autre_perd_l_acces_quand_le_vrai_proprietaire_se_connecte_avec_google()
+    {
+        // Un attaquant s'inscrit avec l'email de la victime et un mot de passe de son choix.
+        const string email = "victime@gmail.com", password = "MotDePasseAttaquant1!";
+        var register = await Factory.CreateClient().PostAsJsonAsync("/api/auth/register",
+            new { email, password, displayName = "Faux", acceptTerms = true });
+        var created = await register.Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
+        await Factory.WithDbAsync(async db => Assert.False((await db.Users.SingleAsync(u => u.Email == email)).EmailVerified));
+
+        // La victime se connecte avec Google : le compte est rattaché à son identité…
+        var google = await (await Google($"g-6|{email}|1|Vraie Victime")).Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
+        Assert.Equal(created!.Profile.Id, google!.Profile.Id);
+        Assert.True(google.Profile.HasGoogle);
+
+        // … et le mot de passe de l'attaquant ne fonctionne plus.
+        var login = await Factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email, password });
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        await Factory.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(u => u.Email == email);
+            Assert.True(user.EmailVerified);
+            Assert.Equal("", user.PasswordHash);
+            Assert.Equal("g-6", user.GoogleSubject);
+        });
+
+        // Les connexions Google suivantes ne changent plus rien.
+        var again = await (await Google($"g-6|{email}|1|Vraie Victime")).Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
+        Assert.Equal(google.Profile.Id, again!.Profile.Id);
+    }
+
+    [Fact]
+    public async Task Un_compte_cree_avec_google_a_un_email_verifie()
+    {
+        var auth = await (await Google("g-7|neo@gmail.com|1|Neo")).Content.ReadFromJsonAsync<AuthResponse>(ApiClient.Json);
+        await Factory.WithDbAsync(async db => Assert.True((await db.Users.SingleAsync(u => u.Id == auth!.Profile.Id)).EmailVerified));
     }
 
     [Theory]

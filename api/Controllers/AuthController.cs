@@ -11,7 +11,7 @@ namespace CoachLangues.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [EnableRateLimiting("auth")]
-public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher, LoginGuard guard) : ControllerBase
+public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher, LoginGuard guard, ILogger<AuthController> logger) : ControllerBase
 {
     // Hash factice : vérifié quand l'email n'existe pas, pour que la réponse prenne le même temps
     // et ne révèle pas si un compte existe.
@@ -93,6 +93,8 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
     /// <summary>
     /// « Continuer avec Google » : le jeton est vérifié côté serveur, puis on retrouve le compte (identifiant Google,
     /// sinon même email vérifié : rattachement) ou on le crée. Renvoie le jeton de connexion habituel.
+    /// Rattachement d'un compte dont l'email n'a jamais été prouvé : son mot de passe est effacé, car il a pu être
+    /// choisi par quelqu'un qui s'est inscrit avec l'email d'un autre. Le vrai propriétaire, prouvé par Google, garde la main.
     /// </summary>
     [HttpPost("google")]
     public async Task<ActionResult<AuthResponse>> Google(GoogleLoginRequest req, [FromServices] IGoogleTokenValidator google,
@@ -113,12 +115,25 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
             var name = (id.Name ?? email.Split('@')[0]).Trim();
             user = new User
             {
-                Email = email, DisplayName = name.Length > 50 ? name[..50] : name, GoogleSubject = id.Subject,
+                Email = email, DisplayName = name.Length > 50 ? name[..50] : name, GoogleSubject = id.Subject, EmailVerified = true,
                 TermsAcceptedAt = DateTime.UtcNow, TermsVersion = LegalTerms.Version,
             };
             db.Users.Add(user);
         }
-        else user.GoogleSubject ??= id.Subject;
+        else
+        {
+            user.GoogleSubject ??= id.Subject;
+            if (!user.EmailVerified)
+            {
+                if (user.PasswordHash.Length > 0)
+                {
+                    user.PasswordHash = "";
+                    // Sans email ni identifiant en clair : l'événement suffit pour l'audit.
+                    logger.LogWarning("Rattachement Google d'un compte à email non vérifié : mot de passe effacé");
+                }
+                user.EmailVerified = true;
+            }
+        }
 
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException)

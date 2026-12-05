@@ -10,6 +10,12 @@ public class User
     public string PasswordHash { get; set; } = "";
     /// <summary>Identifiant Google (« sub ») si le compte se connecte avec Google.</summary>
     public string? GoogleSubject { get; set; }
+    /// <summary>
+    /// Email prouvé : vrai pour un compte Google (email vérifié par Google), faux pour une inscription par mot de passe
+    /// (aucun lien de vérification n'est encore envoyé). Un compte non vérifié rattaché à Google perd son mot de passe :
+    /// quelqu'un a pu s'inscrire avec l'email d'un autre avant lui.
+    /// </summary>
+    public bool EmailVerified { get; set; }
     public string DisplayName { get; set; } = "";
 
     // Profil d'apprentissage (rempli à l'onboarding)

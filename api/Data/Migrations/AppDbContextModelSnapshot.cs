@@ -526,6 +526,9 @@ namespace CoachLangues.Api.Data.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<bool>("EmailVerified")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Goal")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
