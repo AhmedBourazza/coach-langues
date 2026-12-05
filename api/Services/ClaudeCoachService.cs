@@ -124,7 +124,7 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
 
         return string.Concat(response.Content
             .Select(b => b.TryPickText(out var t) ? t.Text : null)
-            .Where(t => t is not null));
+            .Where(t => t is not null)).Normalize(System.Text.NormalizationForm.FormC); // accents en un seul caractère
     }
 
     private T Parse<T>(string json)

@@ -42,8 +42,22 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
         return clip.Wav;
     }
 
+    // Les mots isolés ont une nouvelle clé : l'ancien enregistrement pouvait être prononcé dans une autre langue.
     private string Key(string text, string language) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Model}|{Voice}|{language}|{text}")));
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Model}|{Voice}|{language}|{(IsShort(text) ? "lang|" : "")}{text}")));
+
+    /// <summary>Un mot ou une expression courte : sans contexte, le modèle peut le prononcer dans une autre langue
+    /// (« retard » lu en anglais pour un apprenant de français). On précise alors la langue en toutes lettres.</summary>
+    private static bool IsShort(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 3;
+
+    internal static string Prompt(string text, string language) =>
+        IsShort(text) ? $"Say in {CoachPrompt.LanguageName(language)}, with a native accent: {text}" : text;
+
+    private static readonly Dictionary<string, string> Locales = new()
+        { ["en"] = "en-US", ["fr"] = "fr-FR", ["es"] = "es-ES", ["de"] = "de-DE", ["ar"] = "ar-EG", ["it"] = "it-IT", ["pt"] = "pt-BR" };
+
+    /// <summary>Passe à false si le modèle refuse le champ languageCode : on n'envoie plus que la consigne écrite.</summary>
+    private static volatile bool _languageCodeAccepted = true;
 
     private void Remember(string key, byte[] wav) =>
         cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
@@ -57,21 +71,36 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
 
         try
         {
-            var body = new JsonObject
+            JsonObject Body(bool withLanguageCode)
             {
-                ["contents"] = new JsonArray { new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = text } } } },
-                ["generationConfig"] = new JsonObject
+                var speech = new JsonObject
                 {
-                    ["responseModalities"] = new JsonArray { "AUDIO" },
-                    ["speechConfig"] = new JsonObject
-                    {
-                        ["voiceConfig"] = new JsonObject { ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = Voice } },
-                    },
-                },
-            };
-            using var req = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{Model}:generateContent") { Content = JsonContent.Create(body) };
-            req.Headers.Add("x-goog-api-key", ApiKey);
-            using var res = await http.CreateClient(HttpClientName).SendAsync(req, ct);
+                    ["voiceConfig"] = new JsonObject { ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = Voice } },
+                };
+                if (withLanguageCode && Locales.TryGetValue(language, out var locale)) speech["languageCode"] = locale;
+                return new JsonObject
+                {
+                    ["contents"] = new JsonArray { new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = Prompt(text, language) } } } },
+                    ["generationConfig"] = new JsonObject { ["responseModalities"] = new JsonArray { "AUDIO" }, ["speechConfig"] = speech },
+                };
+            }
+            async Task<HttpResponseMessage> Send(bool withLanguageCode)
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{Model}:generateContent") { Content = JsonContent.Create(Body(withLanguageCode)) };
+                req.Headers.Add("x-goog-api-key", ApiKey);
+                return await http.CreateClient(HttpClientName).SendAsync(req, ct);
+            }
+
+            var withCode = _languageCodeAccepted;
+            var res = await Send(withCode);
+            if (withCode && res.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                logger.LogWarning("Le modèle de voix refuse languageCode : seule la consigne écrite précise la langue.");
+                _languageCodeAccepted = false;
+                res.Dispose();
+                res = await Send(false);
+            }
+            using var _ = res;
             if (!res.IsSuccessStatusCode)
             {
                 logger.LogWarning("Synthèse vocale indisponible (statut {Status})", (int)res.StatusCode);

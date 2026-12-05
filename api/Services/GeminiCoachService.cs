@@ -190,7 +190,8 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
                 ? "Réponse trop longue, réessaie."
                 : "Ce message ne peut pas être traité. Essaie de reformuler.");
         }
-        return text;
+        // « é » peut arriver décomposé (e + accent combinant) : on le recompose, sinon l'accent s'affiche seul.
+        return text.Normalize(System.Text.NormalizationForm.FormC);
     }
 
     private async Task<(HttpResponseMessage Response, string Raw)> SendAsync(string model, JsonObject body, CancellationToken ct)

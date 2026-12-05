@@ -86,7 +86,11 @@ export class DiffTextComponent {
 export class CorrectionComponent {
   /** Texte exact de l'apprenant (écrit, ou transcription de sa voix) : affiché tel quel, jamais remplacé. */
   original = input.required<string>();
-  corrections = input<Correction[]>([]);
+  /** Recomposées en NFC : un accent arrivé séparé de sa lettre s'afficherait seul (« tr◌̀s »). */
+  corrections = input<Correction[], Correction[] | null | undefined>([], {
+    transform: (cs: Correction[] | null | undefined) =>
+      (cs ?? []).map(c => ({ ...c, original: c.original?.normalize('NFC') ?? c.original, corrected: c.corrected?.normalize('NFC') ?? c.corrected })),
+  });
   natural = input<string | null | undefined>(null);
   /** Version corrigée calculée par le serveur ; à défaut, les corrections sont appliquées ici, sur une copie. */
   corrected = input<string | null | undefined>(null);

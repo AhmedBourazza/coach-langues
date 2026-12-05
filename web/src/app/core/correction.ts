@@ -14,10 +14,10 @@ export function applyCorrections(text: string, corrections: readonly Correction[
     const i = result.toLocaleLowerCase().indexOf(c.original.toLocaleLowerCase());
     if (i >= 0) result = result.slice(0, i) + c.corrected + result.slice(i + c.original.length);
   }
-  return result;
+  return result.normalize('NFC');
 }
 
-const TOKEN = /\s+|[\p{L}\p{N}'’-]+|[^\s\p{L}\p{N}'’-]+/gu;
+const TOKEN = /\s+|[\p{L}\p{M}\p{N}'’-]+|[^\s\p{L}\p{M}\p{N}'’-]+/gu;
 const key = (t: string) => t.toLocaleLowerCase().replace(/’/g, "'");
 
 /**
@@ -25,8 +25,9 @@ const key = (t: string) => t.toLocaleLowerCase().replace(/’/g, "'");
  * côté original, les mots retirés ou remplacés ; côté corrigé, les mots ajoutés ou remplaçants.
  */
 export function diffSides(original: string, corrected: string): { original: Segment[]; corrected: Segment[] } {
-  const a = original.match(TOKEN) ?? [];
-  const b = corrected.match(TOKEN) ?? [];
+  // NFC : « e » + accent combinant devient « è », sinon l'accent serait comparé et affiché à part.
+  const a = original.normalize('NFC').match(TOKEN) ?? [];
+  const b = corrected.normalize('NFC').match(TOKEN) ?? [];
   const wa = a.map((_, i) => i).filter(i => !/^\s+$/.test(a[i]));
   const wb = b.map((_, i) => i).filter(i => !/^\s+$/.test(b[i]));
   const n = wa.length, m = wb.length;

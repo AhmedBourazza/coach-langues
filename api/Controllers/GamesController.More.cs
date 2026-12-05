@@ -75,9 +75,10 @@ public partial class GamesController
         if (language.Rejected) return await LanguageRejectedAfterModel(language);
 
         // Une proposition qui nomme le mot secret compte comme trouvée, même si le modèle hésite.
-        var guess = v.Kind == "guess" || WordGames.SameWord(text, state.Secret.Word);
-        var solved = guess && (v.Correct || WordGames.SameWord(text, state.Secret.Word)
-                               || Corrections.Normalize(text).Contains(Corrections.Normalize(state.Secret.Word)));
+        // « C'est un parapluie ? » est une proposition même si le modèle la range parmi les questions.
+        var named = WordGames.NamesSecret(text, state.Secret.Word);
+        var solved = named || (v.Correct && (v.Kind == "guess" || v.Answer == "yes"));
+        var guess = solved || v.Kind == "guess";
         var answer = guess ? (solved ? "yes" : "no") : v.Answer is "yes" or "no" or "sometimes" ? v.Answer : "unclear";
         var corrections = Corrections.Clean(text, v.Corrections ?? [], user.Level);
         var turns = state.Turns.Append(new WhoAmITurn(text, guess ? "guess" : "question", answer, corrections, req.Spoken)).ToList();

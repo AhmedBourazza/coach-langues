@@ -54,4 +54,11 @@ describe('correction', () => {
     expect(sameText("Je m’appelle Léa", "je m'appelle  léa")).toBeTrue();
     expect(marked(diffSides("L’hôtel est loin", "l'hôtel est loin").original)).toEqual([]);
   });
+
+  it('un accent arrivé séparé de sa lettre reste dans le mot (pas de « tr◌̀s »)', () => {
+    const d = diffSides("c'est un son tres dérangeant", "c'est un son tre\u0300s dérangeant");
+    expect(marked(d.original)).toEqual(['tres']);
+    expect(marked(d.corrected)).toEqual(['très']);
+    expect(applyCorrections('tres', [fix('tres', 'tre\u0300s')])).toBe('très');
+  });
 });

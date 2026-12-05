@@ -102,4 +102,24 @@ public class CorrectionIntegrityTests(PostgresFixture postgres) : ApiTestBase(po
         Assert.Contains(expected, WordGames.AskRequest(user, "en", new WhoAmISecret("cat", "animal", []), "It fly?", spoken));
         Assert.Contains(expected, WordGames.GuessRequest(user, "en", ["It is big"], [], spoken));
     }
+
+    [Theory]
+    [InlineData("C'est un parapluie ?", "parapluie", true)]
+    [InlineData("Is it an umbrella?", "umbrella", true)]
+    [InlineData("Is it umbrellas?", "umbrella", true)]
+    [InlineData("Est-ce que ça sert quand il pleut ?", "parapluie", false)]
+    [InlineData("Is it a catalogue?", "cat", false)]
+    public void Qui_suis_je_une_question_qui_nomme_le_mot_compte_comme_trouvee(string text, string word, bool expected) =>
+        Assert.Equal(expected, WordGames.NamesSecret(text, word));
+
+    [Fact]
+    public void Fais_moi_deviner_le_robot_recoit_tout_l_echange_dans_l_ordre()
+    {
+        var user = new User { Email = "a@b.c", TargetLanguage = "fr", NativeLanguage = "en" };
+        var request = WordGames.GuessRequest(user, "fr", ["c'est la préparation des plats", "non le verbe"], ["la cuisine"]);
+        var first = request.IndexOf("LEARNER: c'est la préparation des plats", StringComparison.Ordinal);
+        var guess = request.IndexOf("YOU (wrong): la cuisine", StringComparison.Ordinal);
+        var last = request.IndexOf("LEARNER'S LAST MESSAGE: non le verbe", StringComparison.Ordinal);
+        Assert.True(first >= 0 && guess > first && last > guess, request);
+    }
 }

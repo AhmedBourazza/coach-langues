@@ -20,6 +20,8 @@ describe('Détective des fautes : découpage du texte', () => {
 
 describe('answerError', () => {
   const i18n = new I18n();
+  // La langue choisie est gardée dans localStorage : on la remet en anglais pour ne pas changer les autres tests.
+  afterEach(() => i18n.set('en'));
   const refused = (code: string, foreign: string[] = []) =>
     new HttpErrorResponse({ status: 422, error: { message: 'serveur', code, foreign } });
 

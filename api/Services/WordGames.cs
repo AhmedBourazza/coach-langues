@@ -87,6 +87,7 @@ public static class WordGames
         - "kind": "question" or "guess".
         - For a question, "answer": "yes", "no", "sometimes" or "unclear" (only if the question cannot be understood or is not
           a yes/no question). Answer truthfully about the SECRET, generously when the learner's grammar is imperfect.
+        - A question that names one precise candidate ("Is it an umbrella?", "C'est un parapluie ?") is a GUESS, not a question.
         - For a guess, "correct": true if the learner names the secret (synonyms and small spelling mistakes are fine), and
           "answer": "yes" or "no".
         - Never reveal the secret or give extra information.
@@ -138,6 +139,9 @@ public static class WordGames
         You play a guessing game with a language learner: they describe a word in the TARGET language without saying it,
         and you must guess it.
         - "guess": your best guess, ONE word or short expression in the TARGET language, nothing else.
+        - Read the WHOLE exchange: the learner's later messages often react to your previous guesses ("no, the verb",
+          "it's a person", "bigger", "almost!"). Take every remark into account; when they ask for a verb, a person, a place…
+          give a word of that kind (e.g. "cuisine" → "no, the verb" → "cuisiner"). Never repeat a wrong guess.
         - {CorrectionRules}
         - {LanguageRules}
         If the description is not in the TARGET language, still guess, but say so in "language".
@@ -154,9 +158,16 @@ public static class WordGames
         Learner level: {user.Level}.
         {Corrections.SpokenNote(spoken)}
         Your previous wrong guesses (do not repeat them): {(wrongGuesses.Any() ? string.Join(", ", wrongGuesses) : "none")}
-        LEARNER'S DESCRIPTION (correct the LAST part only):
-        {string.Join("\n", descriptions)}
+        EXCHANGE SO FAR:
+        {Exchange(descriptions.ToList(), wrongGuesses.ToList())}
+        Correct ONLY the learner's LAST message.
         """;
+
+    /// <summary>Le fil dans l'ordre : description, ta proposition (fausse), réaction de l'apprenant…</summary>
+    private static string Exchange(List<string> descriptions, List<string> guesses) =>
+        string.Join("\n", descriptions.SelectMany((d, i) => i < guesses.Count
+            ? new[] { $"LEARNER: {d}", $"YOU (wrong): {guesses[i]}" }
+            : new[] { $"LEARNER'S LAST MESSAGE: {d}" }));
 
     public static List<DescribeWord>? ValidateDescribe(List<DescribeWord>? words, string? target = null) =>
         words?.Where(w => !string.IsNullOrWhiteSpace(w.Word) && w.Word.Length <= 40
@@ -184,6 +195,16 @@ public static class WordGames
             if (parts.Length == 1 && tokens.Any(t => t == parts[0] || (parts[0].Length >= 4 && t.StartsWith(parts[0])))) return banned;
         }
         return null;
+    }
+
+    /// <summary>Le message nomme le mot secret (mot entier, articles et pluriel en -s tolérés).</summary>
+    public static bool NamesSecret(string text, string word)
+    {
+        if (SameWord(text, word)) return true;
+        var w = Corrections.Normalize(word).Trim();
+        if (w.Length < 2) return false;
+        var t = Corrections.Normalize(text);
+        return System.Text.RegularExpressions.Regex.IsMatch(t, $@"(^|[^\p{{L}}]){System.Text.RegularExpressions.Regex.Escape(w)}s?($|[^\p{{L}}])");
     }
 
     public static bool SameWord(string guess, string word)
