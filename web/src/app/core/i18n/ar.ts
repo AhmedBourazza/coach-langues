@@ -579,6 +579,7 @@ export const AR: Record<TextKey, string> = {
   'credits.sceneMessage': 'إرسال جملة',
   'credits.sceneSummary': 'تقييم نهاية المشهد',
   'credits.call': 'مكالمة (لكل 10 ث)',
+  'credits.callCorrection': 'تصحيح أثناء المكالمة',
   'credits.transcribe': 'الإملاء الصوتي',
   'credits.tts': 'القراءة بصوت عالٍ (3 جمل جديدة)',
   'credits.gameStart': 'بدء لعبة',

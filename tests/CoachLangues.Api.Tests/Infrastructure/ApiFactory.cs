@@ -28,7 +28,7 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         builder.UseSetting("RateLimits:AuthPerMinute", authPerMinute.ToString());
         // Crédits : 3 par jour, seul le démarrage d'une scène coûte (les tests de crédits règlent le reste).
         builder.UseSetting("Credits:FreeDaily", "3");
-        foreach (var action in new[] { "scene_message", "scene_summary", "game_start", "game_turn", "transcribe", "call_10s" })
+        foreach (var action in new[] { "scene_message", "scene_summary", "game_start", "game_turn", "transcribe", "call_10s", "call_correction" })
             builder.UseSetting($"Credits:Costs:{action}", "0");
         builder.UseSetting("Google:ClientId", "client-de-test.apps.googleusercontent.com");
         builder.UseSetting("Privacy:BackgroundCleanup", "false"); // les tests lancent le nettoyage eux-mêmes

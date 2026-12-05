@@ -3,6 +3,7 @@ using CoachLangues.Api.Controllers;
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using CoachLangues.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Tests;
 
@@ -78,5 +79,33 @@ public class CreditsTests(PostgresFixture postgres) : ApiTestBase(postgres)
         });
         var res = await user.PostRawAsync($"/api/sessions/{session.Id}/call");
         Assert.Equal(HttpStatusCode.PaymentRequired, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Le_bilan_respecte_le_plafond_du_site_mais_pas_le_solde_personnel()
+    {
+        // Solde personnel épuisé : le bilan est quand même rédigé (jamais refusé à l'utilisateur).
+        await using (var factory = WithCosts(1, (CreditActions.SceneSummary, 1)))
+        {
+            var user = await ApiClient.NewUserAsync(factory);
+            var session = await user.StartSessionAsync();        // le seul crédit du jour
+            await user.SendAsync(session.Id, "I want a coffee.");
+            Assert.Equal(HttpStatusCode.OK, (await user.PostRawAsync($"/api/sessions/{session.Id}/end")).StatusCode);
+        }
+
+        // Budget du site atteint : pas de nouvelle requête au modèle, rien n'est débité au-delà du plafond.
+        await using (var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string>
+                     {
+                         ["Credits:FreeDaily"] = "10", ["Credits:GlobalDaily"] = "1", [$"Credits:Costs:{CreditActions.SceneSummary}"] = "1",
+                     }))
+        {
+            var user = await ApiClient.NewUserAsync(factory);
+            var session = await user.StartSessionAsync();        // atteint le plafond du site
+            await user.SendAsync(session.Id, "I want a coffee.");
+            var end = await user.PostRawAsync($"/api/sessions/{session.Id}/end");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, end.StatusCode);
+            Assert.Contains("limite du jour", await ApiClient.MessageOf(end));
+            await factory.WithDbAsync(async db => Assert.Equal(1, await db.CreditSpends.SumAsync(c => c.Amount)));
+        }
     }
 }

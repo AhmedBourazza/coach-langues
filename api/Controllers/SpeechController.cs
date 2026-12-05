@@ -34,13 +34,29 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
         var wav = await synthesizer.CachedAsync(req.Text, language, ct);
         if (wav is null)
         {
-            // Phrase jamais lue : 1 crédit toutes les 3 phrases nouvelles. Sans crédit, le navigateur lit avec sa voix.
+            // Phrase jamais lue : 1 crédit toutes les 3 phrases nouvelles, payé AVANT de générer la 3e (solde et
+            // plafond global vérifiés). Sans crédit, le navigateur lit avec sa propre voix.
             if (await credits.LeftAsync(user, ct) < credits.Cost(CreditActions.Tts))
                 return StatusCode(402, new { message = "Plus assez de crédits.", code = "credits_exhausted" });
+            var count = NewPhrases.AddOrUpdate(user.Id, 1, (_, n) => n + 1);
+            CreditSpendResult? spend = null;
+            if (count % PhrasesPerCredit == 0)
+            {
+                spend = await credits.TrySpendAsync(user, CreditActions.Tts, ct);
+                if (spend.Error is not null)
+                {
+                    NewPhrases.AddOrUpdate(user.Id, 0, (_, n) => n - 1);
+                    return spend.Error;
+                }
+            }
             wav = await synthesizer.SynthesizeAsync(req.Text, language, ct);
-            if (wav is null) return StatusCode(503, new { message = "Voix indisponible." });
-            if (NewPhrases.AddOrUpdate(user.Id, 1, (_, n) => n + 1) % PhrasesPerCredit == 0)
-                await credits.ChargeAsync(user.Id, CreditActions.Tts, 1, ct);
+            if (wav is null)
+            {
+                // Rien n'a été généré : la phrase ne compte pas, le crédit éventuel est rendu.
+                NewPhrases.AddOrUpdate(user.Id, 0, (_, n) => n - 1);
+                await credits.RefundAsync(spend?.SpendId);
+                return StatusCode(503, new { message = "Voix indisponible." });
+            }
         }
         Response.Headers.CacheControl = "private, max-age=86400";
         return File(wav, "audio/wav");

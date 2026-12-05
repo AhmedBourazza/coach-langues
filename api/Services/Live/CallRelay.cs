@@ -258,7 +258,17 @@ public class CallRelay(
             var session = await scopedDb.Sessions.Include(s => s.Scenario).Include(s => s.User)
                 .SingleAsync(s => s.Id == sessionId && s.UserId == userId);
 
-            var check = await ai.CheckLineAsync(session, session.User, partnerLine, line, spoken: true);
+            // La correction est une requête au modèle : payée comme les autres. Sans crédit, la phrase reste sans stylo rouge.
+            var creditService = scope.ServiceProvider.GetRequiredService<CreditService>();
+            var spend = await creditService.TrySpendAsync(session.User, CreditActions.CallCorrection, CancellationToken.None);
+            if (spend.Error is not null) return;
+            LineCheck check;
+            try { check = await ai.CheckLineAsync(session, session.User, partnerLine, line, spoken: true); }
+            catch
+            {
+                await creditService.RefundAsync(spend.SpendId);
+                throw;
+            }
             var correctionsJson = JsonSerializer.Serialize(check.Corrections);
             await scopedDb.Messages.Where(m => m.Id == messageId)
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson).SetProperty(m => m.NaturalText, check.Natural));

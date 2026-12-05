@@ -157,18 +157,23 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
         string? error = null;
         if (session.SummaryJson is null && hasLearnerMessages)
         {
-            try
+            // Le bilan n'est jamais refusé faute de crédits personnels, mais il respecte les plafonds du site.
+            var spend = await credits.TrySpendAsync(session.User, CreditActions.SceneSummary, ct, userBalance: false);
+            if (spend.Error is not null) error = spend.Message;
+            else
             {
-                var feedback = await ai.SummarizeAsync(session, session.User, history, ct);
-                // Le bilan n'est jamais refusé faute de crédits : il est compté après coup.
-                await credits.ChargeAsync(session.UserId, CreditActions.SceneSummary, 1, ct);
-                session.SummaryJson = JsonSerializer.Serialize(feedback);
-                session.Score = feedback.Score;
-            }
-            catch (CoachAiException ex)
-            {
-                // La conversation est quand même terminée ; le bilan pourra être régénéré plus tard.
-                error = ex.Message;
+                try
+                {
+                    var feedback = await ai.SummarizeAsync(session, session.User, history, ct);
+                    session.SummaryJson = JsonSerializer.Serialize(feedback);
+                    session.Score = feedback.Score;
+                }
+                catch (CoachAiException ex)
+                {
+                    // La conversation est quand même terminée ; le bilan pourra être régénéré plus tard.
+                    await credits.RefundAsync(spend.SpendId);
+                    error = ex.Message;
+                }
             }
         }
         await db.SaveChangesAsync(ct);

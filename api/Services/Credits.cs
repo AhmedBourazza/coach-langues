@@ -14,6 +14,7 @@ public static class CreditActions
     public const string GameTurn = "game_turn";
     public const string Transcribe = "transcribe";
     public const string Call10s = "call_10s";
+    public const string CallCorrection = "call_correction";
     public const string Tts = "tts";
 
     /// <summary>Coûts par défaut, modifiables par configuration (Credits:Costs:scene_message = 2…).</summary>
@@ -27,6 +28,7 @@ public static class CreditActions
         [Transcribe] = 1,     // une dictée
         [Tts] = 1,            // 3 phrases lues à voix haute pour la première fois (les phrases déjà lues sont gratuites)
         [Call10s] = 2,        // 10 secondes d'appel (la voix en temps réel est le poste le plus cher)
+        [CallCorrection] = 1, // correction au stylo rouge d'une réplique dite pendant un appel
     };
 }
 
@@ -96,7 +98,8 @@ public class CreditService(AppDbContext db, IConfiguration config)
     /// ensemble) ; il ne couvre que la vérification et l'enregistrement de la dépense (deux requêtes indexées).
     /// Renvoie l'erreur à renvoyer au navigateur si le solde ne suffit pas.
     /// </summary>
-    public async Task<CreditSpendResult> TrySpendAsync(User user, string action, CancellationToken ct, int units = 1)
+    /// <param name="userBalance">Faux : seuls les plafonds du site comptent (bilan de fin, jamais refusé à l'utilisateur).</param>
+    public async Task<CreditSpendResult> TrySpendAsync(User user, string action, CancellationToken ct, int units = 1, bool userBalance = true)
     {
         var amount = Cost(action) * units;
         if (amount == 0) return new CreditSpendResult(null, null);
@@ -116,7 +119,7 @@ public class CreditService(AppDbContext db, IConfiguration config)
                 return new CreditSpendResult(null, new ObjectResult(new { message = GlobalQuotaMessage, code = "global_quota" }) { StatusCode = 503 },
                     "global_quota", GlobalQuotaMessage);
 
-            if (DailyAllowance(user) is { } daily && await UsedTodayAsync(user.Id, ct) + amount > daily)
+            if (userBalance && DailyAllowance(user) is { } daily && await UsedTodayAsync(user.Id, ct) + amount > daily)
             {
                 var message = $"Plus assez de crédits aujourd'hui : il en faut {amount}. Ils reviennent demain.";
                 return new CreditSpendResult(null, new ObjectResult(new { message, code = "credits_exhausted" }) { StatusCode = 402 },
@@ -129,15 +132,6 @@ public class CreditService(AppDbContext db, IConfiguration config)
             await tx.CommitAsync(ct);
             return new CreditSpendResult(spend.Id, null);
         });
-    }
-
-    /// <summary>Enregistre une dépense sans vérifier le solde (fin d'appel, bilan déjà demandé).</summary>
-    public async Task ChargeAsync(Guid userId, string action, int units, CancellationToken ct)
-    {
-        var amount = Cost(action) * units;
-        if (amount <= 0) return;
-        db.CreditSpends.Add(new CreditSpend { UserId = userId, Action = action, Amount = amount });
-        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>Rend les crédits d'une action qui a échoué (le modèle n'a pas répondu).</summary>

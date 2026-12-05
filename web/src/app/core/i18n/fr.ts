@@ -579,6 +579,7 @@ export const FR: Record<TextKey, string> = {
   'credits.sceneMessage': 'Envoyer une réplique',
   'credits.sceneSummary': 'Bilan de fin de scène',
   'credits.call': 'Appel (par 10 s)',
+  'credits.callCorrection': 'Correction pendant un appel',
   'credits.transcribe': 'Dictée vocale',
   'credits.tts': 'Lecture à voix haute (3 phrases nouvelles)',
   'credits.gameStart': 'Lancer un jeu',

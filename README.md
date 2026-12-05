@@ -54,7 +54,11 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   aux inscrits. Le plafond global est strict : les dépenses passent par un verrou PostgreSQL commun (vérification et
   enregistrement seulement), même avec plusieurs instances.
   Chaque action avec le modèle a un coût réglable (`Credits:Costs:scene_start`, `scene_message`, `scene_summary`,
-  `game_start`, `game_turn`, `transcribe`, `tts`, `call_10s`) ; un crédit ≈ une requête. Le solde est visible en
+  `game_start`, `game_turn`, `transcribe`, `tts`, `call_10s`, `call_correction`) ; un crédit ≈ une requête.
+  Toutes les dépenses passent par la même vérification (solde et plafonds), avant la requête au modèle : la voix
+  lue à voix haute (1 crédit payé avant la 3e phrase nouvelle), les corrections pendant un appel (sans crédit, la
+  réplique reste sans correction) et le bilan de fin (jamais refusé faute de crédits personnels, mais soumis aux
+  plafonds du site). Une requête qui échoue est remboursée. Le solde est visible en
   permanence dans la barre de navigation et le coût s'affiche sur chaque bouton avant de cliquer.
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
 - **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),

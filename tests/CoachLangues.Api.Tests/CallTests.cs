@@ -314,4 +314,54 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
             if (frame.Json?.GetProperty("type").GetString() == type) return frames;
         }
     }
+
+    // ---------- Corrections pendant l'appel ----------
+
+    private ApiFactory CorrectionsCost(int daily) => new(Postgres.NewDatabase(), settings: new Dictionary<string, string>
+    {
+        ["Credits:FreeDaily"] = daily.ToString(),
+        [$"Credits:Costs:{CreditActions.CallCorrection}"] = "1",
+    });
+
+    /// <summary>Appel avec une phrase fautive, puis raccroché ; renvoie toutes les trames reçues.</summary>
+    private static async Task<List<Frame>> OneTurnCallAsync(ApiFactory factory, ApiClient user, Guid sessionId, bool waitCorrection)
+    {
+        var ticket = await user.PostAsync<CallTicketDto>($"/api/sessions/{sessionId}/call");
+        using var ws = await ConnectAsync(factory, ticket.Ticket);
+        var frames = await ReceiveUntilAsync(ws, "turn"); // réplique d'ouverture du partenaire
+        await ws.SendAsync(new byte[3200], WebSocketMessageType.Binary, true, CancellationToken.None);
+        frames.AddRange(await ReceiveUntilAsync(ws, waitCorrection ? "correction" : "turn"));
+        if (!waitCorrection) await Task.Delay(500); // laisse le temps à une correction (qui ne doit pas venir)
+        await ws.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
+        frames.AddRange(await ReceiveUntilAsync(ws, "ended"));
+        return frames;
+    }
+
+    [Fact]
+    public async Task Une_correction_pendant_l_appel_coute_un_credit()
+    {
+        await using var factory = CorrectionsCost(daily: 10);
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync(); // 1 crédit
+
+        await OneTurnCallAsync(factory, user, session.Id, waitCorrection: true);
+
+        await factory.WithDbAsync(async db => Assert.Equal(1, await db.CreditSpends
+            .CountAsync(c => c.UserId == user.Profile!.Id && c.Action == CreditActions.CallCorrection)));
+    }
+
+    [Fact]
+    public async Task Sans_credit_la_replique_est_gardee_sans_correction()
+    {
+        await using var factory = CorrectionsCost(daily: 1);
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync(); // le seul crédit du jour
+
+        var frames = await OneTurnCallAsync(factory, user, session.Id, waitCorrection: false);
+
+        Assert.DoesNotContain(frames, f => f.Json?.GetProperty("type").GetString() == "correction");
+        var reloaded = await user.GetAsync<Contracts.SessionDto>($"/api/sessions/{session.Id}");
+        Assert.Contains(reloaded.Messages, m => m.Role == ChatRole.User && m.Content.Contains("a pizza"));
+        await factory.WithDbAsync(async db => Assert.Equal(1, await db.CreditSpends.SumAsync(c => c.Amount)));
+    }
 }

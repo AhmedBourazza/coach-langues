@@ -590,6 +590,7 @@ export const EN = {
   'credits.sceneMessage': 'Send a line',
   'credits.sceneSummary': 'End-of-scene review',
   'credits.call': 'Call (per 10 s)',
+  'credits.callCorrection': 'Correction during a call',
   'credits.transcribe': 'Voice dictation',
   'credits.tts': 'Read aloud (3 new sentences)',
   'credits.gameStart': 'Start a game',
