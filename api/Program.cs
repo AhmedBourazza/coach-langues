@@ -56,7 +56,9 @@ if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
     throw new InvalidOperationException("Configure 'Jwt:Key' (32 caractères minimum) via user-secrets ou variables d'environnement.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+    .AddJwtBearer(o =>
+{
+    o.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
         ValidIssuer = config["Jwt:Issuer"],
@@ -67,7 +69,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ValidAlgorithms = [SecurityAlgorithms.HmacSha256], // seul l'algorithme utilisé pour signer est accepté
         RequireExpirationTime = true,
         ClockSkew = TimeSpan.FromMinutes(1),
-    });
+    };
+    // Révocation : un jeton dont le tampon de sécurité ne correspond plus à celui du compte (ou d'un compte supprimé)
+    // est refusé. Une lecture par clé primaire à chaque requête authentifiée.
+    o.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async ctx =>
+        {
+            var principal = ctx.Principal!;
+            var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+            var stamp = principal.FindFirstValue(TokenService.StampClaim) ?? "";
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var current = Guid.TryParse(id, out var userId)
+                ? await db.Users.Where(u => u.Id == userId).Select(u => u.SecurityStamp).FirstOrDefaultAsync(ctx.HttpContext.RequestAborted)
+                : null;
+            if (current is null || current != stamp) ctx.Fail("Session révoquée.");
+        },
+    };
+});
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

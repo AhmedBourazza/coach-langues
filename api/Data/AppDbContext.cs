@@ -72,6 +72,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<User>(u =>
         {
             u.HasIndex(x => x.Email).IsUnique();
+            u.Property(x => x.SecurityStamp).HasMaxLength(32).HasDefaultValue("");
             u.HasIndex(x => x.GoogleSubject).IsUnique().HasFilter("\"GoogleSubject\" IS NOT NULL");
             u.Property(x => x.GoogleSubject).HasMaxLength(64);
             u.Property(x => x.Email).HasMaxLength(254);

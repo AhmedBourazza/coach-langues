@@ -176,6 +176,8 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 - Inscription : acceptation des conditions obligatoire (date et version enregistrées), 15 ans minimum.
 - Connexion Google sur un compte inscrit par mot de passe : l'email n'ayant jamais été vérifié, le mot de passe est
   effacé au rattachement (quelqu'un a pu s'inscrire avec l'email d'un autre) ; `Users.EmailVerified` passe à vrai.
+  Les sessions déjà ouvertes avec ce mot de passe sont révoquées : chaque jeton porte le tampon de sécurité du compte
+  (`Users.SecurityStamp`), vérifié à chaque requête ; il change à ce moment-là.
 - Démo : l'adresse IP n'est jamais stockée, seulement une empreinte HMAC (clé du serveur) pour le compteur du jour,
   purgée le lendemain.
 - Mon compte (`/compte`) : téléchargement de toutes ses données (JSON) et suppression définitive du compte.

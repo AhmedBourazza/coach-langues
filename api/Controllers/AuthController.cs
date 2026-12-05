@@ -128,6 +128,8 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
                 if (user.PasswordHash.Length > 0)
                 {
                     user.PasswordHash = "";
+                    // Les sessions ouvertes avec ce mot de passe (celles de l'inscrit) sont révoquées.
+                    user.SecurityStamp = Guid.NewGuid().ToString("N");
                     // Sans email ni identifiant en clair : l'événement suffit pour l'audit.
                     logger.LogWarning("Rattachement Google d'un compte à email non vérifié : mot de passe effacé");
                 }

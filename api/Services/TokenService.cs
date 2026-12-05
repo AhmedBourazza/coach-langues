@@ -8,6 +8,9 @@ namespace CoachLangues.Api.Services;
 
 public class TokenService(IConfiguration config)
 {
+    /// <summary>Nom de la revendication qui porte le tampon de sécurité de l'utilisateur.</summary>
+    public const string StampClaim = "stamp";
+
     public string CreateToken(User user)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
@@ -18,6 +21,7 @@ public class TokenService(IConfiguration config)
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
+                new Claim(StampClaim, user.SecurityStamp),
             ],
             expires: DateTime.UtcNow.AddDays(7),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));

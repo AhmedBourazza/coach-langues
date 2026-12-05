@@ -61,6 +61,14 @@ public class GoogleAuthTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal(created!.Profile.Id, google!.Profile.Id);
         Assert.True(google.Profile.HasGoogle);
 
+        // … la session ouverte par l'attaquant à l'inscription est révoquée, celle de la victime fonctionne…
+        var attacker = Factory.CreateClient();
+        attacker.DefaultRequestHeaders.Authorization = new("Bearer", created.Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await attacker.GetAsync("/api/profile")).StatusCode);
+        var victim = Factory.CreateClient();
+        victim.DefaultRequestHeaders.Authorization = new("Bearer", google.Token);
+        Assert.Equal(HttpStatusCode.OK, (await victim.GetAsync("/api/profile")).StatusCode);
+
         // … et le mot de passe de l'attaquant ne fonctionne plus.
         var login = await Factory.CreateClient().PostAsJsonAsync("/api/auth/login", new { email, password });
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);

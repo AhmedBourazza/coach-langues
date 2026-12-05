@@ -561,6 +561,13 @@ namespace CoachLangues.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("");
+
                     b.Property<string>("TargetLanguage")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");

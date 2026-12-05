@@ -16,6 +16,11 @@ public class User
     /// quelqu'un a pu s'inscrire avec l'email d'un autre avant lui.
     /// </summary>
     public bool EmailVerified { get; set; }
+    /// <summary>
+    /// Tampon de sécurité, recopié dans chaque jeton de connexion. Le changer déconnecte toutes les sessions ouvertes
+    /// (ex. : rattachement Google qui efface un mot de passe choisi par un autre). Vide pour les comptes d'avant.
+    /// </summary>
+    public string SecurityStamp { get; set; } = "";
     public string DisplayName { get; set; } = "";
 
     // Profil d'apprentissage (rempli à l'onboarding)
