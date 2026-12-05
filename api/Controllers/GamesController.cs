@@ -86,10 +86,10 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
                 for (var attempt = 0; attempt < 2 && items is null; attempt++)
                 {
                     var json = await ai.GenerateAsync(Games.InterpreterSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.InterpreterSchema, 3000, ct);
-                    items = Games.ValidateInterpreter(Parse<ItemsWrapper<InterpreterItem>>(json)?.Items);
+                    items = Games.ValidateInterpreter(Parse<ItemsWrapper<InterpreterItem>>(json)?.Items, user!.TargetLanguage);
                 }
                 return items;
-            }, ct);
+            }, ct, items => Games.ValidateInterpreter(items, user!.TargetLanguage) is { Count: var n } && n == items.Count);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
@@ -115,8 +115,12 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         if (state.Answers.FirstOrDefault(a => a.Index == req.Index) is { } done)
             return Result(done, state.Items[done.Index]);
 
-        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         var item = state.Items[req.Index];
+        // Une traduction dans une autre langue (souvent la phrase d'origine recopiée) n'est ni jugée ni notée.
+        var language = LanguageGuard.Check(text, round.TargetLanguage, ProperNouns(item.Reference));
+        if (language.Rejected) return LanguageRejected(language);
+
+        if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         TranslationJudgement? verdict;
         try
         {
@@ -125,6 +129,8 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (verdict is null) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
+        language = LanguageGuard.WithModelOpinion(language, text, verdict.Language, verdict.ForeignWords, ProperNouns(item.Reference));
+        if (language.Rejected) return await LanguageRejectedAfterModel(language);
 
         var meaning = verdict.Meaning is "correct" or "partial" ? verdict.Meaning : "wrong";
         // Sens faux : corriger la phrase n'a pas de sens, seule la bonne traduction est montrée.
@@ -156,10 +162,10 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
                 for (var attempt = 0; attempt < 2 && lines is null; attempt++)
                 {
                     var json = await ai.GenerateAsync(Games.ShadowingSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.ShadowingSchema, 1500, ct);
-                    lines = Games.ValidateShadowing(Parse<LinesWrapper>(json)?.Lines);
+                    lines = Games.ValidateShadowing(Parse<LinesWrapper>(json)?.Lines, user!.TargetLanguage);
                 }
                 return lines;
-            }, ct);
+            }, ct, lines => Games.ValidateShadowing(lines, user!.TargetLanguage) is { Count: var n } && n == lines.Count);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
@@ -189,10 +195,10 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
                 for (var attempt = 0; attempt < 3 && texts is null; attempt++)
                 {
                     var json = await ai.GenerateAsync(Games.DetectiveSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.DetectiveSchema, 3000, ct);
-                    texts = Games.BuildDetective(Parse<TextsWrapper>(json)?.Texts);
+                    texts = Games.BuildDetective(Parse<TextsWrapper>(json)?.Texts, user!.TargetLanguage);
                 }
                 return texts;
-            }, ct);
+            }, ct, texts => Games.DetectiveStillValid(texts, user!.TargetLanguage!));
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
@@ -263,6 +269,32 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
     }
 
     // ---------- Outils ----------
+
+    public const string WrongLanguageMessage = "Réponds dans la langue que tu apprends : cette réponse n'a pas été comptée.";
+    public const string MixedLanguageMessage = "Écris tout dans la langue que tu apprends, sans mélanger : cette réponse n'a pas été comptée.";
+
+    /// <summary>
+    /// Réponse refusée car pas (entièrement) dans la langue apprise : 422, rien n'est enregistré ni noté, la partie
+    /// n'avance pas. « foreign » : les mots en cause, pour les montrer à l'apprenant.
+    /// </summary>
+    private ActionResult LanguageRejected(LanguageCheck check) => UnprocessableEntity(new
+    {
+        message = check.Verdict == LanguageVerdict.Mixed ? MixedLanguageMessage : WrongLanguageMessage,
+        code = check.Verdict == LanguageVerdict.Mixed ? "mixed_language" : "wrong_language",
+        foreign = check.Foreign,
+    });
+
+    /// <summary>Refus décidé après l'avis du modèle : le crédit dépensé pour la réponse est rendu.</summary>
+    private async Task<ActionResult> LanguageRejectedAfterModel(LanguageCheck check)
+    {
+        await credits.RefundAsync(spent);
+        spent = null;
+        return LanguageRejected(check);
+    }
+
+    /// <summary>Noms propres d'un texte (majuscule ailleurs qu'en début de phrase) : acceptés dans toutes les langues.</summary>
+    private static IEnumerable<string> ProperNouns(string text) =>
+        System.Text.RegularExpressions.Regex.Matches(text, @"(?<![.!?]\s|^)\b\p{Lu}[\p{L}\p{M}]+").Select(m => m.Value);
 
     private async Task<(User?, ActionResult?)> ReadyForAiGame(CancellationToken ct)
     {

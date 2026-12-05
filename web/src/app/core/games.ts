@@ -1,7 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Correction } from './models';
+import { Correction, apiError } from './models';
+import { I18n } from './i18n';
+import { TextKey } from './i18n/en';
 
 /** Ce que l'apprenant a écrit ou dit (intact) et sa version corrigée, renvoyés à part par le serveur. */
 export interface Checked { original: string; corrected: string; spoken: boolean }
@@ -62,6 +64,22 @@ export class GamesService {
   finish(game: GameId, id: string, score: number) {
     return firstValueFrom(this.http.post<FinishResult>(`/api/games/${game}/${id}/finish`, { score }));
   }
+}
+
+/**
+ * Message d'erreur d'une réponse de jeu. Réponse refusée car pas dans la langue apprise (422) : on nomme la langue
+ * attendue et les mots à remplacer ; la réponse n'a été ni comptée ni notée.
+ */
+export function answerError(e: unknown, i18n: I18n, target: string | null | undefined): string {
+  if (e instanceof HttpErrorResponse && e.status === 422 && (e.error?.code === 'wrong_language' || e.error?.code === 'mixed_language')) {
+    const lang = i18n.t(`language.${target ?? 'en'}` as TextKey);
+    const foreign: string[] = Array.isArray(e.error?.foreign) ? e.error.foreign : [];
+    if (e.error.code === 'wrong_language') return i18n.t('games.wrongLanguage', { lang });
+    return foreign.length
+      ? i18n.t('games.mixedLanguage', { lang, words: foreign.map(w => `« ${w} »`).join(', ') })
+      : i18n.t('games.mixedLanguageShort', { lang });
+  }
+  return apiError(e);
 }
 
 /** Découpe un texte en mots et séparateurs, en marquant les mots qui font partie d'une faute cachée. */

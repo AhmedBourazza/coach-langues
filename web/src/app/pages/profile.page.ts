@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
-import { I18n, SITE_LANGS, SiteLang } from '../core/i18n';
+import { I18n, siteLangFor } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { CefrLevel, LEVEL_CODES, NATIVE_LANGUAGES, TARGET_LANGUAGES, apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
@@ -36,10 +36,11 @@ import { ThemeService } from '../core/theme';
               <input name="displayName" [(ngModel)]="displayName" required maxlength="50" />
             </label>
             <div class="field-row">
-              <label>{{ i18n.t('onb.speak') }}
+              <label>{{ i18n.t('profile.mainLang') }}
                 <select name="native" [(ngModel)]="nativeLanguage" required>
                   @for (code of nativeOptions; track code) { <option [value]="code">{{ lang(code) }}</option> }
                 </select>
+                <span class="muted small">{{ mainLangNote() }}</span>
               </label>
               <label>{{ i18n.t('onb.learn') }}
                 <select name="target" [(ngModel)]="targetLanguage" required>
@@ -70,15 +71,6 @@ import { ThemeService } from '../core/theme';
 
         <section class="profile-section" aria-labelledby="prefs">
           <h2 id="prefs">{{ i18n.t('profile.prefs') }}</h2>
-          <div class="setting">
-            <span>{{ i18n.t('profile.siteLang') }}</span>
-            <div class="segmented" role="group" [attr.aria-label]="i18n.t('profile.siteLang')">
-              @for (l of siteLangs; track l.code) {
-                <button type="button" [class.on]="i18n.lang() === l.code" [attr.aria-pressed]="i18n.lang() === l.code"
-                        (click)="setLang(l.code)">{{ l.label }}</button>
-              }
-            </div>
-          </div>
           <div class="setting">
             <span>{{ i18n.t('profile.theme') }}</span>
             <div class="segmented" role="group" [attr.aria-label]="i18n.t('profile.theme')">
@@ -157,7 +149,6 @@ export class ProfilePage {
   theme = inject(ThemeService);
   speech = inject(SpeechService);
 
-  siteLangs = SITE_LANGS;
   levels = LEVEL_CODES;
   nativeOptions = NATIVE_LANGUAGES;
   targetOptions = TARGET_LANGUAGES;
@@ -184,8 +175,12 @@ export class ProfilePage {
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
   levelLabel = (l: CefrLevel) => this.i18n.t(`level.${l}` as TextKey);
 
-  setLang(code: SiteLang) {
-    this.i18n.set(code);
+  /** Langue principale = interface + explications ; l'anglais remplace une langue dans laquelle le site n'est pas traduit. */
+  mainLangNote() {
+    const lang = this.lang(this.nativeLanguage);
+    return siteLangFor(this.nativeLanguage) === this.nativeLanguage
+      ? this.i18n.t('profile.mainLangNote', { lang })
+      : this.i18n.t('profile.mainLangNoteEn', { lang });
   }
 
   async save() {

@@ -43,14 +43,6 @@
               <span class="muted small"><bdi>{{ p.email }}</bdi></span>
             </div>
             <a role="menuitem" routerLink="/profil">{{ i18n.t('nav.profile') }}</a>
-            <div class="account-row">
-              <span>{{ i18n.t('lang.choose') }}</span>
-              <span class="seg">
-                @for (l of langs; track l.code) {
-                  <button type="button" [class.on]="l.code === i18n.lang()" (click)="setLang(l.code)">{{ l.short }}</button>
-                }
-              </span>
-            </div>
             <button role="menuitem" type="button" (click)="theme.toggle()">
               {{ theme.theme() === 'dark' ? i18n.t('theme.toLight') : i18n.t('theme.toDark') }}
             </button>

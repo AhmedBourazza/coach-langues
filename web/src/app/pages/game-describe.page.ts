@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { DescribeResult, DescribeRound, FinishResult, GamesService } from '../core/games';
+import { DescribeResult, DescribeRound, FinishResult, GamesService, answerError } from '../core/games';
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
@@ -58,6 +58,7 @@ interface Try { result: DescribeResult }
 
         @if (!wordDone()) {
           <form class="gm-answer" (ngSubmit)="send()">
+            @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
             <textarea name="d" [(ngModel)]="text" rows="2" maxlength="400" [placeholder]="i18n.t('games.describePlaceholder')"
                       [disabled]="busy()" (keydown.enter)="$event.preventDefault(); send()"></textarea>
             <div class="row-actions">
@@ -97,6 +98,7 @@ export class GameDescribePage implements OnInit, OnDestroy {
   end = signal<FinishResult | null>(null);
   busy = signal(false);
   error = signal<string | null>(null);
+  answerError = signal<string | null>(null);
   text = '';
   /** Dictée utilisée pour la description en cours. */
   private spoken = false;
@@ -120,12 +122,12 @@ export class GameDescribePage implements OnInit, OnDestroy {
     if (!rd || !text || this.busy()) return;
     this.speech.stopListening();
     this.busy.set(true);
-    this.error.set(null);
+    this.answerError.set(null);
     try {
       const r = await this.games.attempt(rd.id, this.index(), text, this.spoken);
       this.tries.update(t => [...t, { result: r }]);
       if (!r.rejected) { this.text = ''; this.spoken = false; }
-    } catch (e) { this.error.set(apiError(e)); }
+    } catch (e) { this.answerError.set(answerError(e, this.i18n, this.auth.profile()?.targetLanguage)); }
     finally { this.busy.set(false); }
   }
 
@@ -135,6 +137,7 @@ export class GameDescribePage implements OnInit, OnDestroy {
     if (this.index() + 1 < rd.words.length) {
       this.index.update(i => i + 1);
       this.tries.set([]);
+      this.answerError.set(null);
       this.text = '';
       this.spoken = false;
       return;

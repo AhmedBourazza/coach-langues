@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { FinishResult, GamesService, InterpreterResult, InterpreterRound } from '../core/games';
+import { FinishResult, GamesService, InterpreterResult, InterpreterRound, answerError } from '../core/games';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
@@ -42,6 +42,7 @@ import { CorrectionComponent } from '../core/correction.component';
 
         @if (!result()) {
           <form class="gm-answer" (ngSubmit)="submit()">
+            @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
             <textarea name="t" [(ngModel)]="text" rows="2" maxlength="500" [placeholder]="i18n.t('games.yourTranslation')"
                       [disabled]="busy()" (keydown.enter)="$event.preventDefault(); submit()"></textarea>
             <div class="row-actions">
@@ -101,6 +102,7 @@ export class GameInterpreterPage implements OnInit, OnDestroy {
   end = signal<FinishResult | null>(null);
   busy = signal(false);
   error = signal<string | null>(null);
+  answerError = signal<string | null>(null);
   text = '';
   private spoken = false;
 
@@ -132,12 +134,12 @@ export class GameInterpreterPage implements OnInit, OnDestroy {
     if (!rd || !this.text.trim() || this.busy()) return;
     this.speech.stopListening();
     this.busy.set(true);
-    this.error.set(null);
+    this.answerError.set(null);
     try {
       const r = await this.games.answer(rd.id, this.index(), this.text.trim(), this.spoken);
       this.result.set(r);
       this.results.update(rs => [...rs, r]);
-    } catch (e) { this.error.set(apiError(e)); }
+    } catch (e) { this.answerError.set(answerError(e, this.i18n, this.auth.profile()?.targetLanguage)); }
     finally { this.busy.set(false); }
   }
 
@@ -147,6 +149,7 @@ export class GameInterpreterPage implements OnInit, OnDestroy {
     if (this.index() + 1 < rd.items.length) {
       this.index.update(i => i + 1);
       this.result.set(null);
+      this.answerError.set(null);
       this.text = '';
       this.spoken = false;
       return;

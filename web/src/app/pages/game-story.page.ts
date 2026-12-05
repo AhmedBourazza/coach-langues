@@ -2,7 +2,7 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { FinishResult, GamesService, STORY_STARTERS, StoryResult } from '../core/games';
+import { FinishResult, GamesService, STORY_STARTERS, StoryResult, answerError } from '../core/games';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
@@ -64,6 +64,7 @@ interface Line {
           <div class="ex-actions"><button type="button" class="primary" (click)="finish()">{{ i18n.t('games.seeScore') }}</button></div>
         } @else {
           <form class="gm-answer" (ngSubmit)="send()">
+            @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
             <textarea name="s" [(ngModel)]="text" rows="2" maxlength="400" [placeholder]="i18n.t('games.storyPlaceholder')"
                       [disabled]="busy()" (keydown.enter)="$event.preventDefault(); send()"></textarea>
             <div class="row-actions">
@@ -95,6 +96,8 @@ export class GameStoryPage implements OnDestroy {
   end = signal<FinishResult | null>(null);
   busy = signal(false);
   error = signal<string | null>(null);
+  /** Erreur sur la réponse envoyée (langue, crédits…), affichée au-dessus du champ. */
+  answerError = signal<string | null>(null);
   text = '';
 
   ngOnDestroy() { this.speech.stopListening(); this.speech.stopSpeaking(); }
@@ -123,7 +126,7 @@ export class GameStoryPage implements OnDestroy {
     if (!id || !text || this.busy()) return;
     this.speech.stopListening();
     this.busy.set(true);
-    this.error.set(null);
+    this.answerError.set(null);
     const spoken = this.spoken;
     this.lines.update(ls => [...ls, { who: 'me', text, corrections: [], natural: null, spoken, pending: true }]);
     this.text = '';
@@ -141,7 +144,7 @@ export class GameStoryPage implements OnDestroy {
       this.lines.update(ls => ls.slice(0, -1));
       this.text = text;
       this.spoken = spoken;
-      this.error.set(apiError(e));
+      this.answerError.set(answerError(e, this.i18n, this.auth.profile()?.targetLanguage));
     } finally { this.busy.set(false); }
   }
 

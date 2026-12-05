@@ -2382,3 +2382,7 @@ mark.fx-ins { background: color-mix(in srgb, var(--sage) 28%, transparent); font
   .fx-card { padding: 10px 12px; }
   .fx-text { font-size: 1.02rem; }
 }
+
+/* Réponse refusée (langue, crédits…) : juste au-dessus du champ, là où l’apprenant regarde. */
+.gm-answer-error { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; border-inline-start: 3px solid var(--vermilion);
+  background: color-mix(in srgb, var(--vermilion) 10%, transparent); }

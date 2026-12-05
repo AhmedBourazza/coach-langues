@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, effect, inject, signal, viewC
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { AskResult, FinishResult, GamesService, WhoAmIRound } from '../core/games';
+import { AskResult, FinishResult, GamesService, WhoAmIRound, answerError } from '../core/games';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
@@ -59,6 +59,7 @@ interface Turn { result: AskResult }
         </div>
 
         <form class="gm-answer" (ngSubmit)="ask()">
+          @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
           <textarea name="q" [(ngModel)]="text" rows="2" maxlength="300" [placeholder]="i18n.t('games.askPlaceholder')"
                     [disabled]="busy()" (keydown.enter)="$event.preventDefault(); ask()"></textarea>
           <div class="row-actions">
@@ -95,6 +96,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
   end = signal<FinishResult | null>(null);
   busy = signal(false);
   error = signal<string | null>(null);
+  answerError = signal<string | null>(null);
   text = '';
   /** Dictée utilisée pour la question en cours. */
   private spoken = false;
@@ -128,7 +130,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
     if (!rd || !text || this.busy()) return;
     this.speech.stopListening();
     this.busy.set(true);
-    this.error.set(null);
+    this.answerError.set(null);
     try {
       const r = await this.games.ask(rd.id, text, this.spoken);
       this.turns.update(t => [...t, { result: r }]);
@@ -136,7 +138,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
       this.left.set(r.questionsLeft);
       this.text = '';
       if (r.over) await this.finish(r);
-    } catch (e) { this.error.set(apiError(e)); }
+    } catch (e) { this.answerError.set(answerError(e, this.i18n, this.auth.profile()?.targetLanguage)); }
     finally { this.busy.set(false); }
   }
 

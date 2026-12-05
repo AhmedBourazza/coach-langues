@@ -39,8 +39,10 @@ public partial class GamesController
             for (var attempt = 0; attempt < 2 && secret is null; attempt++)
             {
                 var s = Parse<WhoAmISecret>(await ai.GenerateAsync(WordGames.WhoAmISystem, Games.LevelRequest(user!, user!.TargetLanguage!), WordGames.WhoAmISchema, 600, ct));
-                if (s is { Word.Length: > 0 and <= 40 } && !string.IsNullOrWhiteSpace(s.Category))
-                    secret = s with { Hints = (s.Hints ?? []).Where(h => !h.Contains(s.Word, StringComparison.OrdinalIgnoreCase)).Take(3).ToList() };
+                // Mot secret et indices dans la langue apprise.
+                if (s is { Word.Length: > 0 and <= 40 } && !string.IsNullOrWhiteSpace(s.Category) && LanguageGuard.IsInTarget(s.Word, user!.TargetLanguage!))
+                    secret = s with { Hints = (s.Hints ?? []).Where(h => !h.Contains(s.Word, StringComparison.OrdinalIgnoreCase)
+                        && LanguageGuard.IsInTarget(h, user!.TargetLanguage!)).Take(3).ToList() };
             }
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
@@ -61,12 +63,16 @@ public partial class GamesController
         if (state.Over || round.FinishedAt is not null) return BadRequest(new { message = "Cette partie est terminée." });
         var text = (req.Text ?? "").Trim();
         if (text.Length is 0 or > 300) return BadRequest(new { message = "Réponse vide ou trop longue." });
+        var language = LanguageGuard.Check(text, round.TargetLanguage);
+        if (language.Rejected) return LanguageRejected(language);
 
         if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         WhoAmIVerdict? v;
         try { v = Parse<WhoAmIVerdict>(await ai.GenerateAsync(WordGames.AskSystem, WordGames.AskRequest(user, round.TargetLanguage, state.Secret, text, req.Spoken), WordGames.AskSchema, 800, ct)); }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (v is null) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
+        language = LanguageGuard.WithModelOpinion(language, text, v.Language, v.ForeignWords);
+        if (language.Rejected) return await LanguageRejectedAfterModel(language);
 
         // Une proposition qui nomme le mot secret compte comme trouvée, même si le modèle hésite.
         var guess = v.Kind == "guess" || WordGames.SameWord(text, state.Secret.Word);
@@ -122,7 +128,7 @@ public partial class GamesController
         {
             for (var attempt = 0; attempt < 2 && words is null; attempt++)
                 words = WordGames.ValidateDescribe(Parse<DescribeWrapper>(await ai.GenerateAsync(
-                    WordGames.DescribeSystem, Games.LevelRequest(user!, user!.TargetLanguage!), WordGames.DescribeSchema, 1000, ct))?.Words);
+                    WordGames.DescribeSystem, Games.LevelRequest(user!, user!.TargetLanguage!), WordGames.DescribeSchema, 1000, ct))?.Words, user!.TargetLanguage);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (words is null) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
@@ -149,6 +155,9 @@ public partial class GamesController
         var previous = state.Attempts.Where(a => a.Index == req.Index).ToList();
         if (previous.Any(a => a.Found) || previous.Count >= WordGames.DescribeAttempts)
             return BadRequest(new { message = "Cette partie est terminée." });
+        // Langue d'abord : une description dans une autre langue ne compte pas comme essai.
+        var language = LanguageGuard.Check(text, round.TargetLanguage);
+        if (language.Rejected) return LanguageRejected(language);
         if (WordGames.ForbiddenUsed(text, word) is { } banned)
             return new DescribeResultDto(true, banned, null, false, WordGames.DescribeAttempts - previous.Count, [], text, text, req.Spoken);
 
@@ -162,6 +171,8 @@ public partial class GamesController
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (g is null) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
+        language = LanguageGuard.WithModelOpinion(language, text, g.Language, g.ForeignWords);
+        if (language.Rejected) return await LanguageRejectedAfterModel(language);
 
         var found = WordGames.SameWord(g.Guess ?? "", word.Word);
         var corrections = Corrections.Clean(text, g.Corrections ?? [], user.Level);
@@ -178,15 +189,22 @@ public partial class GamesController
     [EnableRateLimiting("ai")]
     public async Task<ActionResult<StoryRoundDto>> StartStory(StoryStartRequest req, CancellationToken ct)
     {
+        // Vérifié avant de dépenser le crédit de la partie.
+        if (req.Starter < 0 || req.Starter >= WordGames.Starters.Length) return BadRequest(new { message = "Question introuvable." });
         var (user, error) = await ReadyForAiGame(ct);
         if (error is not null) return error;
-        if (req.Starter < 0 || req.Starter >= WordGames.Starters.Length) return BadRequest(new { message = "Question introuvable." });
 
         var state = new StoryState(req.Starter, []);
-        StoryTurn? t;
-        try { t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user!, user!.TargetLanguage!, state, null, false), WordGames.StorySchema, 600, ct)); }
+        StoryTurn? t = null;
+        try
+        {
+            // La première phrase doit être dans la langue apprise : un second essai sinon.
+            for (var attempt = 0; attempt < 2 && (t is null || !LanguageGuard.IsInTarget(t.Next, user!.TargetLanguage!)); attempt++)
+                t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user!, user!.TargetLanguage!, state, null, false), WordGames.StorySchema, 600, ct));
+        }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
-        if (string.IsNullOrWhiteSpace(t?.Next)) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        if (string.IsNullOrWhiteSpace(t?.Next) || !LanguageGuard.IsInTarget(t.Next, user!.TargetLanguage!))
+            return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
 
         state = state with { Lines = [new StoryLine("ai", t.Next.Trim(), [], null)] };
         var round = await Save(user!, WordGames.Story, state, ct);
@@ -206,6 +224,8 @@ public partial class GamesController
         if (round.FinishedAt is not null || mine >= WordGames.StoryTurns) return BadRequest(new { message = "Cette partie est terminée." });
         var text = (req.Text ?? "").Trim();
         if (text.Length is 0 or > 400) return BadRequest(new { message = "Réponse vide ou trop longue." });
+        var language = LanguageGuard.Check(text, round.TargetLanguage, ProperNouns(string.Join(" ", state.Lines.Select(l => l.Text))));
+        if (language.Rejected) return LanguageRejected(language);
 
         if (await Spend(user, CreditActions.GameTurn, ct) is { } noCredits) return noCredits;
         var end = mine + 1 >= WordGames.StoryTurns;
@@ -213,6 +233,12 @@ public partial class GamesController
         try { t = Parse<StoryTurn>(await ai.GenerateAsync(WordGames.StorySystem, WordGames.StoryRequest(user, round.TargetLanguage, state, text, end, req.Spoken), WordGames.StorySchema, 1200, ct)); }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
         if (string.IsNullOrWhiteSpace(t?.Next)) return StatusCode(503, new { message = "Réponse invalide, réessaie." });
+        language = LanguageGuard.WithModelOpinion(language, text, t.Language, t.ForeignWords,
+            ProperNouns(string.Join(" ", state.Lines.Select(l => l.Text))));
+        if (language.Rejected) return await LanguageRejectedAfterModel(language);
+        // La suite de l'histoire doit rester dans la langue apprise.
+        if (!LanguageGuard.IsInTarget(t.Next, round.TargetLanguage))
+            return StatusCode(503, new { message = "Réponse invalide, réessaie." });
 
         var corrections = Corrections.Clean(text, t.Corrections ?? [], user.Level);
         var natural = Corrections.CleanNatural(text, t.Natural, corrections);

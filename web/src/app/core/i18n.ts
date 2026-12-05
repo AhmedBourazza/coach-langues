@@ -13,9 +13,20 @@ export const SITE_LANGS: { code: SiteLang; label: string; short: string }[] = [
 ];
 
 const DICTS: Record<SiteLang, Record<TextKey, string>> = { en: EN, fr: FR, ar: AR };
+
+/**
+ * Langue de l'interface d'un utilisateur connecté : sa langue principale (celle des explications), si le site est
+ * traduit dans cette langue ; sinon l'anglais.
+ */
+export function siteLangFor(mainLanguage: string | null | undefined): SiteLang {
+  return mainLanguage === 'fr' || mainLanguage === 'ar' || mainLanguage === 'en' ? mainLanguage : 'en';
+}
 const STORAGE_KEY = 'replique.lang';
 
-/** Langue de l'interface (anglais par défaut). L'arabe passe la page de droite à gauche. */
+/**
+ * Langue de l'interface (anglais par défaut). L'arabe passe la page de droite à gauche.
+ * Avant connexion : choisie dans l'en-tête. Après connexion : celle de la langue principale du profil (voir App).
+ */
 @Injectable({ providedIn: 'root' })
 export class I18n {
   readonly lang = signal<SiteLang>(readLang());

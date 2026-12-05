@@ -49,7 +49,9 @@ public sealed class FakeCoachAiService : ICoachAiService
         if (system == WordGames.WhoAmISystem)
             return Task.FromResult("""{"word":"cat","category":"C'est un animal","hints":["It says meow.","It likes milk.","A cat sleeps a lot."]}""");
         if (system == WordGames.AskSystem)
-            return Task.FromResult(request.Contains("LEARNER: Is it a cat")
+            return Task.FromResult(request.Contains("LEARNER: Is it a gato")
+                ? """{"kind":"guess","answer":"no","correct":false,"corrections":[],"language":"mixed","foreignWords":["gato"]}"""
+                : request.Contains("LEARNER: Is it a cat")
                 ? """{"kind":"guess","answer":"yes","correct":true,"corrections":[]}"""
                 : request.Contains("LEARNER: It fly?")
                     ? """{"kind":"question","answer":"no","correct":false,"corrections":[{"original":"It fly?","corrected":"Does it fly?","kind":"error","category":"question-form","explanation":"Question avec does."}]}"""

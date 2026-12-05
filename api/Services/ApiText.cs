@@ -55,6 +55,8 @@ public static partial class ApiText
         ("Question introuvable.", "Question not found.", "السؤال غير موجود."),
         ("Réponse vide ou trop longue.", "Empty or too long answer.", "الجواب فارغ أو طويل جدًا."),
         ("Plus d'indice disponible.", "No more hints.", "لا توجد تلميحات أخرى."),
+        ("Réponds dans la langue que tu apprends : cette réponse n'a pas été comptée.", "Answer in the language you're learning: this answer wasn't counted.", "أجب باللغة التي تتعلمها: لم تُحتسب هذه الإجابة."),
+        ("Écris tout dans la langue que tu apprends, sans mélanger : cette réponse n'a pas été comptée.", "Write everything in the language you're learning, without mixing languages: this answer wasn't counted.", "اكتب كل شيء باللغة التي تتعلمها دون خلط اللغات: لم تُحتسب هذه الإجابة."),
         ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
     ];
 
