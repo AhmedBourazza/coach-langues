@@ -118,6 +118,8 @@ public class GameRound
     public int? Score { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; }
+    /// <summary>Contenu partagé utilisé pour cette partie (pour ne pas reproposer le même au même joueur).</summary>
+    public Guid? ContentId { get; set; }
 }
 
 /// <summary>Mesures orales d'un appel (pour le défi du jour et la progression).</summary>
@@ -144,4 +146,42 @@ public class CreditSpend
     public required string Action { get; set; }
     public int Amount { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Consommation réelle d'un appel au modèle : sert à mesurer les coûts et à régler les crédits.</summary>
+public class AiUsage
+{
+    public long Id { get; set; }
+    /// <summary>scene_turn, correction, summary, game, transcription, call, tts…</summary>
+    public required string Action { get; set; }
+    public required string Model { get; set; }
+    public int InputTokens { get; set; }
+    public int OutputTokens { get; set; }
+    /// <summary>Raisonnement interne du modèle (facturé comme de la sortie).</summary>
+    public int ThinkingTokens { get; set; }
+    public int AudioInputTokens { get; set; }
+    public int AudioOutputTokens { get; set; }
+    public double CostUsd { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Parties de jeu déjà générées, réutilisées entre apprenants de même langue et de même niveau.</summary>
+public class GameContent
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Game { get; set; }
+    public required string TargetLanguage { get; set; }
+    public required string NativeLanguage { get; set; }
+    public CefrLevel Level { get; set; }
+    public required string Json { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Audio d'une phrase déjà lue à voix haute : gardé en base pour survivre aux redémarrages.</summary>
+public class TtsClip
+{
+    /// <summary>Empreinte SHA-256 du modèle, de la voix, de la langue et du texte.</summary>
+    public required string Key { get; set; }
+    public required byte[] Wav { get; set; }
+    public DateTime LastUsedAt { get; set; } = DateTime.UtcNow;
 }

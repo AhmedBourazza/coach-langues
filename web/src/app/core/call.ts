@@ -36,6 +36,8 @@ type ServerMessage =
   | { type: 'error'; message: string };
 
 const MIC_RATE = 16000;     // attendu par le modèle
+/** Niveau du micro (0 à 1) au-dessus duquel l'apprenant coupe la parole au partenaire. */
+const BARGE_IN_LEVEL = 0.15;
 const CHUNK_SAMPLES = 1600; // 100 ms de micro par envoi
 const CONSENT_KEY = 'coach.callConsent';
 
@@ -182,8 +184,10 @@ export class CallService {
     for (const b of this.pending) { chunk.set(b, offset); offset += b.length; }
     this.pending = [];
     this.pendingLength = 0;
-    this.ws.send(floatToPcm16(chunk));
     const level = Math.min(1, rms(chunk) * 4);
+    // Pendant que le partenaire parle, le micro n'envoie que si l'apprenant lui coupe vraiment la parole :
+    // l'audio envoyé est facturé, et l'écho de la voix du partenaire n'a rien à apprendre au modèle.
+    if (!this.partnerSpeaking() || level > BARGE_IN_LEVEL) this.ws.send(floatToPcm16(chunk));
     this.zone.run(() => {
       this.level.set(level);
       // Temps de parole de l'apprenant : micro actif, au-dessus du bruit, pendant que le partenaire se tait.

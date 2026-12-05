@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CoachLangues.Api.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace CoachLangues.Api.Services;
@@ -12,7 +14,7 @@ namespace CoachLangues.Api.Services;
 /// Chaque phrase n'est générée qu'une fois : l'audio est gardé en mémoire et réutilisé.
 /// Renvoie null si le service est indisponible : le navigateur lit alors avec sa propre voix.
 /// </summary>
-public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, IConfiguration config, ILogger<SpeechSynthesizer> logger)
+public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppDbContext db, AiUsageLog usageLog, IConfiguration config, ILogger<SpeechSynthesizer> logger)
 {
     public const string HttpClientName = "tts";
     public const int MaxChars = 400;
@@ -22,13 +24,36 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, ICon
     private string Model => config["Gemini:TtsModel"] ?? "gemini-3.1-flash-tts-preview";
     private string Voice => config["Gemini:TtsVoice"] ?? config["Gemini:LiveVoice"] ?? "Kore";
 
+    private int MaxStoredClips => config.GetValue("Tts:MaxStoredClips", 1500);
+
+    /// <summary>Audio déjà prêt (mémoire puis base), sans rien générer ; null s'il faut le générer.</summary>
+    public async Task<byte[]?> CachedAsync(string text, string language, CancellationToken ct)
+    {
+        var key = Key(text.Trim(), language);
+        if (cache.TryGetValue(key, out byte[]? cached)) return cached;
+        var clip = await db.TtsClips.FirstOrDefaultAsync(c => c.Key == key, ct);
+        if (clip is null) return null;
+        if (clip.LastUsedAt < DateTime.UtcNow.AddHours(-12))
+        {
+            clip.LastUsedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+        Remember(key, clip.Wav);
+        return clip.Wav;
+    }
+
+    private string Key(string text, string language) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Model}|{Voice}|{language}|{text}")));
+
+    private void Remember(string key, byte[] wav) =>
+        cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
+
+    /// <summary>Génère l'audio d'une phrase (à appeler après <see cref="CachedAsync"/>) et le garde en mémoire et en base.</summary>
     public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
     {
         text = text.Trim();
         if (text.Length == 0 || text.Length > MaxChars || string.IsNullOrEmpty(ApiKey)) return null;
-
-        var key = "tts:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Model}|{Voice}|{language}|{text}")));
-        if (cache.TryGetValue(key, out byte[]? cached)) return cached;
+        var key = Key(text, language);
 
         try
         {
@@ -57,7 +82,9 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, ICon
             if (data is null) return null;
 
             var wav = Wav(Convert.FromBase64String(data));
-            cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
+            Remember(key, wav);
+            RecordUsage(doc.RootElement);
+            await StoreAsync(key, wav);
             return wav;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException && !ct.IsCancellationRequested)
@@ -65,6 +92,38 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, ICon
             logger.LogWarning("Synthèse vocale indisponible ({Error})", ex.Message);
             return null;
         }
+    }
+
+    private void RecordUsage(JsonElement root)
+    {
+        if (!root.TryGetProperty("usageMetadata", out var u)) return;
+        int Count(string name) => u.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) ? n : 0;
+        int input = Count("promptTokenCount"), output = Count("candidatesTokenCount");
+        usageLog.Record(new AiUsage
+        {
+            Action = "tts", Model = Model, InputTokens = input, OutputTokens = output, AudioOutputTokens = output,
+            CostUsd = usageLog.TtsCost(input, output),
+        });
+    }
+
+    /// <summary>Garde l'audio en base ; de temps en temps, retire les phrases les moins récemment écoutées.</summary>
+    private async Task StoreAsync(string key, byte[] wav)
+    {
+        try
+        {
+            if (!await db.TtsClips.AnyAsync(c => c.Key == key))
+            {
+                db.TtsClips.Add(new TtsClip { Key = key, Wav = wav });
+                await db.SaveChangesAsync();
+            }
+            if (Random.Shared.Next(50) == 0)
+            {
+                var excess = await db.TtsClips.CountAsync() - MaxStoredClips;
+                if (excess > 0)
+                    await db.TtsClips.OrderBy(c => c.LastUsedAt).Take(excess).ExecuteDeleteAsync();
+            }
+        }
+        catch (DbUpdateException ex) { logger.LogDebug(ex, "Audio non gardé en base"); }
     }
 
     private static string? FindAudio(JsonElement root)

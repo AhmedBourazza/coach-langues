@@ -41,12 +41,12 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   (Gemini Live, `gemini-3.8-live`) : il répond en moins d'une seconde, on peut lui couper la parole, il ne corrige
   pas à voix haute ; chaque échange est ajouté au script avec ses corrections au stylo rouge. Le navigateur passe par
   l'API (WebSocket `/api/calls/ws`, ticket signé de 60 s) : la clé Gemini ne quitte jamais le serveur, seule la
-  transcription est conservée. La durée est décomptée des crédits du jour (1 crédit par tranche de 10 s par défaut),
+  transcription est conservée. La durée est décomptée des crédits du jour (2 crédits par tranche de 10 s par défaut),
   10 min max par appel (`Calls:MaxSecondsPerCall`). Coût mesuré : environ 0,015 $/min.
 - **Crédits du jour** : un solde unique par utilisateur (`Credits:FreeDaily` 60, `Credits:DemoDaily` 20), remis à zéro
   à minuit UTC, et un plafond pour tout le site (`Credits:GlobalDaily`) qui protège le quota gratuit du modèle.
   Chaque action avec le modèle a un coût réglable (`Credits:Costs:scene_start`, `scene_message`, `scene_summary`,
-  `game_start`, `game_turn`, `transcribe`, `call_10s`) ; un crédit ≈ une requête. Le solde est visible en
+  `game_start`, `game_turn`, `transcribe`, `tts`, `call_10s`) ; un crédit ≈ une requête. Le solde est visible en
   permanence dans la barre de navigation et le coût s'affiche sur chaque bouton avant de cliquer.
 - **Mon vocabulaire** : liste des mots et révision en flashcards par répétition espacée (Leitner, 5 boîtes).
 - **Voix** : dictée au micro (le texte reconnu se place dans le champ pour être relu avant l'envoi),
@@ -54,7 +54,18 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   La dictée utilise la reconnaissance vocale du navigateur quand elle existe (Chrome, Edge, Safari ;
   l'audio est alors transcrit par Google, Microsoft ou Apple). Sur les autres navigateurs (Brave, Firefox…),
   la voix est enregistrée puis transcrite par l'API (`POST /api/speech/transcribe`, Gemini), fautes comprises.
-  La lecture utilise la synthèse vocale du navigateur et fonctionne partout.
+  La lecture utilise une voix naturelle générée par l'API (`POST /api/speech/speak`, `Gemini:TtsModel`) : chaque phrase
+  n'est générée qu'une fois puis gardée en mémoire et en base (`Tts:MaxStoredClips`, 1500 par défaut) ; les phrases
+  déjà lues sont gratuites, les nouvelles coûtent 1 crédit toutes les 3. Sans crédit ou en cas de panne, le navigateur
+  lit avec sa propre voix.
+- **Maîtrise des coûts du modèle** : chaque appel est mesuré (tokens d'entrée, de sortie, de raisonnement et audio,
+  coût estimé en $) dans la table `AiUsages`, avec des tarifs réglables (`Pricing:TextInput`, `TextOutput`, `TtsInput`,
+  `TtsAudioOutput`, `LiveAudioInput`…). Le raisonnement interne de Gemini est réglé au minimum (`Gemini:ThinkingLevel`,
+  vide = réglage du modèle). Seuls les derniers messages sont renvoyés au modèle (`Scenes:HistoryMessages` 16,
+  `Calls:HistoryMessages` 8). Pendant un appel, les répliques de moins de 3 mots ne sont pas corrigées
+  (`Calls:MinWordsToCorrect`) et le micro n'envoie rien pendant que le partenaire parle, sauf si on lui coupe la parole.
+  Les parties de jeu générées sont mises en réserve et réutilisées entre apprenants de même langue et de même niveau,
+  jamais deux fois pour le même joueur (`Games:PoolMin` 15, `Games:PoolMax` 200, `Games:PoolFreshRate` 0,2).
 - **Offre gratuite** : nombre de conversations par jour limité.
 
 ## Stack

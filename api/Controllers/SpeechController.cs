@@ -17,6 +17,10 @@ public record SpeakRequest(string Text);
 [EnableRateLimiting("ai")]
 public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, CreditService credits, SpeechSynthesizer synthesizer) : ControllerBase
 {
+    private const int PhrasesPerCredit = 3;
+    /// <summary>Phrases nouvelles lues par utilisateur, depuis le démarrage du serveur (pour décompter 1 crédit toutes les 3).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> NewPhrases = new();
+
     /// <summary>Lit une phrase avec une voix naturelle (WAV). 503 : le navigateur lit avec sa propre voix.</summary>
     [HttpPost("speak")]
     [DisableRateLimiting]
@@ -27,8 +31,17 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
             return BadRequest(new { message = "Texte vide ou trop long." });
         var user = await db.Users.FindAsync([User.UserId()], ct);
         if (user?.TargetLanguage is not { } language) return BadRequest(new { message = "Complète ton profil d'abord." });
-        var wav = await synthesizer.SynthesizeAsync(req.Text, language, ct);
-        if (wav is null) return StatusCode(503, new { message = "Voix indisponible." });
+        var wav = await synthesizer.CachedAsync(req.Text, language, ct);
+        if (wav is null)
+        {
+            // Phrase jamais lue : 1 crédit toutes les 3 phrases nouvelles. Sans crédit, le navigateur lit avec sa voix.
+            if (await credits.LeftAsync(user, ct) < credits.Cost(CreditActions.Tts))
+                return StatusCode(402, new { message = "Plus assez de crédits.", code = "credits_exhausted" });
+            wav = await synthesizer.SynthesizeAsync(req.Text, language, ct);
+            if (wav is null) return StatusCode(503, new { message = "Voix indisponible." });
+            if (NewPhrases.AddOrUpdate(user.Id, 1, (_, n) => n + 1) % PhrasesPerCredit == 0)
+                await credits.ChargeAsync(user.Id, CreditActions.Tts, 1, ct);
+        }
         Response.Headers.CacheControl = "private, max-age=86400";
         return File(wav, "audio/wav");
     }

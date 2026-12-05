@@ -14,6 +14,7 @@ public static class CreditActions
     public const string GameTurn = "game_turn";
     public const string Transcribe = "transcribe";
     public const string Call10s = "call_10s";
+    public const string Tts = "tts";
 
     /// <summary>Coûts par défaut, modifiables par configuration (Credits:Costs:scene_message = 2…).</summary>
     public static readonly IReadOnlyDictionary<string, int> Defaults = new Dictionary<string, int>
@@ -24,7 +25,8 @@ public static class CreditActions
         [GameStart] = 1,      // génération de la partie
         [GameTurn] = 1,       // une réponse jugée
         [Transcribe] = 1,     // une dictée
-        [Call10s] = 1,        // 10 secondes d'appel
+        [Tts] = 1,            // 3 phrases lues à voix haute pour la première fois (les phrases déjà lues sont gratuites)
+        [Call10s] = 2,        // 10 secondes d'appel (la voix en temps réel est le poste le plus cher)
     };
 }
 

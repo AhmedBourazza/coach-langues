@@ -121,6 +121,36 @@ public class GamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Une_partie_generee_est_reutilisee_pour_un_autre_joueur_mais_jamais_pour_le_meme()
+    {
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string>
+        {
+            ["Games:PoolMin"] = "1", ["Games:PoolFreshRate"] = "0",
+        });
+        async Task<int> PoolSize()
+        {
+            var count = 0;
+            await factory.WithDbAsync(async db => count = await db.GameContents.CountAsync(c => c.Game == Games.Interpreter));
+            return count;
+        }
+
+        var alice = await ApiClient.NewUserAsync(factory);
+        await alice.PostAsync<InterpreterRoundDto>("/api/games/interpreter");
+        Assert.Equal(1, await PoolSize()); // première partie : générée puis mise en réserve
+
+        var bob = await ApiClient.NewUserAsync(factory);
+        await bob.PostAsync<InterpreterRoundDto>("/api/games/interpreter");
+        Assert.Equal(1, await PoolSize()); // même langue, même niveau : réutilisée
+
+        await alice.PostAsync<InterpreterRoundDto>("/api/games/interpreter");
+        Assert.Equal(2, await PoolSize()); // déjà jouée par Alice : une nouvelle est générée
+
+        var other = await ApiClient.NewUserAsync(factory, level: CefrLevel.B2);
+        await other.PostAsync<InterpreterRoundDto>("/api/games/interpreter");
+        Assert.Equal(3, await PoolSize()); // autre niveau : réserve séparée
+    }
+
+    [Fact]
     public async Task Les_parties_avec_le_modele_sont_limitees_par_jour()
     {
         await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Credits:FreeDaily"] = "1", ["Credits:Costs:game_start"] = "1" });

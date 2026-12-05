@@ -123,7 +123,8 @@ export class SpeechService {
         }
         this.audioCache.set(text, url);
       } catch (e) {
-        if (e instanceof HttpErrorResponse && e.status !== 429) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;
+        // Panne ou quota du service : voix du navigateur quelques minutes. Plus de crédits (402) : seulement pour cette phrase.
+        if (e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500)) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;
         return false;
       } finally {
         if (this.preparingText() === text) this.preparingText.set(null);

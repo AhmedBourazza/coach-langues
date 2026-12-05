@@ -17,9 +17,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<GameRound> GameRounds => Set<GameRound>();
     public DbSet<CreditSpend> CreditSpends => Set<CreditSpend>();
     public DbSet<CallStat> CallStats => Set<CallStat>();
+    public DbSet<AiUsage> AiUsages => Set<AiUsage>();
+    public DbSet<GameContent> GameContents => Set<GameContent>();
+    public DbSet<TtsClip> TtsClips => Set<TtsClip>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<AiUsage>(u =>
+        {
+            u.Property(x => x.Action).HasMaxLength(32);
+            u.Property(x => x.Model).HasMaxLength(64);
+            u.HasIndex(x => new { x.Action, x.CreatedAt });
+        });
+        b.Entity<GameContent>(g =>
+        {
+            g.Property(x => x.Game).HasMaxLength(20);
+            g.Property(x => x.TargetLanguage).HasMaxLength(8);
+            g.Property(x => x.NativeLanguage).HasMaxLength(8);
+            g.Property(x => x.Level).HasConversion<string>().HasMaxLength(2);
+            g.HasIndex(x => new { x.Game, x.TargetLanguage, x.NativeLanguage, x.Level });
+        });
+        b.Entity<TtsClip>(t =>
+        {
+            t.HasKey(x => x.Key);
+            t.Property(x => x.Key).HasMaxLength(64);
+            t.HasIndex(x => x.LastUsedAt);
+        });
         b.Entity<CallStat>(c =>
         {
             c.Property(x => x.Language).HasMaxLength(8);

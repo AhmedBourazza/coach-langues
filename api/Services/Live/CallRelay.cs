@@ -16,7 +16,8 @@ namespace CoachLangues.Api.Services.Live;
 /// - l'appel est coupé à la durée maximale ; sa durée est décomptée des crédits du jour.
 /// </summary>
 public class CallRelay(
-    AppDbContext db, ILiveVoiceClient live, CreditService credits, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger)
+    AppDbContext db, ILiveVoiceClient live, CreditService credits, IServiceScopeFactory scopes, IConfiguration config, ILogger<CallRelay> logger,
+    AiUsageLog usageLog)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -116,10 +117,19 @@ public class CallRelay(
         if (seconds > 0)
             await credits.ChargeAsync(userId, CreditActions.Call10s, (seconds + 9) / 10, CancellationToken.None);
 
+        var cost = usageLog.LiveCost(usage.Prompt, usage.AudioPrompt, usage.Response, usage.AudioResponse);
         logger.LogInformation(
             "Appel terminé ({Reason}) : {Seconds} s, tokens entrée {In} (audio {AudioIn}), sortie {Out} (audio {AudioOut}), coût estimé {Cost:F4} $ (soit {PerMinute:F4} $/min)",
             endReason, seconds, usage.Prompt, usage.AudioPrompt, usage.Response, usage.AudioResponse,
-            usage.EstimatedCostUsd, seconds > 0 ? usage.EstimatedCostUsd / seconds * 60 : 0);
+            cost, seconds > 0 ? cost / seconds * 60 : 0);
+        if (usage.Prompt + usage.Response > 0)
+            usageLog.Record(new AiUsage
+            {
+                Action = "call", Model = config["Gemini:LiveModel"] ?? "gemini-3.8-live",
+                InputTokens = (int)Math.Min(int.MaxValue, usage.Prompt), OutputTokens = (int)Math.Min(int.MaxValue, usage.Response),
+                AudioInputTokens = (int)Math.Min(int.MaxValue, usage.AudioPrompt), AudioOutputTokens = (int)Math.Min(int.MaxValue, usage.AudioResponse),
+                CostUsd = cost,
+            });
 
         await sender.JsonAsync(new { type = "ended", reason = endReason, seconds });
         await CloseAsync(browser);
@@ -187,9 +197,12 @@ public class CallRelay(
         await db.SaveChangesAsync(CancellationToken.None);
 
         await sender.JsonAsync(new { type = "turn", learner = learnerText, partner = partnerText, learnerMessageId = learnerMessage?.Id });
-        if (learnerMessage is not null)
+        // Les répliques très courtes (« Oui », « Merci ») ne valent pas un appel au correcteur.
+        if (learnerMessage is not null && CountWords(learnerText) >= config.GetValue("Calls:MinWordsToCorrect", 3))
             _ = CorrectInBackgroundAsync(session.Id, session.UserId, learnerMessage.Id, learnerText, previousPartnerLine, sender);
     }
+
+    public static int CountWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
     /// <summary>Correction au stylo rouge, sans ralentir l'appel (contexte de base séparé).</summary>
     private async Task CorrectInBackgroundAsync(Guid sessionId, Guid userId, Guid messageId, string line, string? partnerLine, BrowserSender sender)
@@ -215,9 +228,10 @@ public class CallRelay(
     }
 
     /// <summary>Consignes d'appel + contexte de la scène + fin de la conversation déjà écrite.</summary>
-    private static string BuildInstruction(ConversationSession session)
+    private string BuildInstruction(ConversationSession session)
     {
-        var history = session.Messages.OrderBy(m => m.CreatedAt).TakeLast(12)
+        // Les derniers échanges suffisent à reprendre le fil ; la consigne est refacturée à chaque tour de parole.
+        var history = session.Messages.OrderBy(m => m.CreatedAt).TakeLast(Math.Clamp(config.GetValue("Calls:HistoryMessages", 8), 0, 40))
             .Select(m => $"{(m.Role == ChatRole.User ? "LEARNER" : "YOU")}: {m.Content}");
         var transcript = string.Join("\n", history);
         return $"""
@@ -283,7 +297,7 @@ public class CallRelay(
         }
     }
 
-    /// <summary>Totaux de tokens et coût estimé (tarifs payants de gemini-3.8-live, en $ par million de tokens).</summary>
+    /// <summary>Totaux de tokens de l'appel (le coût est calculé par <see cref="AiUsageLog"/>).</summary>
     private sealed class UsageTotals
     {
         public long Prompt, Response, AudioPrompt, AudioResponse;
@@ -295,8 +309,5 @@ public class CallRelay(
             AudioPrompt += u.AudioPromptTokens;
             AudioResponse += u.AudioResponseTokens;
         }
-
-        public double EstimatedCostUsd =>
-            (AudioPrompt * 3.00 + (Prompt - AudioPrompt) * 0.75 + AudioResponse * 12.00 + (Response - AudioResponse) * 4.50) / 1_000_000;
     }
 }

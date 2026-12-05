@@ -10,8 +10,15 @@ namespace CoachLangues.Api.Services;
 /// Coach basé sur Google Gemini (API REST generateContent).
 /// Config : "Gemini:ApiKey" (user-secrets) ou variable GEMINI_API_KEY, "Gemini:Model".
 /// </summary>
-public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<GeminiCoachService> logger) : ICoachAiService
+public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<GeminiCoachService> logger, AiUsageLog? usageLog = null) : ICoachAiService
 {
+    /// <summary>
+    /// Raisonnement interne du modèle, facturé comme de la sortie : au minimum par défaut (répliques courtes, JSON guidé).
+    /// Vide = réglage par défaut du modèle. Désactivé tout seul si le modèle refuse ce paramètre.
+    /// </summary>
+    private readonly string? _thinkingLevel = config["Gemini:ThinkingLevel"] is { } t ? (t.Length > 0 ? t : null) : "minimal";
+    private static volatile bool _thinkingUnsupported;
+
     private readonly string _model = config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
     private readonly string? _apiKey = config["Gemini:ApiKey"] ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
 
@@ -26,11 +33,11 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
 
         // Gemini : rôles "user" et "model".
         var contents = new JsonArray { Turn("user", CoachPrompt.Opening) };
-        foreach (var m in history)
+        foreach (var m in CoachPrompt.Recent(history, config.GetValue("Scenes:HistoryMessages", 16)))
             contents.Add(Turn(m.Role == ChatRole.User ? "user" : "model", m.Content));
 
         // Consignes générales + contexte de la conversation (dont le niveau actuel, relu à chaque tour).
-        var text = await GenerateJsonAsync([CoachPrompt.System, CoachPrompt.Context(session, user)], contents, TurnSchema, 2000, ct);
+        var text = await GenerateJsonAsync([CoachPrompt.System, CoachPrompt.Context(session, user)], contents, TurnSchema, 2000, ct, action: "scene_turn");
         var turn = Parse<CoachTurn>(text);
         turn = CoachPrompt.Normalize(turn);
         if (turn.Reply.Length == 0) throw new CoachAiException("Réponse vide, réessaie.");
@@ -38,13 +45,13 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
     }
 
     public Task<string> GenerateAsync(string system, string request, string schema, int maxTokens, CancellationToken ct = default) =>
-        GenerateJsonAsync([system], new JsonArray { Turn("user", request) }, JsonNode.Parse(schema)!, maxTokens, ct);
+        GenerateJsonAsync([system], new JsonArray { Turn("user", request) }, JsonNode.Parse(schema)!, maxTokens, ct, action: "game");
 
     public async Task<SessionFeedback> SummarizeAsync(
         ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
     {
         var contents = new JsonArray { Turn("user", CoachPrompt.SummaryRequest(session, user, history)) };
-        var text = await GenerateJsonAsync([CoachPrompt.SummarySystem], contents, SummarySchema, 3000, ct);
+        var text = await GenerateJsonAsync([CoachPrompt.SummarySystem], contents, SummarySchema, 3000, ct, action: "summary");
         return CoachPrompt.Normalize(Parse<SessionFeedback>(text));
     }
 
@@ -61,7 +68,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             try
             {
                 var contents = new JsonArray { Turn("user", request) };
-                var text = await GenerateJsonAsync([Corrections.System], contents, CorrectionsSchemaNode, 1500, ct, _correctionModel);
+                var text = await GenerateJsonAsync([Corrections.System], contents, CorrectionsSchemaNode, 1500, ct, _correctionModel, "correction");
                 var parsed = Parse<CorrectionList>(text);
                 return (Corrections: Corrections.Clean(line, parsed.Corrections ?? [], user.Level), parsed.Natural);
             }
@@ -96,7 +103,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             },
         };
         var text = await GenerateJsonAsync(
-            ["You are a precise speech-to-text transcriber."], contents, TranscriptionSchema, 1000, ct);
+            ["You are a precise speech-to-text transcriber."], contents, TranscriptionSchema, 1000, ct, action: "transcription");
         return Parse<Transcription>(text).Text?.Trim() ?? "";
     }
 
@@ -105,7 +112,7 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
 
     /// <summary>Appelle generateContent avec une réponse JSON contrainte par <paramref name="schema"/> et renvoie le texte JSON.</summary>
     private async Task<string> GenerateJsonAsync(
-        string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct, string? model = null)
+        string[] systemParts, JsonArray contents, JsonNode schema, int maxOutputTokens, CancellationToken ct, string? model = null, string action = "other")
     {
         if (string.IsNullOrEmpty(_apiKey))
         {
@@ -128,24 +135,22 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             },
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model ?? _model}:generateContent")
-        {
-            Content = JsonContent.Create(body),
-        };
-        request.Headers.Add("x-goog-api-key", _apiKey);
+        var modelName = model ?? _model;
+        var withThinking = _thinkingLevel is not null && !_thinkingUnsupported;
+        if (withThinking)
+            body["generationConfig"]!["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = _thinkingLevel };
 
-        HttpResponseMessage response;
-        try
+        var (response, raw) = await SendAsync(modelName, body, ct);
+        // Modèle qui ne connaît pas ce réglage : on le retire une fois pour toutes et on réessaie.
+        if (withThinking && response.StatusCode == HttpStatusCode.BadRequest && raw.Contains("thinking", StringComparison.OrdinalIgnoreCase))
         {
-            response = await http.SendAsync(request, ct);
+            logger.LogWarning("Réglage du raisonnement refusé par {Model} : désactivé", modelName);
+            _thinkingUnsupported = true;
+            body["generationConfig"]!.AsObject().Remove("thinkingConfig");
+            response.Dispose();
+            (response, raw) = await SendAsync(modelName, body, ct);
         }
-        catch (HttpRequestException ex)
-        {
-            logger.LogError(ex, "Gemini injoignable");
-            throw new CoachAiException("Le service est indisponible pour le moment.", ex);
-        }
-
-        var raw = await response.Content.ReadAsStringAsync(ct);
+        using var _ = response;
         if (!response.IsSuccessStatusCode)
         {
             logger.LogError("Erreur Gemini {Status}: {Body}", (int)response.StatusCode, CoachPrompt.ForLog(raw));
@@ -167,8 +172,16 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
             .Select(p => p?["text"]?.GetValue<string>()) ?? []);
 
         var usage = root["usageMetadata"];
-        logger.LogInformation("Gemini usage: in={In} out={Out} finish={Finish}",
-            usage?["promptTokenCount"], usage?["candidatesTokenCount"], finish);
+        if (usageLog is not null && usage is not null)
+        {
+            int Count(string key) => usage[key]?.GetValue<int>() ?? 0;
+            int input = Count("promptTokenCount"), output = Count("candidatesTokenCount"), thinking = Count("thoughtsTokenCount");
+            usageLog.Record(new Data.AiUsage
+            {
+                Action = action, Model = modelName, InputTokens = input, OutputTokens = output, ThinkingTokens = thinking,
+                CostUsd = usageLog.TextCost(input, output, thinking),
+            });
+        }
 
         if (finish is not null and not "STOP")
         {
@@ -178,6 +191,25 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
                 : "Ce message ne peut pas être traité. Essaie de reformuler.");
         }
         return text;
+    }
+
+    private async Task<(HttpResponseMessage Response, string Raw)> SendAsync(string model, JsonObject body, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model}:generateContent")
+        {
+            Content = JsonContent.Create(body),
+        };
+        request.Headers.Add("x-goog-api-key", _apiKey);
+        try
+        {
+            var response = await http.SendAsync(request, ct);
+            return (response, await response.Content.ReadAsStringAsync(ct));
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Gemini injoignable");
+            throw new CoachAiException("Le service est indisponible pour le moment.", ex);
+        }
     }
 
     private T Parse<T>(string json)

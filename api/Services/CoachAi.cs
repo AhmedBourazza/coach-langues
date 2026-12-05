@@ -175,6 +175,29 @@ public static class CoachPrompt
         Answer with a JSON object only.
         """;
 
+    /// <summary>
+    /// Derniers messages seulement : la scène, le rôle et le niveau sont dans la consigne, l'historique complet
+    /// coûterait de plus en plus cher à chaque réplique. Commence toujours par une réplique du partenaire.
+    /// </summary>
+    public static IReadOnlyList<ChatMessage> Recent(IReadOnlyList<ChatMessage> history, int max)
+    {
+        if (max <= 0 || history.Count <= max) return history;
+        var recent = history.Skip(history.Count - max).ToList();
+        while (recent.Count > 1 && recent[0].Role == ChatRole.User) recent.RemoveAt(0);
+        return recent;
+    }
+
+    /// <summary>Corrections en une ligne lisible (« avant → après »), plus courte que le JSON enregistré.</summary>
+    public static string CompactCorrections(string json)
+    {
+        try
+        {
+            var list = global::System.Text.Json.JsonSerializer.Deserialize<List<Correction>>(json, new global::System.Text.Json.JsonSerializerOptions(global::System.Text.Json.JsonSerializerDefaults.Web));
+            return list is { Count: > 0 } ? string.Join("; ", list.Select(c => $"{c.Original} → {c.Corrected} ({c.Category})")) : "";
+        }
+        catch (System.Text.Json.JsonException) { return ""; }
+    }
+
     public static string SummaryRequest(ConversationSession session, User user, IReadOnlyList<ChatMessage> history)
     {
         var lines = history.Select(m =>
@@ -182,7 +205,7 @@ public static class CoachPrompt
             var who = m.Role == ChatRole.User ? "LEARNER" : "PARTNER";
             var line = $"{who}: {m.Content}";
             if (m.Role == ChatRole.User && !string.IsNullOrEmpty(m.CorrectionsJson) && m.CorrectionsJson != "[]")
-                line += $"\n  (corrections: {m.CorrectionsJson})";
+                line += $"\n  (corrections: {CompactCorrections(m.CorrectionsJson)})";
             return line;
         });
         return $"""

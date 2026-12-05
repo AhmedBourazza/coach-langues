@@ -29,7 +29,7 @@ public record FinishDto(int Score, int Best, bool Record);
 [ApiController]
 [Authorize]
 [Route("api/games")]
-public partial class GamesController(AppDbContext db, ICoachAiService ai, CreditService credits, ILogger<GamesController> logger)
+public partial class GamesController(AppDbContext db, ICoachAiService ai, CreditService credits, GamePool pool, ILogger<GamesController> logger)
     : ControllerBase, IAsyncActionFilter
 {
     /// <summary>Crédits dépensés par la requête en cours : rendus si le modèle n'a pas répondu (erreur 5xx).</summary>
@@ -75,19 +75,25 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         var (user, error) = await ReadyForAiGame(ct);
         if (error is not null) return error;
 
-        List<InterpreterItem>? items = null;
+        (List<InterpreterItem> Content, Guid? ContentId)? picked;
         try
         {
-            for (var attempt = 0; attempt < 2 && items is null; attempt++)
+            picked = await pool.GetAsync(db, Games.Interpreter, user!, async () =>
             {
-                var json = await ai.GenerateAsync(Games.InterpreterSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.InterpreterSchema, 3000, ct);
-                items = Games.ValidateInterpreter(Parse<ItemsWrapper<InterpreterItem>>(json)?.Items);
-            }
+                List<InterpreterItem>? items = null;
+                for (var attempt = 0; attempt < 2 && items is null; attempt++)
+                {
+                    var json = await ai.GenerateAsync(Games.InterpreterSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.InterpreterSchema, 3000, ct);
+                    items = Games.ValidateInterpreter(Parse<ItemsWrapper<InterpreterItem>>(json)?.Items);
+                }
+                return items;
+            }, ct);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
-        if (items is null) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        var items = p.Content;
 
-        var round = await Save(user!, Games.Interpreter, new InterpreterState(items, []), ct);
+        var round = await Save(user!, Games.Interpreter, new InterpreterState(items, []), ct, p.ContentId);
         return new InterpreterRoundDto(round.Id, items.Select(i => new InterpreterPromptDto(i.Context, i.Source)).ToList());
     }
 
@@ -139,19 +145,25 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         var (user, error) = await ReadyForAiGame(ct);
         if (error is not null) return error;
 
-        List<Games.ShadowLine>? lines = null;
+        (List<Games.ShadowLine> Content, Guid? ContentId)? picked;
         try
         {
-            for (var attempt = 0; attempt < 2 && lines is null; attempt++)
+            picked = await pool.GetAsync(db, Games.Shadowing, user!, async () =>
             {
-                var json = await ai.GenerateAsync(Games.ShadowingSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.ShadowingSchema, 1500, ct);
-                lines = Games.ValidateShadowing(Parse<LinesWrapper>(json)?.Lines);
-            }
+                List<Games.ShadowLine>? lines = null;
+                for (var attempt = 0; attempt < 2 && lines is null; attempt++)
+                {
+                    var json = await ai.GenerateAsync(Games.ShadowingSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.ShadowingSchema, 1500, ct);
+                    lines = Games.ValidateShadowing(Parse<LinesWrapper>(json)?.Lines);
+                }
+                return lines;
+            }, ct);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
-        if (lines is null) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        var lines = p.Content;
 
-        var round = await Save(user!, Games.Shadowing, new { count = lines.Count }, ct);
+        var round = await Save(user!, Games.Shadowing, new { count = lines.Count }, ct, p.ContentId);
         return new ShadowingRoundDto(round.Id, user!.TargetLanguage!, lines);
     }
 
@@ -166,19 +178,25 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         var (user, error) = await ReadyForAiGame(ct);
         if (error is not null) return error;
 
-        List<DetectiveText>? texts = null;
+        (List<DetectiveText> Content, Guid? ContentId)? picked;
         try
         {
-            for (var attempt = 0; attempt < 3 && texts is null; attempt++)
+            picked = await pool.GetAsync(db, Games.Detective, user!, async () =>
             {
-                var json = await ai.GenerateAsync(Games.DetectiveSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.DetectiveSchema, 3000, ct);
-                texts = Games.BuildDetective(Parse<TextsWrapper>(json)?.Texts);
-            }
+                List<DetectiveText>? texts = null;
+                for (var attempt = 0; attempt < 3 && texts is null; attempt++)
+                {
+                    var json = await ai.GenerateAsync(Games.DetectiveSystem, Games.LevelRequest(user!, user!.TargetLanguage!), Games.DetectiveSchema, 3000, ct);
+                    texts = Games.BuildDetective(Parse<TextsWrapper>(json)?.Texts);
+                }
+                return texts;
+            }, ct);
         }
         catch (CoachAiException ex) { return StatusCode(503, new { message = ex.Message }); }
-        if (texts is null) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        if (picked is not { } p) return StatusCode(503, new { message = "Le service est indisponible pour le moment." });
+        var texts = p.Content;
 
-        var round = await Save(user!, Games.Detective, new DetectiveState(texts), ct);
+        var round = await Save(user!, Games.Detective, new DetectiveState(texts), ct, p.ContentId);
         return new DetectiveRoundDto(round.Id, texts);
     }
 
@@ -252,9 +270,9 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         return (user, null);
     }
 
-    private async Task<GameRound> Save(User user, string game, object state, CancellationToken ct)
+    private async Task<GameRound> Save(User user, string game, object state, CancellationToken ct, Guid? contentId = null)
     {
-        var round = new GameRound { UserId = user.Id, Game = game, TargetLanguage = user.TargetLanguage!, StateJson = JsonSerializer.Serialize(state, Games.Json) };
+        var round = new GameRound { UserId = user.Id, Game = game, TargetLanguage = user.TargetLanguage!, StateJson = JsonSerializer.Serialize(state, Games.Json), ContentId = contentId };
         db.GameRounds.Add(round);
         await db.SaveChangesAsync(ct);
         return round;

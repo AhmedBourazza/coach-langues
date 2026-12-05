@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { I18n } from './i18n';
 
 /** Actions payantes en crédits (mêmes noms que côté serveur). */
-export type CreditAction = 'scene_start' | 'scene_message' | 'scene_summary' | 'game_start' | 'game_turn' | 'transcribe' | 'call_10s';
+export type CreditAction = 'scene_start' | 'scene_message' | 'scene_summary' | 'game_start' | 'game_turn' | 'transcribe' | 'call_10s' | 'tts';
 
 export interface Credits {
   daily: number | null;   // null = sans limite
@@ -117,6 +117,7 @@ export class CreditsComponent {
     { action: 'scene_summary', label: 'credits.sceneSummary' },
     { action: 'call_10s', label: 'credits.call' },
     { action: 'transcribe', label: 'credits.transcribe' },
+    { action: 'tts', label: 'credits.tts' },
     { action: 'game_start', label: 'credits.gameStart' },
     { action: 'game_turn', label: 'credits.gameTurn' },
   ] as const;

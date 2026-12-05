@@ -91,6 +91,8 @@ builder.Services.AddHttpClient(SpeechSynthesizer.HttpClientName, c =>
     c.Timeout = TimeSpan.FromSeconds(25);
 });
 builder.Services.AddScoped<SpeechSynthesizer>();
+builder.Services.AddSingleton<AiUsageLog>();
+builder.Services.AddSingleton<GamePool>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 

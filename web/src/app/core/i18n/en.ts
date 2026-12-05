@@ -490,6 +490,7 @@ export const EN = {
   'credits.sceneSummary': 'End-of-scene review',
   'credits.call': 'Call (per 10 s)',
   'credits.transcribe': 'Voice dictation',
+  'credits.tts': 'Read aloud (3 new sentences)',
   'credits.gameStart': 'Start a game',
   'credits.gameTurn': 'Answer checked in a game',
   'credits.free': 'Word Race, notebook',
