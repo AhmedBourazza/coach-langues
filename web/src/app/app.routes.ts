@@ -11,7 +11,8 @@ export const routes: Routes = [
   { path: 'jeux/interprete', canActivate: [appGuard], loadComponent: () => import('./pages/game-interpreter.page').then(m => m.GameInterpreterPage) },
   { path: 'jeux/repete', canActivate: [appGuard], loadComponent: () => import('./pages/game-shadowing.page').then(m => m.GameShadowingPage) },
   { path: 'jeux/detective', canActivate: [appGuard], loadComponent: () => import('./pages/game-detective.page').then(m => m.GameDetectivePage) },
-  { path: 'jeux/course', canActivate: [appGuard], loadComponent: () => import('./pages/game-words.page').then(m => m.GameWordsPage) },
+  { path: 'jeux/messagerie', canActivate: [appGuard], loadComponent: () => import('./pages/game-voicemail.page').then(m => m.GameVoicemailPage) },
+  { path: 'jeux/course', redirectTo: 'jeux/messagerie' }, // ancienne Course de mots, remplacée
   { path: 'jeux/qui-suis-je', canActivate: [appGuard], loadComponent: () => import('./pages/game-whoami.page').then(m => m.GameWhoAmIPage) },
   { path: 'jeux/devine', canActivate: [appGuard], loadComponent: () => import('./pages/game-describe.page').then(m => m.GameDescribePage) },
   { path: 'jeux/histoire', canActivate: [appGuard], loadComponent: () => import('./pages/game-story.page').then(m => m.GameStoryPage) },

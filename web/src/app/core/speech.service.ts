@@ -16,6 +16,8 @@ const LOCALES: Record<string, string> = {
 };
 
 /** Débit de lecture selon le niveau : plus lent pour les débutants. */
+/** Débit « lent » demandé par l'apprenant (écoute d'un message difficile). */
+const SLOW = 0.78;
 const RATES: Record<CefrLevel, number> = { A1: 0.8, A2: 0.9, B1: 1, B2: 1.05, C1: 1.1 };
 
 const AUTO_READ_KEY = 'coach.autoRead';
@@ -98,18 +100,18 @@ export class SpeechService {
     if (this.recorder?.state === 'recording') this.recorder.stop();
   }
 
-  /** Lit un texte à voix haute dans la langue donnée, au débit adapté au niveau. */
-  speak(text: string, language: string, level: CefrLevel = 'B1') {
+  /** Lit un texte à voix haute dans la langue donnée, au débit adapté au niveau (« slow » : encore plus lentement). */
+  speak(text: string, language: string, level: CefrLevel = 'B1', slow = false) {
     if (!this.canSpeak || !text.trim()) return;
     this.stopSpeaking();
     this.speakingText.set(text);
-    this.speakNatural(text, level).then(ok => {
-      if (!ok && this.speakingText() === text) this.speakBrowser(text, language, level);
+    this.speakNatural(text, level, slow).then(ok => {
+      if (!ok && this.speakingText() === text) this.speakBrowser(text, language, level, slow);
     });
   }
 
   /** Voix naturelle du serveur ; false si indisponible (la voix du navigateur prend alors le relais). */
-  private async speakNatural(text: string, level: CefrLevel): Promise<boolean> {
+  private async speakNatural(text: string, level: CefrLevel, slow = false): Promise<boolean> {
     if (typeof globalThis.Audio === 'undefined' || Date.now() < this.serverVoiceOffUntil) return false;
     let url = this.audioCache.get(text);
     if (!url) {
@@ -132,7 +134,7 @@ export class SpeechService {
     }
     if (this.speakingText() !== text) return true; // arrêté entre-temps
     const audio = new Audio(url);
-    audio.playbackRate = Math.min(1, RATES[level] ?? 1); // plus lent pour les débutants, jamais accéléré
+    audio.playbackRate = Math.min(1, RATES[level] ?? 1) * (slow ? SLOW : 1); // plus lent pour les débutants, jamais accéléré
     audio.onended = audio.onerror = () => this.zone.run(() => {
       if (this.speakingText() === text) this.speakingText.set(null);
     });
@@ -140,13 +142,13 @@ export class SpeechService {
     try { await audio.play(); return true; } catch { this.audio = null; return false; }
   }
 
-  private speakBrowser(text: string, language: string, level: CefrLevel) {
+  private speakBrowser(text: string, language: string, level: CefrLevel, slow = false) {
     const synth = globalThis.speechSynthesis;
     if (!synth) { this.speakingText.set(null); return; }
     const locale = LOCALES[language] ?? language;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
-    utterance.rate = RATES[level] ?? 1;
+    utterance.rate = (RATES[level] ?? 1) * (slow ? SLOW : 1);
     const voice = pickVoice(synth.getVoices(), locale);
     if (voice) utterance.voice = voice;
     utterance.onend = utterance.onerror = () => this.zone.run(() => {

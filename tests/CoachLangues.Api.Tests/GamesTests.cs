@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using CoachLangues.Api.Controllers;
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Tests;
 
-/// <summary>Jeux : L'Interprète (jugé côté serveur), Détective des fautes, Course de mots, quotas et scores.</summary>
+/// <summary>Jeux : L'Interprète (jugé côté serveur), Détective des fautes, Messagerie, quotas et scores.</summary>
 public class GamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
 {
     private PostgresFixture Postgres { get; } = postgres;
@@ -101,23 +102,60 @@ public class GamesTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
-    public async Task Course_de_mots_utilise_le_carnet()
+    public async Task Messagerie_les_reponses_sont_notees_par_le_serveur_et_les_expressions_ratees_vont_au_carnet()
     {
         var user = await NewUserAsync();
-        Assert.Equal(HttpStatusCode.BadRequest, (await user.PostRawAsync("/api/games/words")).StatusCode);
+        var round = await user.PostAsync<VoicemailRoundDto>("/api/games/voicemail");
+        Assert.Equal(Voicemail.Messages, round.Messages.Count);
+        var first = round.Messages[0];
+        Assert.Equal(3, first.Questions.Count);
+        Assert.All(first.Questions, q => Assert.Equal(3, q.Options.Count));
 
-        var session = await user.StartSessionAsync();
-        await user.SendAsync(session.Id, "Hello");
-        await user.SendAsync(session.Id, "Thanks");
-        var round = await user.PostAsync<WordRaceRoundDto>("/api/games/words");
+        // Bonne réponse : retrouvée par son texte (les choix sont mélangés).
+        var when = first.Questions[0];
+        var right = when.Options.IndexOf("Samedi");
+        var ok = await user.PostAsync<VoicemailAnswerDto>($"/api/games/voicemail/{round.Id}/answer", new { message = 0, question = 0, choice = right });
+        Assert.True(ok.Correct);
+        Assert.Equal("on Saturday", ok.Evidence);
 
-        Assert.All(round.Items, i => Assert.InRange(i.Answer, 0, i.Options.Count - 1));
-        Assert.All(round.Items, i => Assert.Equal(i.Options.Count, i.Options.Distinct().Count()));
-        var end = await user.PostAsync<FinishDto>($"/api/games/words/{round.Id}/finish", new { score = 12 });
-        Assert.Equal(12, end.Score);
+        // Mauvaise réponse : la bonne est donnée, et on ne peut pas changer d'avis.
+        var bring = first.Questions[1];
+        var wrong = bring.Options.FindIndex(o => o != "Du pain");
+        var ko = await user.PostAsync<VoicemailAnswerDto>($"/api/games/voicemail/{round.Id}/answer", new { message = 0, question = 1, choice = wrong });
+        Assert.False(ko.Correct);
+        Assert.Equal("Du pain", bring.Options[ko.Answer]);
+        var again = await user.PostAsync<VoicemailAnswerDto>($"/api/games/voicemail/{round.Id}/answer", new { message = 0, question = 1, choice = ko.Answer });
+        Assert.False(again.Correct);
 
-        var overview = await user.GetAsync<GamesDto>("/api/games");
-        Assert.Equal(12, overview.Games.Single(g => g.Game == Games.WordRace).Best);
+        // Un passage absent du message n'est pas montré comme preuve.
+        var time = await user.PostAsync<VoicemailAnswerDto>($"/api/games/voicemail/{round.Id}/answer", new { message = 0, question = 2, choice = 0 });
+        Assert.Equal("", time.Evidence);
+
+        // Score calculé par le serveur : le score envoyé par le navigateur est ignoré.
+        var end = await user.PostAsync<FinishDto>($"/api/games/voicemail/{round.Id}/finish", new { score = 100 });
+        var expected = (int)Math.Round(100.0 * ((ok.Correct ? 1 : 0) + (time.Correct ? 1 : 0)) / 9);
+        Assert.Equal(expected, end.Score);
+
+        var notebook = await user.GetAsync<JsonElement>("/api/vocabulary");
+        Assert.Contains("See you soon", notebook.GetRawText());
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PostRawAsync($"/api/games/voicemail/{round.Id}/answer", new { message = 1, question = 0, choice = 0 })).StatusCode);
+    }
+
+    [Fact]
+    public void Messagerie_un_message_dans_une_autre_langue_ou_trop_long_est_ecarte()
+    {
+        VoicemailMessage Message(string transcript) => new("Léa", transcript,
+            [new("Quand ?", ["Samedi", "Dimanche", "Lundi"], 0, "Saturday"), new("Quoi ?", ["Pain", "Vin", "Fleurs"], 1, "absent")], "See you", "À plus");
+        var good = Message("Hi, it's Lea. The party is on Saturday. See you there!");
+        var built = Voicemail.Validate([good, Message("Salut, c'est Léa. La fête est samedi soir chez moi. À samedi !"), good, good], "en", new Random(3))!;
+        Assert.Equal(3, built.Count);
+        Assert.All(built, m => Assert.DoesNotContain("Salut", m.Transcript));
+        // Choix mélangés : la bonne réponse suit son texte ; une preuve absente du message est retirée.
+        Assert.All(built, m => Assert.Equal("Samedi", m.Questions[0].Options[m.Questions[0].Answer]));
+        Assert.All(built, m => Assert.Equal("Vin", m.Questions[1].Options[m.Questions[1].Answer]));
+        Assert.All(built, m => Assert.Equal("", m.Questions[1].Evidence));
+
+        Assert.Null(Voicemail.Validate([good, good, Message(new string('a', 401))], "en"));
     }
 
     [Fact]

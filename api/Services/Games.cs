@@ -22,9 +22,8 @@ public static class Games
 {
     public const string Interpreter = "interpreter";
     public const string Detective = "detective";
-    public const string WordRace = "words";
     public const string Shadowing = "shadowing";
-    public static readonly string[] All = [Shadowing, Interpreter, Detective, WordRace, WordGames.WhoAmI, WordGames.Describe, WordGames.Story];
+    public static readonly string[] All = [Voicemail.Game, Shadowing, Interpreter, Detective, WordGames.WhoAmI, WordGames.Describe, WordGames.Story];
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

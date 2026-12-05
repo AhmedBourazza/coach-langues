@@ -19,14 +19,12 @@ public record InterpreterResultDto(int Index, string Meaning, string MeaningNote
     string Original, string Corrected, bool Spoken);
 public record ShadowingRoundDto(Guid Id, string Language, List<Games.ShadowLine> Lines);
 public record DetectiveRoundDto(Guid Id, List<DetectiveText> Texts);
-public record WordRaceItem(string Term, List<string> Options, int Answer);
-public record WordRaceRoundDto(Guid Id, string Language, List<WordRaceItem> Items);
 public record FinishRequest(int Score);
 public record FinishDto(int Score, int Best, bool Record);
 
 /// <summary>
 /// Jeux : L'Interprète (traduire des phrases, jugé par le modèle), Détective des fautes (trouver 3 erreurs cachées),
-/// Course de mots (60 s sur les mots du carnet, sans modèle).
+/// Répète après moi, Messagerie (compréhension orale), et les jeux de mots (GamesController.More).
 /// </summary>
 [ApiController]
 [Authorize]
@@ -208,35 +206,12 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
         return new DetectiveRoundDto(round.Id, texts);
     }
 
-    // ---------- Course de mots (sans modèle) ----------
-
-    [HttpPost("words")]
-    public async Task<ActionResult<WordRaceRoundDto>> StartWordRace(CancellationToken ct)
-    {
-        var user = await CurrentUser(ct);
-        if (user?.TargetLanguage is null) return BadRequest(new { message = "Complète ton profil d'abord." });
-        var words = await db.Vocabulary.AsNoTracking()
-            .Where(v => v.UserId == user.Id && v.Language == user.TargetLanguage)
-            .Select(v => new { v.Term, v.Translation }).ToListAsync(ct);
-        words = words.DistinctBy(w => w.Translation.Trim().ToLowerInvariant()).ToList();
-        if (words.Count < 4)
-            return BadRequest(new { message = "Il faut au moins 4 mots dans ton carnet : joue une scène pour le remplir.", code = "notebook_too_small" });
-
-        var items = words.OrderBy(_ => Random.Shared.Next()).Take(40).Select(w =>
-        {
-            var options = words.Where(o => o.Translation != w.Translation).OrderBy(_ => Random.Shared.Next()).Take(3)
-                .Select(o => o.Translation).Append(w.Translation).OrderBy(_ => Random.Shared.Next()).ToList();
-            return new WordRaceItem(w.Term, options, options.IndexOf(w.Translation));
-        }).ToList();
-        var round = await Save(user, Games.WordRace, new { count = items.Count }, ct);
-        return new WordRaceRoundDto(round.Id, user.TargetLanguage, items);
-    }
-
     // ---------- Fin de partie ----------
 
     /// <summary>
-    /// Termine une partie. L'Interprète : score calculé ici (moyenne des points). Les autres jeux se jouent dans le
-    /// navigateur et envoient leur score, borné. Les phrases ratées de L'Interprète rejoignent le carnet.
+    /// Termine une partie. L'Interprète, la Messagerie et les jeux de mots : score calculé ici. Détective et Répète après
+    /// moi se jouent dans le navigateur et envoient leur score, borné. Les phrases ratées de L'Interprète et les
+    /// expressions des messages mal compris rejoignent le carnet.
     /// </summary>
     [HttpPost("{game}/{id:guid}/finish")]
     public async Task<ActionResult<FinishDto>> Finish(string game, Guid id, FinishRequest req, CancellationToken ct)
@@ -254,8 +229,14 @@ public partial class GamesController(AppDbContext db, ICoachAiService ai, Credit
                 score = (int)Math.Round(state.Answers.Sum(a => a.Points) / (double)Math.Max(1, state.Items.Count));
                 await SaveMissedPhrases(user, round.TargetLanguage, state, ct);
             }
+            else if (game == Voicemail.Game)
+            {
+                var state = JsonSerializer.Deserialize<VoicemailState>(round.StateJson, Games.Json)!;
+                score = Voicemail.Score(state);
+                await SaveMissedExpressions(user, round.TargetLanguage, state, ct);
+            }
             else if (ServerScore(game, round) is { } computed) score = computed;
-            else score = Math.Clamp(req.Score, 0, game == Games.WordRace ? 200 : 100);
+            else score = Math.Clamp(req.Score, 0, 100);
 
             round.Score = score;
             round.FinishedAt = DateTime.UtcNow;

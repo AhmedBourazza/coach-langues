@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -10,86 +10,191 @@ import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
+import { GameIntroComponent } from './game-intro.component';
 
-interface Turn { result: AskResult }
+const HINTS = 3;
 
-/** Qui suis-je ? : deviner le mot secret en posant des questions oui/non (corrigées), 20 au maximum. */
+/**
+ * Qui suis-je ? : un tableau d'enquête. La carte mystère et sa catégorie, 20 jetons de question, 3 enveloppes d'indice.
+ * Chaque question posée devient une fiche épinglée dans la colonne de sa réponse (oui / non / parfois) : le joueur
+ * voit d'un coup d'œil ce qu'il sait déjà. Les fausses pistes sont barrées. La dernière réponse s'affiche en tampon,
+ * avec la correction complète de la question.
+ */
 @Component({
   selector: 'app-game-whoami',
-  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent],
+  styles: [`
+    :host { display: block; max-width: 1040px; margin: 0 auto; }
+    .wa { display: grid; grid-template-columns: 280px 1fr; gap: 22px; align-items: start; }
+    .wa-side { display: grid; gap: 16px; position: sticky; top: 90px; }
+    .wa-card { aspect-ratio: 3 / 3.4; perspective: 900px; }
+    .wa-card-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, 1.3, .5, 1); }
+    .wa-card.flip .wa-card-in { transform: rotateY(180deg); }
+    .wa-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 10px;
+      padding: 18px; text-align: center; color: #fff; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+    .wa-front { background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(255,255,255,.06) 14px 28px), linear-gradient(150deg, var(--g2), var(--gd)); }
+    .wa-front b { font-family: var(--display); font-size: 6rem; line-height: 1; text-shadow: 0 4px 0 rgba(0,0,0,.25); animation: wa-bob 3s ease-in-out infinite; }
+    @keyframes wa-bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+    .wa-cat { padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.25); font-size: .88rem; font-weight: 700; }
+    .wa-back { transform: rotateY(180deg); background: var(--paper-2); color: var(--ink); }
+    .wa-back strong { font-family: var(--display); font-size: 2.3rem; line-height: 1.1; color: var(--g1); overflow-wrap: anywhere; }
+    .wa-tokens { display: flex; flex-wrap: wrap; gap: 5px; }
+    .wa-tokens i { width: 14px; height: 14px; border-radius: 50%; background: var(--g1); transition: transform .3s, background .3s; }
+    .wa-tokens i.used { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rule); transform: scale(.75); }
+    .wa-count { margin: 6px 0 0; font-family: var(--mono); font-size: .8rem; }
+    .wa-hints { display: grid; gap: 8px; }
+    .wa-env { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--g1); background: transparent;
+      color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background .2s;
+      &:hover:not(:disabled) { background: color-mix(in srgb, var(--g2) 15%, transparent); } &:disabled { opacity: .45; cursor: default; } }
+    .wa-env.open { border-style: solid; background: color-mix(in srgb, var(--mustard) 22%, var(--paper-2)); cursor: default; animation: wa-open .4s ease; }
+    @keyframes wa-open { from { transform: rotateX(70deg); } }
+    .wa-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+    .wa-ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px; border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 var(--g2); }
+    .wa-ask-row { display: flex; gap: 8px; align-items: center; }
+    .wa-ask input { flex: 1; min-width: 0; }
+    .wa-last { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+    .wa-stamp { font-family: var(--display); font-weight: 800; font-size: 1.6rem; padding: 8px 16px; border: 3px solid currentColor; border-radius: 10px;
+      transform: rotate(-8deg); text-transform: uppercase; animation: wa-stamp .45s cubic-bezier(.2, 1.6, .4, 1) both; white-space: nowrap; }
+    .wa-stamp.yes, .wa-stamp.win { color: var(--sage); } .wa-stamp.no, .wa-stamp.miss { color: #c62828; } .wa-stamp.sometimes, .wa-stamp.unclear { color: #b7791f; }
+    @keyframes wa-stamp { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } }
+    .wa-lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .wa-lane { min-height: 110px; padding: 10px; border-radius: 16px; background: color-mix(in srgb, var(--lane) 9%, var(--paper-2)); border-top: 4px solid var(--lane); }
+    .wa-lane.yes { --lane: var(--sage); } .wa-lane.no { --lane: #c62828; } .wa-lane.maybe { --lane: #b7791f; }
+    .wa-lane h3 { margin: 0 0 8px; font-size: .78rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--lane); }
+    .wa-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--paper); font-size: .92rem; line-height: 1.35;
+      box-shadow: 0 1px 0 var(--rule), 2px 3px 0 color-mix(in srgb, var(--lane) 25%, transparent); animation: wa-pin .35s ease both; overflow-wrap: anywhere; }
+    .wa-note:nth-child(even) { transform: rotate(.8deg); } .wa-note:nth-child(odd) { transform: rotate(-.6deg); }
+    @keyframes wa-pin { from { opacity: 0; transform: translateY(-14px) rotate(4deg); } }
+    .wa-misses { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
+    .wa-misses s { padding: 3px 10px; border-radius: 999px; background: var(--paper-3); text-decoration-color: #c62828; text-decoration-thickness: 2px; }
+    .wa-end { display: grid; grid-template-columns: 260px 1fr; gap: 26px; align-items: start; }
+    .wa-review { display: grid; gap: 12px; text-align: start; width: 100%; }
+    @media (max-width: 820px) {
+      .wa, .wa-end { grid-template-columns: minmax(0, 1fr); }
+      .wa-side { position: static; grid-template-columns: 120px 1fr; align-items: start; gap: 12px; }
+      .wa-card { grid-row: span 2; }
+      .wa-front b { font-size: 3.4rem; } .wa-back strong { font-size: 1.3rem; } .wa-cat { font-size: .72rem; }
+      .wa-hints { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
+      .wa-env { flex-direction: column; text-align: center; font-size: .82rem; padding: 8px; }
+      .wa-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wa-lane.maybe { grid-column: 1 / -1; min-height: 0; }
+      .wa-end .wa-card { max-width: 220px; justify-self: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { .wa-front b, .wa-note, .wa-stamp, .wa-env.open { animation: none; } .wa-card-in { transition: none; } }
+  `],
   template: `
-    <div class="gm-play">
-      <a routerLink="/jeux" class="back-link">{{ i18n.t('games.back') }}</a>
-      <h1 class="gm-title"><app-icon name="question" [size]="26" /> {{ i18n.t('games.whoami') }}</h1>
+    @if (!round()) {
+      <app-game-intro game="whoami" [busy]="loading()" (start)="start()" />
+      @if (error()) { <p class="error">{{ error() }}</p> }
+    } @else if (end(); as r) {
+      <div class="g-whoami gm-finish">
+        <h1 class="gm-finish-title">{{ solved() ? i18n.t('wa.solvedIn', { n: turns().length }) : i18n.t('games.itWas') }}</h1>
+        <div class="wa-end">
+          <div class="wa-card flip">
+            <div class="wa-card-in">
+              <div class="wa-face wa-front"><b>?</b></div>
+              <div class="wa-face wa-back"><span class="eyebrow">{{ round()!.category }}</span><strong dir="auto">{{ secret() }}</strong></div>
+            </div>
+          </div>
+          <app-game-end [result]="r" (replay)="start()">
+            <p class="small">{{ i18n.t('wa.stats', { q: questionsUsed(), h: hints().length }) }}</p>
+            @if (reviewed().length) {
+              <div class="wa-review">
+                <h2 class="eyebrow">{{ i18n.t('wa.yourQuestions') }}</h2>
+                @for (t of reviewed(); track $index) {
+                  <app-correction [original]="t.original" [corrections]="t.corrections" [corrected]="t.corrected" [spoken]="t.spoken" />
+                }
+              </div>
+            }
+          </app-game-end>
+        </div>
+      </div>
+    } @else {
+      @let rd = round()!;
+      <header class="gbar g-whoami">
+        <a routerLink="/jeux" class="gbar-back" [attr.aria-label]="i18n.t('games.title')"><app-icon name="back" [size]="18" /></a>
+        <span class="gbar-title"><app-icon name="question" [size]="18" /> {{ i18n.t('game.whoami.title') }}</span>
+        <button type="button" class="link gbar-stat" (click)="giveUp()" [disabled]="busy()">{{ i18n.t('games.giveUp') }}</button>
+      </header>
       @if (error()) { <p class="error">{{ error() }}</p> }
 
-      @if (end(); as r) {
-        <app-game-end [result]="r" (replay)="start()">
-          <p>{{ solved() ? i18n.t('games.foundIt') : i18n.t('games.itWas') }} <strong>{{ secret() }}</strong></p>
-        </app-game-end>
-      } @else if (round(); as rd) {
-        <div class="gm-source gm-secret">
-          <span class="gm-context"><app-icon name="question" [size]="14" /> {{ rd.category }}</span>
-          <p>???</p>
-          <span class="muted small">{{ i18n.t('games.whoamiHelp') }}</span>
-        </div>
-        <div class="gm-progress">
-          <span class="eyebrow">{{ i18n.t('games.questionsLeft', { n: left() }) }}</span>
-          <span class="gm-points">💡 {{ hints().length }}</span>
-        </div>
+      <div class="wa g-whoami">
+        <aside class="wa-side">
+          <div class="wa-card">
+            <div class="wa-card-in"><div class="wa-face wa-front"><b>?</b><span class="wa-cat" dir="auto">{{ rd.category }}</span></div></div>
+          </div>
+          <div>
+            <div class="wa-tokens" role="img" [attr.aria-label]="i18n.t('games.questionsLeft', { n: left() })">
+              @for (t of tokens(); track $index) { <i [class.used]="t"></i> }
+            </div>
+            <p class="wa-count">{{ i18n.t('games.questionsLeft', { n: left() }) }}</p>
+          </div>
+          <div class="wa-hints">
+            @for (n of [0, 1, 2]; track n) {
+              @if (hints()[n]; as h) {
+                <div class="wa-env open" dir="auto">💡 {{ h }}</div>
+              } @else {
+                <button type="button" class="wa-env" (click)="hint()" [disabled]="busy() || n !== hints().length">
+                  ✉️ {{ i18n.t('wa.hint', { n: n + 1 }) }}
+                </button>
+              }
+            }
+          </div>
+        </aside>
 
-        @if (hints().length) {
-          <ul class="gm-hints">@for (h of hints(); track $index) { <li dir="auto">💡 {{ h }}</li> }</ul>
-        }
+        <section class="wa-board">
+          <form class="wa-ask" (ngSubmit)="ask()">
+            @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
+            <label class="eyebrow" for="wa-q">{{ i18n.t('games.whoamiHelp') }}</label>
+            <div class="wa-ask-row">
+              <input id="wa-q" name="q" [(ngModel)]="text" maxlength="300" autocomplete="off" [placeholder]="i18n.t('games.askPlaceholder')" [disabled]="busy()" />
+              @if (speech.canListen) {
+                <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
+                        [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
+              }
+              <button type="submit" class="primary" [disabled]="busy() || !text.trim()">
+                @if (busy()) { <span class="spinner" aria-hidden="true"></span> } {{ i18n.t('games.ask') }}
+              </button>
+            </div>
+          </form>
 
-        <div class="gm-log" #log>
-          @for (t of turns(); track $index) {
-            <div class="gm-turn">
-              <div class="gm-q">
-                <span class="gm-q-text" dir="auto">
-                  @if (t.result.spoken) { <app-icon name="mic" [size]="13" /> }
-                  <app-diff-text [text]="t.result.original" [other]="t.result.corrected" />
-                </span>
-                <span class="gm-a" [class]="'gm-a ' + t.result.answer">{{ i18n.t(answerKey(t.result)) }}</span>
-              </div>
-              <app-correction [original]="t.result.original" [corrections]="t.result.corrections" [corrected]="t.result.corrected"
-                              [spoken]="t.result.spoken" [showOriginal]="false" />
+          @if (last(); as l) {
+            <div class="wa-last" aria-live="polite">
+              <span class="wa-stamp" [class]="'wa-stamp ' + stampClass(l)">{{ i18n.t(answerKey(l)) }}</span>
+              <app-correction [original]="l.original" [corrections]="l.corrections" [corrected]="l.corrected" [spoken]="l.spoken" />
             </div>
           }
-        </div>
 
-        <form class="gm-answer" (ngSubmit)="ask()">
-          @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
-          <textarea name="q" [(ngModel)]="text" rows="2" maxlength="300" [placeholder]="i18n.t('games.askPlaceholder')"
-                    [disabled]="busy()" (keydown.enter)="$event.preventDefault(); ask()"></textarea>
-          <div class="row-actions">
-            <button type="button" class="secondary" (click)="hint()" [disabled]="busy() || hintsLeft() === 0">💡 {{ i18n.t('games.hint') }}</button>
-            <button type="button" class="link" (click)="giveUp()" [disabled]="busy()">{{ i18n.t('games.giveUp') }}</button>
-            @if (speech.canListen) {
-              <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
-                      [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
+          <div class="wa-lanes">
+            @for (lane of lanes; track lane.id) {
+              <div class="wa-lane" [class]="'wa-lane ' + lane.id">
+                <h3>{{ i18n.t(lane.title) }} · {{ inLane(lane.id).length }}</h3>
+                @for (t of inLane(lane.id); track $index) {
+                  <p class="wa-note" dir="auto">@if (t.spoken) { <app-icon name="mic" [size]="12" /> }<app-diff-text [text]="t.original" [other]="t.corrected" /></p>
+                }
+              </div>
             }
-            <button type="submit" class="primary" [disabled]="busy() || !text.trim()">
-              @if (busy()) { <span class="spinner" aria-hidden="true"></span> } {{ i18n.t('games.ask') }}
-            </button>
           </div>
-        </form>
-      } @else if (!error()) {
-        <div class="un-loading" aria-busy="true"><span class="spinner"></span><p class="muted">{{ i18n.t('games.preparing') }}</p></div>
-      }
-    </div>
+
+          @if (misses().length) {
+            <div class="wa-misses"><span class="muted">{{ i18n.t('wa.notIt') }}</span>
+              @for (m of misses(); track $index) { <s dir="auto">{{ m.original }}</s> }
+            </div>
+          }
+        </section>
+      </div>
+    }
   `,
 })
-export class GameWhoAmIPage implements OnInit, OnDestroy {
+export class GameWhoAmIPage implements OnDestroy {
   private games = inject(GamesService);
   private auth = inject(AuthService);
   speech = inject(SpeechService);
   i18n = inject(I18n);
 
   round = signal<WhoAmIRound | null>(null);
-  turns = signal<Turn[]>([]);
+  loading = signal(false);
+  turns = signal<AskResult[]>([]);
   hints = signal<string[]>([]);
-  hintsLeft = signal(3);
   left = signal(20);
   secret = signal<string | null>(null);
   solved = signal(false);
@@ -100,29 +205,41 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
   text = '';
   /** Dictée utilisée pour la question en cours. */
   private spoken = false;
-  private log = viewChild<ElementRef<HTMLElement>>('log');
 
-  constructor() {
-    effect(() => { this.turns(); const el = this.log()?.nativeElement; if (el) queueMicrotask(() => el.scrollTo({ top: el.scrollHeight })); });
-  }
+  lanes: { id: 'yes' | 'no' | 'maybe'; title: TextKey }[] = [
+    { id: 'yes', title: 'games.answer.yes' }, { id: 'no', title: 'games.answer.no' }, { id: 'maybe', title: 'wa.maybe' },
+  ];
+  questions = computed(() => this.turns().filter(t => t.kind === 'question'));
+  misses = computed(() => this.turns().filter(t => t.kind === 'guess' && !t.solved));
+  last = computed(() => this.turns().at(-1) ?? null);
+  questionsUsed = computed(() => (this.round()?.maxQuestions ?? 20) - this.left());
+  tokens = computed(() => Array.from({ length: this.round()?.maxQuestions ?? 20 }, (_, i) => i < this.questionsUsed()));
+  reviewed = computed(() => this.turns().filter(t => t.corrections.length > 0));
 
-  ngOnInit() { this.start(); }
   ngOnDestroy() { this.speech.stopListening(); }
 
+  inLane(id: 'yes' | 'no' | 'maybe') {
+    return this.questions().filter(t => (id === 'maybe' ? t.answer === 'sometimes' || t.answer === 'unclear' : t.answer === id));
+  }
+
   async start() {
-    this.round.set(null); this.turns.set([]); this.hints.set([]); this.hintsLeft.set(3); this.secret.set(null);
-    this.solved.set(false); this.end.set(null); this.error.set(null); this.text = ''; this.spoken = false;
+    this.loading.set(true);
+    this.round.set(null);
+    this.turns.set([]); this.hints.set([]); this.secret.set(null); this.solved.set(false); this.end.set(null);
+    this.error.set(null); this.answerError.set(null); this.text = ''; this.spoken = false;
     try {
       const rd = await this.games.startWhoAmI();
       this.left.set(rd.maxQuestions);
       this.round.set(rd);
-    } catch (e) { this.error.set(apiError(e)); }
+    } catch (e) { this.round.set(null); this.error.set(apiError(e)); }
+    finally { this.loading.set(false); }
   }
 
   answerKey(r: AskResult): TextKey {
-    if (r.kind === 'guess') return r.solved ? 'games.guessRight' : 'games.guessWrong';
+    if (r.kind === 'guess') return r.solved ? 'wa.stampWin' : 'wa.stampMiss';
     return `games.answer.${r.answer}` as TextKey;
   }
+  stampClass = (r: AskResult) => (r.kind === 'guess' ? (r.solved ? 'win' : 'miss') : r.answer);
 
   async ask() {
     const rd = this.round();
@@ -133,23 +250,21 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
     this.answerError.set(null);
     try {
       const r = await this.games.ask(rd.id, text, this.spoken);
-      this.turns.update(t => [...t, { result: r }]);
+      this.turns.update(t => [...t, r]);
       this.spoken = false;
       this.left.set(r.questionsLeft);
       this.text = '';
-      if (r.over) await this.finish(r);
+      // Laisser le tampon s'afficher avant de retourner la carte.
+      if (r.over) setTimeout(() => this.finish(r), r.solved ? 900 : 400);
     } catch (e) { this.answerError.set(answerError(e, this.i18n, this.auth.profile()?.targetLanguage)); }
     finally { this.busy.set(false); }
   }
 
   async hint() {
     const rd = this.round();
-    if (!rd) return;
-    try {
-      const h = await this.games.hint(rd.id);
-      this.hints.update(x => [...x, h.hint]);
-      this.hintsLeft.set(h.hintsLeft);
-    } catch (e) { this.error.set(apiError(e)); }
+    if (!rd || this.hints().length >= HINTS) return;
+    try { this.hints.update(x => [...x, '…']); const h = await this.games.hint(rd.id); this.hints.update(x => [...x.slice(0, -1), h.hint]); }
+    catch (e) { this.hints.update(x => x.slice(0, -1)); this.error.set(apiError(e)); }
   }
 
   async giveUp() {
@@ -168,6 +283,7 @@ export class GameWhoAmIPage implements OnInit, OnDestroy {
   private async finish(r: AskResult) {
     this.secret.set(r.secret);
     this.solved.set(r.solved);
-    this.end.set(await this.games.finish('whoami', this.round()!.id, 0));
+    try { this.end.set(await this.games.finish('whoami', this.round()!.id, 0)); }
+    catch (e) { this.error.set(apiError(e)); }
   }
 }

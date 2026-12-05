@@ -40,6 +40,9 @@ public sealed class FakeCoachAiService : ICoachAiService
         if (system == Games.DetectiveSystem)
             return Task.FromResult("""{"texts":[""" + string.Join(",", Enumerable.Range(1, 3).Select(i =>
                 $$"""{"title":"Message {{i}}","correctText":"Yesterday I went to the shop and bought two apples.","errors":[{"right":"went","wrong":"go","explanation":"passé"},{"right":"bought","wrong":"buyed","explanation":"irrégulier"},{"right":"apples","wrong":"apple","explanation":"pluriel"},{"right":"absent","wrong":"x","explanation":"rejeté"}]}""")) + "]}");
+        if (system == Voicemail.System)
+            return Task.FromResult("""{"messages":[""" + string.Join(",", Enumerable.Range(1, 3).Select(i =>
+                $$"""{"caller":"Léa {{i}}","transcript":"Hi, it's Lea. The party is on Saturday at eight. Can you bring some bread? See you soon!","keyPhrase":"See you soon","keyTranslation":"À bientôt","questions":[{"question":"Quand ?","options":["Samedi","Dimanche","Lundi"],"answer":0,"evidence":"on Saturday"},{"question":"Quoi apporter ?","options":["Du pain","Du vin","Des fleurs"],"answer":0,"evidence":"bring some bread"},{"question":"À quelle heure ?","options":["À huit heures","À six heures","À midi"],"answer":0,"evidence":"pas dans le message"}]}""")) + "]}");
         if (system == Games.JudgeSystem)
             return Task.FromResult(request.Contains("LEARNER'S TRANSLATION: I am hungry")
                 ? """{"meaning":"correct","meaningNote":"","corrections":[],"natural":""}"""

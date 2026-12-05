@@ -1,6 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { I18n } from './i18n';
-import { answerError, tokenize } from './games';
+import { GAMES, answerError, forbiddenUsed, gameText, highlight, tokenize } from './games';
+import { EN } from './i18n/en';
+import { FR } from './i18n/fr';
+import { AR } from './i18n/ar';
 
 describe('Détective des fautes : découpage du texte', () => {
   it('marque les mots des fautes, en mots entiers seulement', () => {
@@ -33,5 +36,46 @@ describe('answerError', () => {
 
   it('garde le message du serveur pour les autres erreurs', () => {
     expect(answerError(new HttpErrorResponse({ status: 402, error: { message: 'Plus de crédits' } }), i18n, 'en')).toBe('Plus de crédits');
+  });
+});
+
+describe('Fais-moi deviner : mots interdits repérés pendant la frappe', () => {
+  const banned = ['umbrella', 'rain', 'open up'];
+  it('repère le mot, ses formes proches et les expressions', () => {
+    expect(forbiddenUsed('You use it when it rains', banned)).toBe('rain');
+    expect(forbiddenUsed('Two Umbrellas!', banned)).toBe('umbrella');
+    expect(forbiddenUsed('you open up the thing', banned)).toBe('open up');
+  });
+  it('ne confond pas un mot qui contient un mot interdit court', () => {
+    expect(forbiddenUsed('It keeps you dry outside', banned)).toBeNull();
+    expect(forbiddenUsed('I open the door', banned)).toBeNull();
+    expect(forbiddenUsed('a train or a brain', ['rai'])).toBeNull();
+  });
+});
+
+describe('Messagerie : passages qui donnent les réponses', () => {
+  it('surligne les preuves sans changer le texte', () => {
+    const text = 'The party is on Saturday at eight. Bring some bread!';
+    const parts = highlight(text, ['on saturday', 'bring some bread', '', 'absent']);
+    expect(parts.filter(p => p.mark).map(p => p.text)).toEqual(['on Saturday', 'Bring some bread']);
+    expect(parts.map(p => p.text).join('')).toBe(text);
+  });
+  it('fusionne des passages qui se chevauchent', () => {
+    const parts = highlight('at eight tonight', ['at eight', 'eight tonight']);
+    expect(parts.map(p => p.text).join('')).toBe('at eight tonight');
+    expect(parts.filter(p => p.mark).map(p => p.text).join('')).toBe('at eight tonight');
+  });
+});
+
+describe('Fiches des jeux', () => {
+  it('chaque jeu a un nom, un principe, une consigne, un objectif et 3 étapes dans les 3 langues', () => {
+    for (const g of GAMES) {
+      for (const part of ['title', 'tagline', 'do', 'goal', 'step1', 'step2', 'step3'] as const) {
+        const key = gameText(g.id, part);
+        for (const dict of [EN, FR, AR] as Record<string, string>[]) expect(dict[key]).withContext(key).toBeTruthy();
+      }
+      for (const s of g.skills) expect((EN as Record<string, string>)[s]).withContext(s).toBeTruthy();
+    }
+    expect(GAMES.map(g => g.id)).not.toContain('words' as never);
   });
 });
