@@ -40,11 +40,19 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
 - **Appel en direct** : bouton « 📞 Appeler » dans une scène. Conversation vocale temps réel avec le partenaire
   (Gemini Live, `gemini-3.8-live`) : il répond en moins d'une seconde, on peut lui couper la parole, il ne corrige
   pas à voix haute ; chaque échange est ajouté au script avec ses corrections au stylo rouge. Le navigateur passe par
-  l'API (WebSocket `/api/calls/ws`, ticket signé de 60 s) : la clé Gemini ne quitte jamais le serveur, seule la
-  transcription est conservée. La durée est décomptée des crédits du jour (2 crédits par tranche de 10 s par défaut),
-  10 min max par appel (`Calls:MaxSecondsPerCall`). Coût mesuré : environ 0,015 $/min.
-- **Crédits du jour** : un solde unique par utilisateur (`Credits:FreeDaily` 60, `Credits:DemoDaily` 20), remis à zéro
-  à minuit UTC, et un plafond pour tout le site (`Credits:GlobalDaily`) qui protège le quota gratuit du modèle.
+  l'API (WebSocket `/api/calls/ws`, ticket signé de 60 s **à usage unique**) : la clé Gemini ne quitte jamais le serveur,
+  seule la transcription est conservée. **Un seul appel à la fois par compte**, toutes instances confondues (bail en base
+  prolongé à chaque tranche, `Calls:LeaseSeconds` 30). L'appel est **payé par tranche de 10 s au moment où elle
+  commence** (2 crédits par défaut) : la première avant l'ouverture, les suivantes pendant l'appel, avec vérification
+  du solde et du plafond global ; s'ils sont atteints, l'appel se termine (motif « credits »). Un arrêt brutal du serveur
+  ne laisse donc au plus qu'une tranche entamée, déjà payée. 10 min max par appel (`Calls:MaxSecondsPerCall`).
+  Coût mesuré : environ 0,015 $/min.
+- **Crédits du jour** : un solde unique par utilisateur, remis à zéro à minuit UTC (`Credits:FreeDaily` : 60 par défaut
+  dans le code, 40 sur la démo en ligne via `render.yaml` ; `Credits:DemoDaily` 20 pour un compte démo), et un plafond
+  pour tout le site (`Credits:GlobalDaily`, 450) qui protège le quota gratuit du modèle. Les comptes démo n'en
+  consomment ensemble qu'une part (`Credits:DemoGlobalDaily`, 150 ; 0 = pas de sous-plafond), pour laisser le reste
+  aux inscrits. Le plafond global est strict : les dépenses passent par un verrou PostgreSQL commun (vérification et
+  enregistrement seulement), même avec plusieurs instances.
   Chaque action avec le modèle a un coût réglable (`Credits:Costs:scene_start`, `scene_message`, `scene_summary`,
   `game_start`, `game_turn`, `transcribe`, `tts`, `call_10s`) ; un crédit ≈ une requête. Le solde est visible en
   permanence dans la barre de navigation et le coût s'affiche sur chaque bouton avant de cliquer.
@@ -53,7 +61,10 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   lecture des réponses du coach et prononciation des mots, à un débit adapté au niveau.
   La dictée utilise la reconnaissance vocale du navigateur quand elle existe (Chrome, Edge, Safari ;
   l'audio est alors transcrit par Google, Microsoft ou Apple). Sur les autres navigateurs (Brave, Firefox…),
-  la voix est enregistrée puis transcrite par l'API (`POST /api/speech/transcribe`, Gemini), fautes comprises.
+  la voix est enregistrée puis transcrite par l'API (`POST /api/speech/transcribe`), fautes comprises :
+  moteur principal **Whisper via Groq** (`Speech:WhisperApiKey`, `Speech:WhisperBaseUrl`
+  `https://api.groq.com/openai/v1/`, `Speech:WhisperModel` `whisper-large-v3-turbo`), Gemini en secours
+  (clé Whisper absente ou service indisponible).
   La lecture utilise une voix naturelle générée par l'API (`POST /api/speech/speak`, `Gemini:TtsModel`) : chaque phrase
   n'est générée qu'une fois puis gardée en mémoire et en base (`Tts:MaxStoredClips`, 1500 par défaut) ; les phrases
   déjà lues sont gratuites, les nouvelles coûtent 1 crédit toutes les 3. Sans crédit ou en cas de panne, le navigateur
@@ -66,7 +77,8 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   (`Calls:MinWordsToCorrect`) et le micro n'envoie rien pendant que le partenaire parle, sauf si on lui coupe la parole.
   Les parties de jeu générées sont mises en réserve et réutilisées entre apprenants de même langue et de même niveau,
   jamais deux fois pour le même joueur (`Games:PoolMin` 15, `Games:PoolMax` 200, `Games:PoolFreshRate` 0,2).
-- **Offre gratuite** : nombre de conversations par jour limité.
+- **Offre gratuite** : tout passe par les crédits du jour (aucune limite séparée du nombre de conversations) ;
+  une conversation compte au plus `Plans:MaxMessagesPerSession` messages (40).
 
 ## Stack
 
@@ -102,27 +114,37 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 36 tests sur un PostgreSQL jetable (Docker doit être démarré)
-cd web; npm run test:ci              # Front : 15 tests dans Chrome sans interface
+dotnet test                          # API : 184 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 42 tests dans Chrome sans interface
 ```
 
 - **API** (`tests/CoachLangues.Api.Tests`) : l'API réelle en mémoire, une base PostgreSQL neuve par classe de tests
   (Testcontainers) et un faux coach à la place de Gemini (gratuit, sans clé, réponses identiques à chaque fois).
-  Couvre comptes, accès privé, conversation et critique, quota, isolation entre utilisateurs, carnet et répétition
-  espacée, limites de débit, migrations à jour et contraintes de la base.
-- **Front** : protections des pages, jeton, messages d'erreur, conversion audio pour la dictée, écran de critique.
+  Couvre comptes (dont connexion Google et rattachement), accès privé, conversation et critique, crédits et plafonds
+  (concurrence comprise), démo, appels vocaux (faux Gemini Live : ticket à usage unique, un appel à la fois, paiement
+  par tranche), jeux, voix, corrections, contrôle de langue, isolation entre utilisateurs, carnet et répétition
+  espacée, limites de débit, confidentialité, migrations à jour et contraintes de la base.
+- **Front** : protections des pages, jeton, messages d'erreur, corrections surlignées, jeux, conversion audio pour la
+  dictée, écran de critique, pages légales.
 - **CI** (`.github/workflows/ci.yml`) : compilation et tests de l'API et du front à chaque push et pull request.
 
 ## Structure
 
 ```
 api/
-  Controllers/   Auth, Profile, Scenarios, Sessions (conversation + bilan), Vocabulary
+  Controllers/   Auth (mot de passe, Google, démo), Profile, Scenarios, Sessions (conversation + bilan), Vocabulary,
+                 Games (7 jeux), Calls (ticket + WebSocket), Speech (dictée, voix), Speaking (statistiques d'oral),
+                 Credits, Legal
   Data/          Entités EF, DbContext, scénarios de départ, migrations
-  Services/      ICoachAiService + CoachPrompt (consignes communes), GeminiCoachService, ClaudeCoachService, TokenService (JWT)
+  Services/      ICoachAiService + CoachPrompt, GeminiCoachService, ClaudeCoachService, Corrections, LanguageGuard,
+                 Credits (crédits et plafonds), DemoGuard (démo par connexion, anti-robot), Games/WordGames/Voicemail/GamePool,
+                 SpeechTranscriber (Whisper, Gemini en secours), SpeechSynthesizer (voix naturelle), AiUsageLog,
+                 LoginGuard, Privacy (nettoyage), TokenService (JWT)
+  Services/Live/ Appels vocaux : CallRelay (relais navigateur ⇄ Gemini Live), CallGuard (ticket unique, un appel à la fois),
+                 CallTicketService, GeminiLiveClient
 web/src/app/
-  core/          AuthService, ApiService, interceptor JWT, guards, modèles
-  pages/         accueil, login, onboarding, coach (+ critique), vocabulaire
+  core/          AuthService, ApiService, interceptor JWT, guards, crédits, appel (call.ts), voix, corrections, i18n (fr, en, ar)
+  pages/         accueil, login, onboarding, scènes + appel, jeux, oral, carnet, compte, pages légales
 tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 ```
 
@@ -131,7 +153,14 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 - `Ai:Provider` — `gemini` (défaut) ou `claude`
 - `Gemini:Model` — modèle Gemini (défaut `gemini-3.5-flash-lite`)
 - `Anthropic:Model` / `Anthropic:Effort` — utilisés seulement si le fournisseur est `claude`
-- `Plans:FreeDailySessions` — conversations gratuites par jour (défaut 3)
+- `Credits:FreeDaily` (60), `Credits:DemoDaily` (20), `Credits:GlobalDaily` (450, 0 = sans plafond),
+  `Credits:DemoGlobalDaily` (150, 0 = sans sous-plafond), `Credits:Costs:<action>` — voir « Crédits du jour »
+- `Plans:Unlimited` (false) — aucun plafond par utilisateur (développement) ; `Plans:MaxMessagesPerSession` (40)
+- `Calls:MaxSecondsPerCall` (600), `Calls:LeaseSeconds` (30) — durée max d'un appel, bail d'un appel en cours
+- `Demo:Enabled` (false), `Demo:MaxPerIpPerDay` (3, 0 = sans limite), `Demo:LifetimeHours` (24)
+- `Captcha:Provider` (vide = désactivé ; `turnstile`) et `Captcha:SecretKey` — vérification anti-robot avant de créer
+  une démo (le navigateur envoie alors `captchaToken` à `POST /api/auth/demo` ; widget à ajouter côté front)
+- `Speech:WhisperApiKey`, `Speech:WhisperBaseUrl`, `Speech:WhisperModel` — transcription de la dictée
 
 > Offre gratuite de Gemini : Google peut utiliser les conversations pour améliorer ses produits,
 > et les quotas sont limités. Avant d'ouvrir l'app au public, passer sur l'offre payante
@@ -141,6 +170,10 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 
 - Pages publiques : `/confidentialite`, `/conditions`, `/mentions-legales`, liées dans le pied de page de chaque écran.
 - Inscription : acceptation des conditions obligatoire (date et version enregistrées), 15 ans minimum.
+- Connexion Google sur un compte inscrit par mot de passe : l'email n'ayant jamais été vérifié, le mot de passe est
+  effacé au rattachement (quelqu'un a pu s'inscrire avec l'email d'un autre) ; `Users.EmailVerified` passe à vrai.
+- Démo : l'adresse IP n'est jamais stockée, seulement une empreinte HMAC (clé du serveur) pour le compteur du jour,
+  purgée le lendemain.
 - Mon compte (`/compte`) : téléchargement de toutes ses données (JSON) et suppression définitive du compte.
 - Conservation : comptes inactifs depuis 2 ans supprimés automatiquement (`Privacy:InactiveAccountDays`).
 - Mention « Partenaire IA » dans les scènes et les appels.
@@ -156,8 +189,10 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 - Base PostgreSQL hébergée (ex. Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
 - Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Legal__ContactEmail`
   (`Jwt__Key` est générée par Render).
-- Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire, 2 scènes et 2 min d'appel par jour, effacé après 24 h.
-- Plafonds globaux par jour (`Plans__GlobalDailySessions`, `Plans__GlobalCallSecondsPerDay`) pour protéger le budget du modèle.
+- Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire avec `Credits__DemoDaily` crédits par jour, effacé
+  après 24 h ; au plus `Demo__MaxPerIpPerDay` démos par connexion et par jour.
+- Plafonds par jour pour protéger le budget du modèle : `Credits__GlobalDaily` pour tout le site et
+  `Credits__DemoGlobalDaily` pour l'ensemble des comptes démo.
 
 ## Montée en charge (plusieurs utilisateurs, plusieurs serveurs)
 
@@ -185,4 +220,6 @@ Mesures locales (PostgreSQL 16 dans Docker, poste de développement) :
 ## Prochaines étapes
 
 - Réponses affichées au fur et à mesure (streaming)
-- Hébergement, paiement, politique de confidentialité
+- Vérification de l'email à l'inscription (lien envoyé par email) ; en attendant, seul le rattachement Google prouve l'email
+- Widget anti-robot (Turnstile) côté front pour la démo, si `Captcha:Provider` est activé
+- Paiement
