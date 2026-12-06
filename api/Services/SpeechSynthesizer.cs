@@ -62,6 +62,13 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
     private void Remember(string key, byte[] wav) =>
         cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
 
+    /// <summary>
+    /// Générations en cours, par clé : une même phrase demandée plusieurs fois en même temps (double clic, lecture
+    /// automatique et bouton, deux joueurs sur la même partie) n'est générée qu'une fois ; les autres demandes
+    /// reçoivent ce même audio, comme elles l'auraient reçu du cache une seconde plus tard.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<byte[]?>> InFlight = new();
+
     /// <summary>Génère l'audio d'une phrase (à appeler après <see cref="CachedAsync"/>) et le garde en mémoire et en base.</summary>
     public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
     {
@@ -69,6 +76,38 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
         if (text.Length == 0 || text.Length > MaxChars || string.IsNullOrEmpty(ApiKey)) return null;
         var key = Key(text, language);
 
+        var mine = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var shared = InFlight.GetOrAdd(key, mine.Task);
+        if (shared != mine.Task)
+        {
+            // Même phrase déjà en cours de génération : on attend son résultat. Si elle échoue (ou si sa demande
+            // est abandonnée), on la génère soi-même, exactement comme sans ce partage.
+            try
+            {
+                if (await shared.WaitAsync(ct) is { } wav) return wav;
+            }
+            catch (Exception) when (!ct.IsCancellationRequested) { }
+            return await GenerateAsync(text, language, key, ct);
+        }
+        try
+        {
+            var wav = await GenerateAsync(text, language, key, ct);
+            mine.SetResult(wav);
+            return wav;
+        }
+        catch
+        {
+            mine.SetResult(null); // les demandes en attente réessaient elles-mêmes
+            throw;
+        }
+        finally
+        {
+            InFlight.TryRemove(new KeyValuePair<string, Task<byte[]?>>(key, mine.Task));
+        }
+    }
+
+    private async Task<byte[]?> GenerateAsync(string text, string language, string key, CancellationToken ct)
+    {
         try
         {
             JsonObject Body(bool withLanguageCode)

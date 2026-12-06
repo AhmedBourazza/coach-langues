@@ -78,6 +78,27 @@ public class AiPayloadTests
             await ai.GenerateAsync(Games.InterpreterSystem, Games.LevelRequest(Learner, "en"), Games.InterpreterSchema, 3000);
         });
         Compare("claude", bodies, stripCacheControl: true);
+
+        // Où sont les marqueurs : conversation (dernier message, automatique) et consigne du correcteur ; rien sur les
+        // appels ponctuels dont la consigne est sous le minimum mis en cache (bilan, jeux).
+        var json = bodies.Select(b => JsonNode.Parse(b)!).ToList();
+        Assert.NotNull(json[0]["cache_control"]);
+        Assert.NotNull(json[1]["cache_control"]);
+        Assert.Null(json[2]["cache_control"]);
+        Assert.Equal("ephemeral", (string?)json[2]["system"]![0]!["cache_control"]!["type"]);
+        Assert.Null(json[3]["cache_control"]);
+        Assert.Null(json[4]["cache_control"]);
+    }
+
+    [Fact]
+    public void Le_cout_estime_compte_le_cache_au_bon_tarif()
+    {
+        var log = new AiUsageLog(null!, Config(new()), NullLogger<AiUsageLog>.Instance);
+        // Claude Opus 5.5 : entrée 4 $, lecture du cache 0,20 $, écriture 5 $, sortie 20 $ par million de tokens.
+        Assert.Equal((1000 * 4.00 + 9000 * 0.20 + 500 * 5.00 + 100 * 20.00) / 1_000_000, log.ClaudeCost(1000, 100, 9000, 500), 12);
+        // Gemini : la part relue depuis le cache (comprise dans l'entrée) est facturée au tarif réduit.
+        Assert.Equal((800 * 0.30 + 200 * 0.03 + 50 * 2.50) / 1_000_000, log.TextCost(1000, 50, 0, cached: 200), 12);
+        Assert.Equal((1000 * 0.30 + 50 * 2.50) / 1_000_000, log.TextCost(1000, 50, 0), 12);
     }
 
     // ---------- Transport factice ----------
@@ -155,8 +176,12 @@ public class AiPayloadTests
             return;
         }
         Assert.True(File.Exists(file), $"Instantané manquant : {file}");
-        Assert.Equal(File.ReadAllText(file).ReplaceLineEndings("\n"), text.ReplaceLineEndings("\n"));
+        Assert.Equal(Unseeded(File.ReadAllText(file)).ReplaceLineEndings("\n"), Unseeded(text).ReplaceLineEndings("\n"));
     }
+
+    /// <summary>Les jeux tirent une graine au hasard à chaque partie (variété voulue) : elle est neutralisée ici.</summary>
+    private static string Unseeded(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text, "random seed: [0-9a-f]{32}", "random seed: <graine>");
 
     private static JsonNode? Normalize(string body, bool stripCacheControl)
     {

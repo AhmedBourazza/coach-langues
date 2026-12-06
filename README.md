@@ -75,7 +75,11 @@ un partenaire de scène te répond, corrige tes phrases au stylo rouge, note les
   lit avec sa propre voix.
 - **Maîtrise des coûts du modèle** : chaque appel est mesuré (tokens d'entrée, de sortie, de raisonnement et audio,
   coût estimé en $) dans la table `AiUsages`, avec des tarifs réglables (`Pricing:TextInput`, `TextOutput`, `TtsInput`,
-  `TtsAudioOutput`, `LiveAudioInput`…). Le raisonnement interne de Gemini est réglé au minimum (`Gemini:ThinkingLevel`,
+  `TtsAudioOutput`, `LiveAudioInput`, `ClaudeCacheRead`…), cache du fournisseur compris (`CacheReadTokens`,
+  `CacheWriteTokens`). Avec Claude, la conversation et la consigne du correcteur sont mises en cache (relues à 0,05 ×
+  le prix d'entrée, sans effet sur les réponses). Une phrase lue à voix haute n'est générée qu'une fois, même demandée
+  plusieurs fois en même temps. Audit détaillé : `docs/audit-cout-ia.md` ; les requêtes envoyées aux modèles sont
+  comparées à des instantanés (`AiPayloadTests`). Le raisonnement interne de Gemini est réglé au minimum (`Gemini:ThinkingLevel`,
   vide = réglage du modèle). Seuls les derniers messages sont renvoyés au modèle (`Scenes:HistoryMessages` 16,
   `Calls:HistoryMessages` 8). Pendant un appel, les répliques de moins de 3 mots ne sont pas corrigées
   (`Calls:MinWordsToCorrect`) et le micro n'envoie rien pendant que le partenaire parle, sauf si on lui coupe la parole.
@@ -118,7 +122,7 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 196 tests sur un PostgreSQL jetable (Docker doit être démarré)
+dotnet test                          # API : 202 tests sur un PostgreSQL jetable (Docker doit être démarré)
 cd web; npm run test:ci              # Front : 42 tests dans Chrome sans interface
 ```
 

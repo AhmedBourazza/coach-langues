@@ -176,10 +176,12 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         {
             int Count(string key) => usage[key]?.GetValue<int>() ?? 0;
             int input = Count("promptTokenCount"), output = Count("candidatesTokenCount"), thinking = Count("thoughtsTokenCount");
+            // Cache implicite de Gemini (automatique) : part de l'entrée relue au tarif réduit, comprise dans promptTokenCount.
+            var cached = Math.Min(Count("cachedContentTokenCount"), input);
             usageLog.Record(new Data.AiUsage
             {
                 Action = action, Model = modelName, InputTokens = input, OutputTokens = output, ThinkingTokens = thinking,
-                CostUsd = usageLog.TextCost(input, output, thinking),
+                CacheReadTokens = cached, CostUsd = usageLog.TextCost(input, output, thinking, cached),
             });
         }
 

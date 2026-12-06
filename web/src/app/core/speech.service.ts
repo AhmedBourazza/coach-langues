@@ -41,6 +41,8 @@ export class SpeechService {
   private http = inject(HttpClient);
   /** Audio déjà reçu, par phrase : rejouer ne coûte rien. */
   private audioCache = new Map<string, string>();
+  /** Voix en cours de téléchargement, par phrase : une seule requête même si on relance la lecture entre-temps. */
+  private pendingAudio = new Map<string, Promise<Blob>>();
   private audio: HTMLAudioElement | null = null;
   /** Le serveur n'a pas de voix (quota, panne) : on n'insiste pas pendant quelques minutes. */
   private serverVoiceOffUntil = 0;
@@ -117,13 +119,23 @@ export class SpeechService {
     if (!url) {
       this.preparingText.set(text);
       try {
-        const blob = await firstValueFrom(this.http.post('/api/speech/speak', { text }, { responseType: 'blob' }));
-        url = URL.createObjectURL(blob);
-        if (this.audioCache.size > 150) {
-          const [first, oldUrl] = this.audioCache.entries().next().value!;
-          URL.revokeObjectURL(oldUrl); this.audioCache.delete(first);
+        // Même phrase déjà demandée et pas encore reçue (relancée pendant le chargement) : on attend cette réponse.
+        let request = this.pendingAudio.get(text);
+        if (!request) {
+          request = firstValueFrom(this.http.post('/api/speech/speak', { text }, { responseType: 'blob' }));
+          this.pendingAudio.set(text, request);
+          request.then(() => this.pendingAudio.delete(text), () => this.pendingAudio.delete(text));
         }
-        this.audioCache.set(text, url);
+        const blob = await request;
+        url = this.audioCache.get(text); // déjà rangée par la première demande
+        if (!url) {
+          url = URL.createObjectURL(blob);
+          if (this.audioCache.size > 150) {
+            const [first, oldUrl] = this.audioCache.entries().next().value!;
+            URL.revokeObjectURL(oldUrl); this.audioCache.delete(first);
+          }
+          this.audioCache.set(text, url);
+        }
       } catch (e) {
         // Panne ou quota du service : voix du navigateur quelques minutes. Plus de crédits (402) : seulement pour cette phrase.
         if (e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500)) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;

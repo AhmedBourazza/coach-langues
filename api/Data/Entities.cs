@@ -201,6 +201,10 @@ public class AiUsage
     public int ThinkingTokens { get; set; }
     public int AudioInputTokens { get; set; }
     public int AudioOutputTokens { get; set; }
+    /// <summary>Entrée relue depuis le cache du fournisseur (facturée au tarif réduit).</summary>
+    public int CacheReadTokens { get; set; }
+    /// <summary>Entrée écrite dans le cache (Claude : facturée ×1,25).</summary>
+    public int CacheWriteTokens { get; set; }
     public double CostUsd { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

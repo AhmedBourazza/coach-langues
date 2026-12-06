@@ -57,6 +57,12 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Property<int>("AudioOutputTokens")
                         .HasColumnType("integer");
 
+                    b.Property<int>("CacheReadTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CacheWriteTokens")
+                        .HasColumnType("integer");
+
                     b.Property<double>("CostUsd")
                         .HasColumnType("double precision");
 
