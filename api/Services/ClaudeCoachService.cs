@@ -115,7 +115,7 @@ public class ClaudeCoachService(AnthropicClient client, IConfiguration config, I
         }
         catch (AnthropicRateLimitException ex)
         {
-            throw new CoachAiException("Le service est très sollicité, réessaie dans un instant.", ex);
+            throw new CoachAiRateLimitException("Le service est très sollicité, réessaie dans un instant.", ex);
         }
         catch (AnthropicApiException ex)
         {

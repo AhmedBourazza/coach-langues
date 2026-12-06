@@ -154,9 +154,9 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
         if (!response.IsSuccessStatusCode)
         {
             logger.LogError("Erreur Gemini {Status}: {Body}", (int)response.StatusCode, CoachPrompt.ForLog(raw));
-            throw new CoachAiException(response.StatusCode == HttpStatusCode.TooManyRequests
-                ? "Le service est très sollicité, réessaie dans un instant."
-                : "Le service est indisponible pour le moment.");
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                throw new CoachAiRateLimitException("Le service est très sollicité, réessaie dans un instant.");
+            throw new CoachAiException("Le service est indisponible pour le moment.");
         }
 
         var root = JsonNode.Parse(raw)!;

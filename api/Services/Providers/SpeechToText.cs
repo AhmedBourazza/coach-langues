@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using CoachLangues.Api.Data;
 
 namespace CoachLangues.Api.Services.Providers;
 
@@ -23,7 +24,7 @@ public interface ISpeechToText
 }
 
 /// <summary>Whisper par une API compatible OpenAI (Groq par défaut) : rapide et spécialisé dans la transcription.</summary>
-public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config) : ISpeechToText
+public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config, AiUsageLog usageLog) : ISpeechToText
 {
     public const string HttpClientName = "whisper";
 
@@ -51,7 +52,7 @@ public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config)
         form.Add(file, "file", "audio" + Extension(mimeType));
         form.Add(new StringContent(Model), "model");
         form.Add(new StringContent(language), "language");      // langue apprise : meilleure précision
-        form.Add(new StringContent("json"), "response_format");
+        form.Add(new StringContent("verbose_json"), "response_format"); // donne aussi la durée de l'audio (quotas, coût)
         form.Add(new StringContent("0"), "temperature");
         // Contexte de la conversation, pour l'orthographe des mots attendus ; ce que dit l'apprenant reste mot pour mot.
         if (!string.IsNullOrWhiteSpace(context)) form.Add(new StringContent(context.Trim()), "prompt");
@@ -60,10 +61,16 @@ public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config)
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey);
         using var res = await http.CreateClient(HttpClientName).SendAsync(req, ct);
         if (!res.IsSuccessStatusCode)
-            throw new HttpRequestException($"statut {(int)res.StatusCode}");
+            throw new HttpRequestException($"statut {(int)res.StatusCode}", null, res.StatusCode);
 
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         var text = doc.RootElement.TryGetProperty("text", out var t) ? (t.GetString() ?? "").Trim() : "";
+        var seconds = doc.RootElement.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0;
+        usageLog.Record(new AiUsage
+        {
+            Action = "transcription", Model = Model, Provider = ProviderSettings.WhisperAccount,
+            AudioSeconds = seconds, CostUsd = usageLog.WhisperCost(seconds),
+        });
         return SilenceArtifacts.Contains(text.ToLowerInvariant()) ? "" : text;
     }
 

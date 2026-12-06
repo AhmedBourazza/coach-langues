@@ -130,6 +130,13 @@ builder.Services.AddHttpClient(SpeechSynthesizer.HttpClientName, c =>
     c.Timeout = TimeSpan.FromSeconds(25);
 });
 builder.Services.AddScoped<ITextToSpeech, GeminiTextToSpeech>();
+builder.Services.AddHttpClient(GoogleCloudTextToSpeech.HttpClientName, c =>
+{
+    c.BaseAddress = new Uri("https://texttospeech.googleapis.com/");
+    c.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddScoped<ITextToSpeech, GoogleCloudTextToSpeech>();
+builder.Services.AddSingleton<QuotaGuard>();
 builder.Services.AddScoped<SpeechSynthesizer>();
 builder.Services.AddSingleton<AiUsageLog>();
 builder.Services.AddSingleton<GamePool>();
@@ -221,11 +228,11 @@ if (aiProvider == "claude")
         var apiKey = config["Anthropic:ApiKey"];
         return string.IsNullOrEmpty(apiKey) ? new AnthropicClient() : new AnthropicClient { ApiKey = apiKey };
     });
-    builder.Services.AddScoped<ICoachAiService, ClaudeCoachService>();
+    builder.Services.AddScoped<ClaudeCoachService>();
 }
 else
 {
-    builder.Services.AddHttpClient<ICoachAiService, GeminiCoachService>(c =>
+    builder.Services.AddHttpClient<GeminiCoachService>(c =>
         {
             c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
             c.Timeout = TimeSpan.FromSeconds(90); // au-delà du délai total ci-dessous
@@ -240,6 +247,23 @@ else
             o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
         });
 }
+
+// Relais du modèle de conversation (Providers:Chat:Fallback = ["groq"]) : prend la main quand le modèle principal
+// est saturé ou que son quota est atteint. Sans relais, le modèle principal seul, comme avant.
+builder.Services.AddHttpClient<GroqCoachService>(c =>
+{
+    c.BaseAddress = new Uri(config["Groq:BaseUrl"] ?? "https://api.groq.com/openai/v1/");
+    c.Timeout = TimeSpan.FromSeconds(45);
+});
+builder.Services.AddScoped<ICoachAiService>(sp =>
+{
+    ICoachAiService primary = aiProvider == "claude" ? sp.GetRequiredService<ClaudeCoachService>() : sp.GetRequiredService<GeminiCoachService>();
+    var relay = providers.ChatFallback.FirstOrDefault(r => providers.Account(providers.AccountOf(r)).Usable);
+    return relay is null
+        ? primary
+        : new FallbackCoachAiService(primary, providers.ChatAccount, sp.GetRequiredService<GroqCoachService>(), providers.AccountOf(relay),
+            sp.GetRequiredService<QuotaGuard>(), sp.GetRequiredService<ILogger<FallbackCoachAiService>>());
+});
 
 var app = builder.Build();
 foreach (var warning in providerReport.Warnings) app.Logger.LogWarning("{Warning}", warning);

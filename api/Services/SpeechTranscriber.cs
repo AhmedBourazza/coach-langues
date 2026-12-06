@@ -6,9 +6,10 @@ namespace CoachLangues.Api.Services;
 /// <summary>
 /// Transcription de la voix de l'apprenant, faite côté serveur pour fonctionner pareil dans tous les navigateurs.
 /// Les moteurs sont essayés dans l'ordre de « Providers:Stt » (par défaut : Whisper, puis le modèle de conversation
-/// en secours, si Whisper n'est pas configuré, est indisponible ou a atteint son quota).
+/// en secours, si Whisper n'est pas configuré, est indisponible ou a atteint son quota). Un moteur dont le quota est
+/// atteint passe en dernier.
 /// </summary>
-public class SpeechTranscriber(IEnumerable<ISpeechToText> engines, ProviderSettings providers, ILogger<SpeechTranscriber> logger)
+public class SpeechTranscriber(IEnumerable<ISpeechToText> engines, ProviderSettings providers, QuotaGuard quotas, ILogger<SpeechTranscriber> logger)
 {
     public const string HttpClientName = WhisperSpeechToText.HttpClientName;
 
@@ -19,15 +20,16 @@ public class SpeechTranscriber(IEnumerable<ISpeechToText> engines, ProviderSetti
         var available = providers.Stt
             .Select(name => byName.GetValueOrDefault(name))
             .Where(e => e is not null && e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled)
-            .Select(e => e!)
-            .ToList();
+            .Select(e => e!);
+        // Un moteur dont le quota est atteint passe après les autres.
+        var ordered = await quotas.OrderAsync(available, e => providers.AccountOf(e.Name), ct);
 
-        for (var i = 0; i < available.Count; i++)
+        for (var i = 0; i < ordered.Count; i++)
         {
-            var engine = available[i];
+            var engine = ordered[i];
             if (!engine.Reads(mimeType)) continue;
             // Le dernier moteur de la liste n'a plus de relais : ses erreurs remontent telles quelles.
-            if (i == available.Count - 1) return await engine.TranscribeAsync(audio, mimeType, language, context, ct);
+            if (i == ordered.Count - 1) return await engine.TranscribeAsync(audio, mimeType, language, context, ct);
             try
             {
                 return await engine.TranscribeAsync(audio, mimeType, language, context, ct);
@@ -35,6 +37,8 @@ public class SpeechTranscriber(IEnumerable<ISpeechToText> engines, ProviderSetti
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
             {
                 logger.LogWarning("Transcription « {Engine} » indisponible ({Error}) : passage au moteur suivant", engine.Name, ex.Message);
+                if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests })
+                    quotas.MarkRateLimited(providers.AccountOf(engine.Name));
             }
         }
         // Aucun moteur disponible ne lit ce format : le navigateur renvoie l'audio en WAV.

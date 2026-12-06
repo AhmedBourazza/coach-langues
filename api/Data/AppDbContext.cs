@@ -31,6 +31,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             u.Property(x => x.Action).HasMaxLength(32);
             u.Property(x => x.Model).HasMaxLength(64);
             u.HasIndex(x => new { x.Action, x.CreatedAt });
+            u.Property(x => x.Provider).HasMaxLength(32);
+            u.Property(x => x.Tier).HasMaxLength(8);
+            u.HasIndex(x => new { x.Provider, x.CreatedAt });
         });
         b.Entity<GameContent>(g =>
         {

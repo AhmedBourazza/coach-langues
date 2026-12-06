@@ -206,6 +206,14 @@ public class AiUsage
     /// <summary>Entrée écrite dans le cache (Claude : facturée ×1,25).</summary>
     public int CacheWriteTokens { get; set; }
     public double CostUsd { get; set; }
+    /// <summary>Compte fournisseur sollicité (gemini, anthropic, whisper, groq, google-tts) : suivi des quotas et des coûts.</summary>
+    public string? Provider { get; set; }
+    /// <summary>Offre du compte au moment de l'appel : free ou paid (null si non déclarée).</summary>
+    public string? Tier { get; set; }
+    /// <summary>Durée d'audio traitée (transcription), en secondes.</summary>
+    public double AudioSeconds { get; set; }
+    /// <summary>Caractères lus à voix haute (voix facturée au caractère).</summary>
+    public int Characters { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

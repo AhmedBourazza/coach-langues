@@ -256,3 +256,65 @@ Le code des scènes, des corrections, des crédits et des appels ne change pas.
   - un compte non déclaré donne seulement un avertissement dans les journaux.
 - **Une fois la facturation activée**, ajouter sur Render : `Providers__Accounts__gemini__Tier=paid` et `Providers__Accounts__whisper__Tier=paid`.
 - **`IChatModel`, en réponses diffusées en continu**, viendra avec le pipeline d'appel (étape 3). Aujourd'hui, `ICoachAiService` joue déjà ce rôle.
+
+## Étape 2 réalisée (6 décembre 2026)
+
+**Nouveaux moteurs :**
+
+| Fichier | Contenu |
+|---|---|
+| `api/Services/Providers/TextToSpeech.cs` | `GoogleCloudTextToSpeech` (moteur `google-tts`), sortie WAV 24 kHz |
+| `api/Services/Providers/GroqCoachService.cs` | `GroqCoachService`, relais de conversation compatible OpenAI (`openai/gpt-oss-20b`), et `FallbackCoachAiService` |
+| `api/Services/Providers/QuotaGuard.cs` | Plafonds par compte, alerte à 80 %, bascule à 100 %, pause d'une minute après un refus « trop de requêtes » |
+
+**Voix Google Cloud :**
+
+- **Voix par défaut**, voix WaveNet : `en-US-Wavenet-F`, `fr-FR-Wavenet-F`, `es-ES-Wavenet-F`, `de-DE-Wavenet-G` et `ar-XA-Wavenet-A`. Chacune se remplace par `GoogleTts:Voices:{langue}` (par exemple `fr-FR-Chirp3-HD-Kore`).
+- **Cache :** l'étiquette contient la voix. Changer de voix ne ressert donc pas l'ancien audio.
+- **En cas d'échec,** le moteur rend la main et le suivant de la chaîne lit (voix Gemini, puis le navigateur).
+- **À vérifier :** l'authentification de Cloud Text-to-Speech par **clé d'API** n'est pas confirmée par la documentation consultée. Si Google la refuse, la voix Gemini prend le relais automatiquement.
+
+**Relais de conversation :**
+
+- **Ce que le relais prend en charge :** il reçoit les mêmes consignes, le même contexte et les mêmes schémas de réponse.
+- **Schéma en mode non strict :** nos schémas ont des champs facultatifs, que le mode strict refuse.
+- **Raisonnement :** `reasoning_effort` est réglé à `low`, et le raisonnement n'est pas renvoyé.
+- **Quand il s'active :**
+  - le modèle principal refuse pour « trop de requêtes » ;
+  - ou le quota déclaré du modèle principal est atteint.
+- **La transcription reste au modèle principal.**
+- **En production,** un relais déclaré `free` empêche le démarrage, comme tout compte gratuit sollicité.
+
+**Quotas :**
+
+- **Déclaration**, dans `Providers:Accounts:{compte}:Limits:{Daily|Monthly}:{Requests|Tokens|AudioSeconds|Characters}`.
+- **Calcul de la consommation :** elle est relue dans `AiUsages`, par fournisseur, depuis le début du jour ou du mois (UTC), et gardée en mémoire 15 secondes.
+- **Un moteur dont le quota est atteint** passe en fin de chaîne. Il n'est donc sollicité qu'en dernier recours.
+
+**Mesure :**
+
+- **`AiUsages` reçoit quatre nouvelles colonnes :** `Provider`, `Tier`, `AudioSeconds` et `Characters`. La migration est `AiUsageProvider`.
+- **La colonne de coût** contient toujours le **prix payant équivalent**, même sur une offre gratuite. `Tier` indique si l'appel a réellement été facturé. Le passage en production se chiffre donc directement à partir de la phase de test.
+- **Whisper** enregistre désormais chaque transcription : la durée vient de `verbose_json`, et le minimum facturé de 10 secondes est appliqué.
+
+**Configuration de développement** (`appsettings.Development.json`) :
+
+- **Voix :** `google-tts`, puis `gemini-tts`.
+- **Conversation :** relais `groq`.
+- **Plafonds**, repris des quotas gratuits officiels de la section 1 :
+  - Whisper : 2 000 requêtes et 8 h d'audio par jour ;
+  - Groq : 1 000 requêtes et 200 000 jetons par jour ;
+  - Google TTS : 4 millions de caractères par mois.
+- **Clés à ajouter** dans les secrets utilisateur : `Groq:ApiKey` et `GoogleTts:ApiKey`. Sans clé, le moteur est simplement ignoré.
+
+**Tests :**
+
+- **Garantie :** aucun appel réel, tout passe par de faux transports.
+- **Ce qu'ils couvrent :**
+  - la requête envoyée au relais ;
+  - la bascule en cas de saturation, et l'absence de bascule sur une autre erreur ;
+  - la requête envoyée à Google ;
+  - le relais Google vers Gemini ;
+  - le contournement de Google quand son quota est atteint ;
+  - le contrôle de démarrage ;
+  - le coût minimal de Whisper.

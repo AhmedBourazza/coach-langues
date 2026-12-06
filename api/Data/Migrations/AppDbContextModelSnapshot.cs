@@ -57,10 +57,16 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Property<int>("AudioOutputTokens")
                         .HasColumnType("integer");
 
+                    b.Property<double>("AudioSeconds")
+                        .HasColumnType("double precision");
+
                     b.Property<int>("CacheReadTokens")
                         .HasColumnType("integer");
 
                     b.Property<int>("CacheWriteTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Characters")
                         .HasColumnType("integer");
 
                     b.Property<double>("CostUsd")
@@ -80,12 +86,22 @@ namespace CoachLangues.Api.Data.Migrations
                     b.Property<int>("OutputTokens")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Provider")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("ThinkingTokens")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Tier")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Action", "CreatedAt");
+
+                    b.HasIndex("Provider", "CreatedAt");
 
                     b.ToTable("AiUsages");
                 });

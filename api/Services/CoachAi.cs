@@ -16,6 +16,9 @@ public record SessionFeedback(int Score, string Headline, List<string> Strengths
 
 public class CoachAiException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>Le fournisseur refuse pour « trop de requêtes » (quota ou saturation) : un relais peut prendre la main.</summary>
+public class CoachAiRateLimitException(string message, Exception? inner = null) : CoachAiException(message, inner);
+
 /// <summary>
 /// Le "cerveau" du coach : joue le rôle du scénario, corrige l'apprenant et extrait le vocabulaire.
 /// Implémenté par Gemini (par défaut) ou Claude, au choix via la config "Ai:Provider".

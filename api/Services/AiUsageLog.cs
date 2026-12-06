@@ -1,4 +1,5 @@
 using CoachLangues.Api.Data;
+using CoachLangues.Api.Services.Providers;
 
 namespace CoachLangues.Api.Services;
 
@@ -33,8 +34,37 @@ public class AiUsageLog(IServiceScopeFactory scopes, IConfiguration config, ILog
         (audioPrompt * Price("LiveAudioInput", 3.00) + (prompt - audioPrompt) * Price("LiveTextInput", 0.75)
          + audioResponse * Price("LiveAudioOutput", 12.00) + (response - audioResponse) * Price("LiveTextOutput", 4.50)) / 1_000_000;
 
+    private readonly ProviderSettings _providers = new(config);
+
+    /// <summary>Whisper : prix à l'heure d'audio, avec la durée minimale facturée par requête (Groq : 10 s).</summary>
+    public double WhisperCost(double audioSeconds) =>
+        Math.Max(audioSeconds, Price("WhisperMinSeconds", 10)) / 3600 * Price("WhisperPerHour", 0.04);
+
+    /// <summary>Modèle de conversation compatible OpenAI (relais Groq, gpt-oss-20b par défaut).</summary>
+    public double GroqCost(int input, int output) =>
+        (input * Price("GroqInput", 0.17) + output * Price("GroqOutput", 0.36)) / 1_000_000;
+
+    /// <summary>Voix facturées au caractère (Google Cloud TTS) : prix en $ par million de caractères.</summary>
+    public double CharacterCost(int characters, double perMillion) => characters * perMillion / 1_000_000;
+
     public void Record(AiUsage usage)
     {
+        // Compte et offre : base du suivi des quotas et des coûts par fournisseur. Le coût enregistré est toujours le
+        // tarif payant : sur une offre gratuite, c'est ce que l'usage aurait coûté.
+        usage.Provider ??= ProviderSettings.AccountOfModel(usage.Model);
+        if (usage.Provider is { } provider && usage.Tier is null)
+        {
+            try
+            {
+                usage.Tier = _providers.Account(provider).Tier switch
+                {
+                    ProviderTier.Free => "free",
+                    ProviderTier.Paid => "paid",
+                    _ => null,
+                };
+            }
+            catch (InvalidOperationException) { } // offre mal écrite : signalée au démarrage
+        }
         logger.LogInformation("Usage {Action} ({Model}) : entrée {In}, sortie {Out}, raisonnement {Thinking}, cache lu {CacheRead}, cache écrit {CacheWrite}, coût {Cost:F5} $",
             usage.Action, usage.Model, usage.InputTokens, usage.OutputTokens, usage.ThinkingTokens, usage.CacheReadTokens, usage.CacheWriteTokens, usage.CostUsd);
         _ = Task.Run(async () =>

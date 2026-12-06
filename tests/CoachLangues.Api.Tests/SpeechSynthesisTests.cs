@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using CoachLangues.Api.Services;
+using CoachLangues.Api.Services.Providers;
 using CoachLangues.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,6 +119,89 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
         Assert.Equal(0, tts.Calls);
+    }
+
+    /// <summary>Voix Google Cloud factice : compte les appels et répond avec le statut voulu.</summary>
+    private sealed class FakeGoogle(HttpStatusCode status) : HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            return Task.FromResult(status != HttpStatusCode.OK
+                ? new HttpResponseMessage(status)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { audioContent = Convert.ToBase64String(new byte[64]) }) });
+        }
+    }
+
+    private async Task<(ApiFactory Factory, HttpClient Http, FakeTts Gemini, FakeGoogle Google)> StartGoogleAsync(
+        HttpStatusCode googleStatus, params (string Key, string Value)[] extra)
+    {
+        var gemini = new FakeTts();
+        var google = new FakeGoogle(googleStatus);
+        var settings = new Dictionary<string, string>
+        {
+            ["Gemini:ApiKey"] = "cle-de-test", ["GoogleTts:ApiKey"] = "cle-de-test",
+            ["Providers:Tts:Use"] = "google-tts", ["Providers:Tts:Fallback:0"] = "gemini-tts",
+        };
+        foreach (var (key, value) in extra) settings[key] = value;
+        var factory = new ApiFactory(Postgres.NewDatabase(), settings: settings);
+        var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.AddHttpClient(SpeechSynthesizer.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => gemini);
+            s.AddHttpClient(GoogleCloudTextToSpeech.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => google);
+        }));
+        var user = await ApiClient.NewUserAsync(factory);
+        var http = app.CreateClient();
+        http.DefaultRequestHeaders.Authorization = user.Http.DefaultRequestHeaders.Authorization;
+        gemini.Release();
+        return (factory, http, gemini, google);
+    }
+
+    [Fact]
+    public async Task La_voix_google_lit_d_abord_quand_elle_est_choisie()
+    {
+        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.OK);
+        await using var _ = factory;
+
+        var res = await Speak(http, $"Table for two, please ({Guid.NewGuid():N}).");
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(1, google.Calls);
+        Assert.Equal(0, gemini.Calls);
+    }
+
+    [Fact]
+    public async Task Si_la_voix_google_echoue_la_voix_gemini_prend_le_relais()
+    {
+        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.Forbidden);
+        await using var _ = factory;
+
+        var res = await Speak(http, $"The bill, please ({Guid.NewGuid():N}).");
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(1, google.Calls);
+        Assert.Equal(1, gemini.Calls);
+    }
+
+    [Fact]
+    public async Task Quand_le_quota_google_est_atteint_la_voix_gemini_lit_sans_appeler_google()
+    {
+        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.OK,
+            ("Providers:Accounts:google-tts:Limits:Monthly:Characters", "1000"));
+        await using var _ = factory;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CoachLangues.Api.Data.AppDbContext>();
+            db.AiUsages.Add(new CoachLangues.Api.Data.AiUsage { Action = "tts", Model = "en-US-Wavenet-F", Provider = "google-tts", Characters = 1000 });
+            await db.SaveChangesAsync();
+        }
+
+        var res = await Speak(http, $"Is breakfast included ({Guid.NewGuid():N})?");
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(0, google.Calls);
+        Assert.Equal(1, gemini.Calls);
     }
 
     private static async Task WaitUntil(Func<bool> condition)

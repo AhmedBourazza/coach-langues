@@ -24,18 +24,26 @@ public sealed class ProviderSettings(IConfiguration config)
         [GeminiAccount] = ("Gemini:ApiKey", "GEMINI_API_KEY"),
         [AnthropicAccount] = ("Anthropic:ApiKey", "ANTHROPIC_API_KEY"),
         [WhisperAccount] = ("Speech:WhisperApiKey", null),
+        [GroqAccount] = ("Groq:ApiKey", "GROQ_API_KEY"),
+        [GoogleTtsAccount] = ("GoogleTts:ApiKey", null),
     };
 
     public const string GeminiAccount = "gemini";
     public const string AnthropicAccount = "anthropic";
     /// <summary>Le compte Whisper (Groq par défaut, ou toute API compatible OpenAI via Speech:WhisperBaseUrl).</summary>
     public const string WhisperAccount = "whisper";
+    /// <summary>Groq pour la conversation (relais quand le modèle principal est saturé ou son quota épuisé).</summary>
+    public const string GroqAccount = "groq";
+    /// <summary>Google Cloud Text-to-Speech (palier gratuit mensuel permanent, puis facturation au caractère).</summary>
+    public const string GoogleTtsAccount = "google-tts";
 
     /// <summary>Moteurs de transcription connus.</summary>
     public static readonly IReadOnlySet<string> SttEngines = new HashSet<string> { "whisper", "chat-model" };
     /// <summary>Moteurs de voix connus ; « none » : pas de voix naturelle (le navigateur lit avec sa propre voix).</summary>
-    public static readonly IReadOnlySet<string> TtsEngines = new HashSet<string> { "gemini-tts", "none" };
+    public static readonly IReadOnlySet<string> TtsEngines = new HashSet<string> { "gemini-tts", "google-tts", "none" };
     public static readonly IReadOnlySet<string> ChatEngines = new HashSet<string> { "gemini", "claude" };
+    /// <summary>Relais possibles du modèle de conversation (texte seulement : la transcription reste au modèle principal).</summary>
+    public static readonly IReadOnlySet<string> ChatRelays = new HashSet<string> { "groq" };
 
     public ProviderAccount Account(string name)
     {
@@ -61,8 +69,29 @@ public sealed class ProviderSettings(IConfiguration config)
     /// <summary>Moteurs de transcription, dans l'ordre d'essai (le suivant prend le relais si le précédent échoue).</summary>
     public IReadOnlyList<string> Stt => Chain("Providers:Stt", "whisper", ["chat-model"]);
 
-    /// <summary>Moteur de voix naturelle.</summary>
-    public string Tts => (config["Providers:Tts:Use"] ?? "gemini-tts").Trim().ToLowerInvariant();
+    /// <summary>Moteurs de voix naturelle, dans l'ordre d'essai ; vide avec « none » (le navigateur lit avec sa voix).</summary>
+    public IReadOnlyList<string> TtsChain => Chain("Providers:Tts", "gemini-tts", []).Where(e => e != "none").ToList();
+
+    /// <summary>Moteur de voix principal (« none » si aucun).</summary>
+    public string Tts => TtsChain.FirstOrDefault() ?? "none";
+
+    /// <summary>Relais du modèle de conversation (Providers:Chat:Fallback), par exemple « groq ».</summary>
+    public IReadOnlyList<string> ChatFallback
+    {
+        get
+        {
+            var section = config.GetSection("Providers:Chat:Fallback");
+            return section.Exists()
+                ? (section.Get<string[]>() ?? []).Select(e => e.Trim().ToLowerInvariant()).Where(e => e.Length > 0).Distinct().ToList()
+                : [];
+        }
+    }
+
+    /// <summary>Compte fournisseur d'un modèle, pour les mesures enregistrées sans fournisseur explicite.</summary>
+    public static string? AccountOfModel(string model) =>
+        model.StartsWith("gemini", StringComparison.OrdinalIgnoreCase) ? GeminiAccount
+        : model.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? AnthropicAccount
+        : null;
 
     /// <summary>Compte utilisé par un moteur de transcription ou de voix.</summary>
     public string AccountOf(string engine) => engine switch
@@ -70,6 +99,8 @@ public sealed class ProviderSettings(IConfiguration config)
         "whisper" => WhisperAccount,
         "chat-model" => ChatAccount,
         "gemini-tts" => GeminiAccount,
+        "google-tts" => GoogleTtsAccount,
+        "groq" => GroqAccount,
         _ => engine,
     };
 
@@ -87,7 +118,8 @@ public sealed class ProviderSettings(IConfiguration config)
     {
         var names = new HashSet<string> { ChatAccount, GeminiAccount }; // Gemini : appels en direct (Gemini Live)
         foreach (var engine in Stt) names.Add(AccountOf(engine));
-        if (Tts != "none") names.Add(AccountOf(Tts));
+        foreach (var engine in TtsChain) names.Add(AccountOf(engine));
+        foreach (var relay in ChatFallback) names.Add(AccountOf(relay));
         return names.Select(Account).Where(a => a.Usable).OrderBy(a => a.Name).ToList();
     }
 }
@@ -108,8 +140,10 @@ public static class ProviderGuard
 
         foreach (var engine in settings.Stt.Where(e => !ProviderSettings.SttEngines.Contains(e)))
             errors.Add($"Moteur de transcription inconnu « {engine} » (Providers:Stt) : {string.Join(", ", ProviderSettings.SttEngines)}.");
-        if (!ProviderSettings.TtsEngines.Contains(settings.Tts))
-            errors.Add($"Moteur de voix inconnu « {settings.Tts} » (Providers:Tts:Use) : {string.Join(", ", ProviderSettings.TtsEngines)}.");
+        foreach (var engine in settings.TtsChain.Where(e => !ProviderSettings.TtsEngines.Contains(e)))
+            errors.Add($"Moteur de voix inconnu « {engine} » (Providers:Tts) : {string.Join(", ", ProviderSettings.TtsEngines)}.");
+        foreach (var relay in settings.ChatFallback.Where(e => !ProviderSettings.ChatRelays.Contains(e)))
+            errors.Add($"Relais de conversation inconnu « {relay} » (Providers:Chat:Fallback) : {string.Join(", ", ProviderSettings.ChatRelays)}.");
         if (!ProviderSettings.ChatEngines.Contains(settings.Chat))
             errors.Add($"Modèle de conversation inconnu « {settings.Chat} » (Providers:Chat:Use ou Ai:Provider) : gemini, claude.");
         if (!settings.Account(settings.ChatAccount).Enabled)

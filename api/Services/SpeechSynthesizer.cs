@@ -10,27 +10,33 @@ namespace CoachLangues.Api.Services;
 /// <summary>
 /// Lecture à voix haute des répliques et des phrases des jeux, avec une voix naturelle.
 /// Chaque phrase n'est générée qu'une fois : l'audio est gardé en mémoire et réutilisé.
-/// Le moteur de voix est choisi par « Providers:Tts:Use » (par défaut la voix Gemini).
+/// Les moteurs de voix sont essayés dans l'ordre de « Providers:Tts » (par défaut la voix Gemini seule) ; un moteur
+/// dont le quota est atteint passe en dernier.
 /// Renvoie null si le service est indisponible : le navigateur lit alors avec sa propre voix.
 /// </summary>
-public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSettings providers, IMemoryCache cache, AppDbContext db, IConfiguration config, ILogger<SpeechSynthesizer> logger)
+public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSettings providers, QuotaGuard quotas, IMemoryCache cache, AppDbContext db, IConfiguration config, ILogger<SpeechSynthesizer> logger)
 {
     public const string HttpClientName = GeminiTextToSpeech.HttpClientName;
     public const int MaxChars = 400;
 
     private int MaxStoredClips => config.GetValue("Tts:MaxStoredClips", 1500);
 
-    /// <summary>Le moteur choisi, configuré ou non (ses phrases déjà gardées restent lisibles) ; null si aucune voix.</summary>
-    private ITextToSpeech? Engine => engines.FirstOrDefault(e => e.Name == providers.Tts);
+    /// <summary>Les moteurs choisis, configurés ou non (leurs phrases déjà gardées restent lisibles), dans l'ordre.</summary>
+    private List<ITextToSpeech> Chain =>
+        providers.TtsChain.Select(name => engines.FirstOrDefault(e => e.Name == name)).OfType<ITextToSpeech>().ToList();
 
     /// <summary>Audio déjà prêt (mémoire puis base), sans rien générer ; null s'il faut le générer.</summary>
     public async Task<byte[]?> CachedAsync(string text, string language, CancellationToken ct)
     {
-        if (Engine is not { } engine) return null;
-        var key = Key(engine, text.Trim(), language);
-        if (cache.TryGetValue(key, out byte[]? cached)) return cached;
-        var clip = await db.TtsClips.FirstOrDefaultAsync(c => c.Key == key, ct);
+        var keys = Chain.Select(engine => Key(engine, text.Trim(), language)).Distinct().ToList();
+        if (keys.Count == 0) return null;
+        foreach (var k in keys)
+            if (cache.TryGetValue(k, out byte[]? cached)) return cached;
+        var clips = await db.TtsClips.Where(c => keys.Contains(c.Key)).ToListAsync(ct);
+        // La voix du moteur principal d'abord, celle d'un relais ensuite.
+        var clip = keys.Select(k => clips.FirstOrDefault(c => c.Key == k)).FirstOrDefault(c => c is not null);
         if (clip is null) return null;
+        var key = clip.Key;
         if (clip.LastUsedAt < DateTime.UtcNow.AddHours(-12))
         {
             clip.LastUsedAt = DateTime.UtcNow;
@@ -42,7 +48,7 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
 
     // Les mots isolés ont une nouvelle clé : l'ancien enregistrement pouvait être prononcé dans une autre langue.
     private static string Key(ITextToSpeech engine, string text, string language) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{engine.CacheTag}|{language}|{(GeminiTextToSpeech.IsShort(text) ? "lang|" : "")}{text}")));
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{engine.CacheTag(language)}|{language}|{(GeminiTextToSpeech.IsShort(text) ? "lang|" : "")}{text}")));
 
     private void Remember(string key, byte[] wav) =>
         cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
@@ -59,8 +65,10 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
     {
         text = text.Trim();
         if (text.Length == 0 || text.Length > MaxChars) return null;
-        if (Engine is not { IsConfigured: true } engine || !providers.Account(providers.AccountOf(engine.Name)).Enabled) return null;
-        var key = Key(engine, text, language);
+        var usable = Chain.Where(e => e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled);
+        var ordered = await quotas.OrderAsync(usable, e => providers.AccountOf(e.Name), ct);
+        if (ordered.Count == 0) return null;
+        var key = Key(ordered[0], text, language); // demandes simultanées regroupées sur la voix du premier moteur
 
         var mine = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var shared = InFlight.GetOrAdd(key, mine.Task);
@@ -73,11 +81,11 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
                 if (await shared.WaitAsync(ct) is { } wav) return wav;
             }
             catch (Exception) when (!ct.IsCancellationRequested) { }
-            return await GenerateAsync(engine, text, language, key, ct);
+            return await GenerateAsync(ordered, text, language, ct);
         }
         try
         {
-            var wav = await GenerateAsync(engine, text, language, key, ct);
+            var wav = await GenerateAsync(ordered, text, language, ct);
             mine.SetResult(wav);
             return wav;
         }
@@ -92,13 +100,23 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
         }
     }
 
-    private async Task<byte[]?> GenerateAsync(ITextToSpeech engine, string text, string language, string key, CancellationToken ct)
+    /// <summary>Essaie les moteurs dans l'ordre ; l'audio est gardé sous la clé de la voix qui l'a produit.</summary>
+    private async Task<byte[]?> GenerateAsync(IReadOnlyList<ITextToSpeech> ordered, string text, string language, CancellationToken ct)
     {
-        var wav = await engine.SynthesizeAsync(text, language, ct);
-        if (wav is null) return null;
-        Remember(key, wav);
-        await StoreAsync(key, wav);
-        return wav;
+        foreach (var engine in ordered)
+        {
+            var wav = await engine.SynthesizeAsync(text, language, ct);
+            if (wav is null)
+            {
+                if (ordered.Count > 1) logger.LogInformation("Voix « {Engine} » indisponible : moteur suivant", engine.Name);
+                continue;
+            }
+            var key = Key(engine, text, language);
+            Remember(key, wav);
+            await StoreAsync(key, wav);
+            return wav;
+        }
+        return null;
     }
 
     /// <summary>Garde l'audio en base ; de temps en temps, retire les phrases les moins récemment écoutées.</summary>
