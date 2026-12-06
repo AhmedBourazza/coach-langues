@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
+import { BusyIconComponent } from '../core/wait-icons.component';
 import { Scenario, Session, apiError } from '../core/models';
 import { sceneImage, sceneText } from '../core/scenes';
 
@@ -24,7 +25,7 @@ interface Speaking {
 /** « Mon oral » : défi du jour (3 minutes d'appel), série de jours, progression mesurée appel après appel. */
 @Component({
   selector: 'app-oral',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, BusyIconComponent],
   template: `
     <header class="chill-hi">
       <h1>{{ i18n.t('oral.hi', { name: firstName() }) }}</h1>
@@ -42,8 +43,8 @@ interface Speaking {
           @if (d.challenge.secondsToday > 0 && !d.challenge.doneToday) { <div class="progress"><span [style.width.%]="todayPercent()"></span></div> }
           @if (!d.challenge.doneToday) {
             <button type="button" class="chill-go" [disabled]="starting()" (click)="startChallenge()">
-              @if (starting()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="phone" [size]="18" /> }
-              {{ i18n.t('oral.challengeBtn') }}
+              @if (starting()) { <app-busy-icon kind="phone" /> {{ i18n.t('oral.preparingCall') }} }
+              @else { <app-icon name="phone" [size]="18" /> {{ i18n.t('oral.challengeBtn') }} }
             </button>
           }
         </div>

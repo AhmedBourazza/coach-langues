@@ -1,5 +1,6 @@
 import { Component, HostListener, computed, inject } from '@angular/core';
 import { I18n } from './i18n';
+import { TranscribingComponent } from './wait-icons.component';
 import { SpeechService } from './speech.service';
 
 /**
@@ -8,6 +9,7 @@ import { SpeechService } from './speech.service';
  */
 @Component({
   selector: 'app-dictation-bar',
+  imports: [TranscribingComponent],
   template: `
     @if (speech.listening()) {
       <div class="dictation-bar" role="status" aria-live="polite">
@@ -23,8 +25,8 @@ import { SpeechService } from './speech.service';
       </div>
     } @else if (speech.transcribing()) {
       <div class="dictation-bar" role="status" aria-live="polite">
-        <span class="spinner" aria-hidden="true"></span>
-        <span class="dictation-hint">{{ i18n.t('dictation.transcribing') }}</span>
+        <app-transcribing [size]="22" />
+        <span class="dictation-wait">{{ i18n.t('dictation.transcribing') }}</span>
       </div>
     }
   `,

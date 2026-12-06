@@ -10,6 +10,7 @@ import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.component';
 import { CorrectionComponent } from '../core/correction.component';
 
 /**
@@ -20,7 +21,7 @@ import { CorrectionComponent } from '../core/correction.component';
  */
 @Component({
   selector: 'app-game-interpreter',
-  imports: [FormsModule, RouterLink, IconComponent, GameEndComponent, GameIntroComponent, CorrectionComponent],
+  imports: [FormsModule, RouterLink, IconComponent, GameEndComponent, GameIntroComponent, CorrectionComponent, TranscribingComponent, VoicePrepComponent],
   styles: [`
     :host { display: block; max-width: 900px; margin: 0 auto; }
     .ip-route { display: flex; align-items: center; margin: 4px 0 18px; overflow-x: auto; padding: 6px 2px; }
@@ -40,9 +41,12 @@ import { CorrectionComponent } from '../core/correction.component';
     .ip-you .ip-avatar { background: var(--gd); color: #fff; }
     .ip-quote { margin: 0; font-family: var(--display); font-size: 1.35rem; line-height: 1.4; }
     .ip-relay { display: grid; place-items: center; color: var(--g1); }
-    .ip-relay span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); border: 2px solid var(--g1); }
-    .ip-relay.busy span { animation: ip-spin 1.2s linear infinite; }
-    @keyframes ip-spin { to { transform: rotate(360deg); } }
+    .ip-relay span { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); border: 2px solid var(--g1); }
+    .ip-relay.busy .icon { animation: ip-pass 1.1s ease-in-out infinite; }
+    .ip-relay.busy span::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--g1); animation: ip-ripple 1.1s ease-out infinite; }
+    @keyframes ip-pass { 0% { transform: translateX(-9px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translateX(9px); opacity: 0; } }
+    @keyframes ip-ripple { from { transform: scale(1); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
+    :host-context([dir='rtl']) .ip-relay.busy .icon { animation-direction: reverse; }
     .ip-you textarea { width: 100%; min-height: 96px; resize: vertical; font-family: var(--display); font-size: 1.15rem; background: var(--paper); }
     .ip-actions { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
     .ip-said { margin: 0; font-family: var(--display); font-size: 1.15rem; }
@@ -60,9 +64,9 @@ import { CorrectionComponent } from '../core/correction.component';
     .ip-recap p { margin: 0; } .ip-recap .ref { font-family: var(--display); font-weight: 600; }
     @media (max-width: 720px) {
       .ip-booth { grid-template-columns: minmax(0, 1fr); } .ip-relay { height: 44px; } .ip-relay span { transform: rotate(90deg); width: 38px; height: 38px; }
-      .ip-relay.busy span { animation: none; } .ip-quote { font-size: 1.15rem; }
+      .ip-quote { font-size: 1.15rem; }
     }
-    @media (prefers-reduced-motion: reduce) { .ip-them, .ip-gain, .ip-relay.busy span { animation: none; } .ip-needle { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ip-them, .ip-gain, .ip-relay.busy .icon, .ip-relay.busy span::after { animation: none; } .ip-needle { transition: none; } }
   `],
   template: `
     @if (!round()) {
@@ -120,16 +124,16 @@ import { CorrectionComponent } from '../core/correction.component';
                 <form (ngSubmit)="submit()" class="ip-form">
                   @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
                   <textarea name="t" [(ngModel)]="text" maxlength="500" [placeholder]="i18n.t('games.yourTranslation')" [attr.aria-label]="i18n.t('games.yourTranslation')"
-                            [disabled]="busy()" (keydown.enter)="$event.preventDefault(); submit()"></textarea>
+                            [disabled]="busy() || speech.transcribing()" (keydown.enter)="$event.preventDefault(); submit()"></textarea>
                   <div class="ip-actions">
                     @if (speech.canListen) {
-                      <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
-                              [attr.aria-label]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.speak')">
-                        <app-icon [name]="speech.listening() ? 'stop' : 'mic'" />
+                      <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy() || speech.transcribing()"
+                              [attr.aria-label]="micLabel()">
+                        @if (speech.transcribing()) { <app-transcribing /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
                       </button>
                     }
                     <button type="submit" class="primary" [disabled]="busy() || !text.trim()">
-                      @if (busy()) { <span class="spinner" aria-hidden="true"></span> } {{ i18n.t('ip.relay') }}
+                      {{ busy() ? i18n.t('ip.relaying') : i18n.t('ip.relay') }}
                     </button>
                   </div>
                 </form>
@@ -159,7 +163,7 @@ import { CorrectionComponent } from '../core/correction.component';
                 <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('games.reference') }}</span>
                 <p dir="auto">{{ r.reference }}</p>
                 @if (speech.canSpeak) {
-                  <div class="sc-natural-actions"><button type="button" (click)="say(r.reference)"><app-icon name="volume" [size]="15" /> {{ i18n.t('natural.listen') }}</button></div>
+                  <div class="sc-natural-actions"><button type="button" (click)="say(r.reference)">@if (speech.preparingText() === r.reference) { <app-voice-prep [size]="15" /> } @else { <app-icon [name]="speech.speakingText() === r.reference ? 'stop' : 'volume'" [size]="15" /> } {{ i18n.t('natural.listen') }}</button></div>
                 }
               </div>
             }
@@ -215,6 +219,11 @@ export class GameInterpreterPage implements OnDestroy {
   verdictKey = (m: string) => (m === 'correct' ? 'games.correct' : m === 'partial' ? 'games.partial' : 'games.wrong') as TextKey;
   icon = (m: string) => (m === 'correct' ? '✓' : m === 'partial' ? '≈' : '✗');
 
+  /** Le bouton du micro dit ce qu'il fait : dicter, arrêter, ou attendre le texte. */
+  micLabel() {
+    return this.i18n.t(this.speech.transcribing() ? 'dictation.transcribing' : this.speech.listening() ? 'scene.stopDictation' : 'scene.speak');
+  }
+
   async mic() {
     if (this.speech.listening()) { this.speech.stopListening(); return; }
     try {
@@ -252,5 +261,8 @@ export class GameInterpreterPage implements OnDestroy {
     catch (e) { this.error.set(apiError(e)); }
   }
 
-  say(text: string) { this.speech.speak(text, this.auth.profile()?.targetLanguage ?? 'en', this.auth.profile()?.level); }
+  say(text: string) {
+    if (this.speech.speakingText() === text) { this.speech.stopSpeaking(); return; }
+    this.speech.speak(text, this.auth.profile()?.targetLanguage ?? 'en', this.auth.profile()?.level);
+  }
 }

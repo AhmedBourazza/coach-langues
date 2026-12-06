@@ -176,6 +176,8 @@ input::placeholder { color: var(--ink-soft); opacity: .8; }
 /* ---------- Boutons ---------- */
 button { font: inherit; cursor: pointer; color: inherit; }
 button:disabled { opacity: .5; cursor: not-allowed; }
+/* Un bouton qui attend (sa voix, son texte, sa connexion…) n'est pas « indisponible » : il reste lisible. */
+button:disabled:has(app-voice-prep, app-transcribing, app-busy-icon) { opacity: .85; cursor: progress; }
 
 .primary {
   display: inline-flex;
@@ -1688,13 +1690,19 @@ label.check {
 .sk-line.w-90 { width: 90%; } .sk-line.w-70 { width: 70%; } .sk-line.w-50 { width: 50%; } .sk-line.w-30 { width: 30%; }
 .sk-title { height: 26px; width: 45%; margin-bottom: 16px; }
 .sk-circle { border-radius: 50%; }
-.sk-card { border: 1.5px solid var(--rule); border-radius: var(--radius); background: var(--paper-2); overflow: hidden; }
-.sk-card .sk-img { height: 0; padding-bottom: 66%; border-radius: 0; }
-.sk-card .sk-body { padding: 14px; }
-.sk-bubble { height: 54px; border-radius: 10px; margin: 14px 0; width: 70%; }
-.sk-bubble.me { margin-inline-start: auto; width: 55%; }
-.sk-tile { height: 120px; border-radius: var(--radius); }
-.sk-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+.sk-avatar { width: 72px; height: 72px; flex: none; }
+.sk-grow { flex: 1; }
+/* Billet de scène en attente : photo, puis titre et rôle sous le pointillé, comme les vrais. */
+.sk-ticket { border: 1.5px solid var(--rule); border-radius: 6px; background: var(--paper-2); overflow: hidden; }
+.sk-ticket .sk-img { aspect-ratio: 4 / 3; border-radius: 0; }
+.sk-ticket .sk-body { padding: 12px 14px 14px; border-top: 1.5px dashed var(--rule); }
+.sk-ticket .sk-line { margin: 5px 0; }
+.sk-ticket .sk-line.w-70 { height: 15px; }
+/* Carnet en attente : compteurs, invitation à réviser, lignes de mots. */
+.nb-sk-stat { height: 90px; border-radius: var(--radius); }
+.nb-sk-cta { height: 90px; border-radius: 14px; margin-bottom: 18px; }
+.nb-sk-term { flex: 1; .sk-line { margin: 5px 0; } }
+.nb-sk-status { flex: none; width: 76px; height: 22px; border-radius: 999px; }
 
 /* Écran de démarrage (avant le chargement de l'application) */
 .boot {
@@ -1779,23 +1787,6 @@ label.check {
 }
 :root[dir='rtl'] .switch input:checked + span::after { transform: translateX(-20px); }
 
-/* Petit indicateur dans les boutons, et « … » animé quand le partenaire écrit */
-.spinner {
-  display: inline-block;
-  width: 16px; height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  vertical-align: -3px;
-  animation: spin .7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.typing { display: inline-flex; gap: 5px; padding: 6px 2px; }
-.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); animation: typing 1.2s ease-in-out infinite; }
-.typing i:nth-child(2) { animation-delay: .15s; }
-.typing i:nth-child(3) { animation-delay: .3s; }
-@keyframes typing { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .spinner, .typing i { animation-duration: 2.4s; } }
 
 /* L'arabe est une écriture liée : pas d'espacement entre les lettres ni de majuscules forcées. */
 :root[lang='ar'] * { letter-spacing: 0 !important; text-transform: none !important; }
@@ -2267,7 +2258,7 @@ body { overflow-x: clip; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #c62828; animation: rec-pulse 1.2s ease-in-out infinite; flex: none; }
 .wave { display: flex; align-items: center; gap: 3px; height: 26px; i { width: 4px; border-radius: 3px; background: var(--vermilion); transition: height .08s linear; } }
 .dictation-time { font-family: var(--mono); font-size: .85rem; white-space: nowrap; }
-.dictation-hint { font-size: .85rem; color: var(--ink-soft); }
+.dictation-hint, .dictation-wait { font-size: .85rem; color: var(--ink-soft); }
 .dictation-stop { border: 1.5px solid var(--ink); background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 5px 14px; font-weight: 700; cursor: pointer; }
 .dictation-cancel { border: 0; background: transparent; color: var(--ink-soft); font-size: 1rem; cursor: pointer; padding: 4px 8px; &:hover { color: var(--ink); } }
 @media (max-width: 600px) { .dictation-hint { display: none; } .dictation-bar { bottom: 84px; } }
@@ -2493,10 +2484,6 @@ body { overflow-x: clip; }
   .oral-tiles > div { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); }
   .oral-chart { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper-2); }
 }
-
-/* ---------- Chargements ---------- */
-.spinner.sm { width: 14px; height: 14px; border-width: 2px; }
-.sk-scene { aspect-ratio: 4 / 3.6; border-radius: 18px; }
 
 /* ---------- Correction d'une phrase (scènes et jeux) : original intact, version corrigée, explications ---------- */
 .fx-card {

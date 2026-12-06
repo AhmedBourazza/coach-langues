@@ -4,6 +4,7 @@ import { LegalService } from '../core/legal';
 import { apiError } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { LogoComponent } from '../core/logo.component';
+import { BusyIconComponent } from '../core/wait-icons.component';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 import { sceneImage, sceneText } from '../core/scenes';
@@ -12,7 +13,7 @@ import { sceneImage, sceneText } from '../core/scenes';
 /** Écran d'accueil : peu de texte, des photos, un seul appel à l'action. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, LogoComponent],
+  imports: [RouterLink, LogoComponent, BusyIconComponent],
   template: `
     <section class="hero">
       <div class="hero-copy">
@@ -29,7 +30,7 @@ import { sceneImage, sceneText } from '../core/scenes';
         @if (!auth.profile() && legal.info()?.demoEnabled) {
           <div class="demo-cta">
             <button type="button" class="secondary" (click)="tryDemo()" [disabled]="demoLoading()">
-              @if (demoLoading()) { <span class="spinner" aria-hidden="true"></span> {{ i18n.t('home.demoLoading') }} }
+              @if (demoLoading()) { <app-busy-icon kind="key" /> {{ i18n.t('home.demoLoading') }} }
               @else { ▶ {{ i18n.t('home.demo') }} }
             </button>
             @if (demoError()) { <p class="error small">{{ demoError() }}</p> }

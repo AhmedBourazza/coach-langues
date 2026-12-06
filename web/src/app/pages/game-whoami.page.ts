@@ -11,6 +11,7 @@ import { SpeechService } from '../core/speech.service';
 import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { TranscribingComponent } from '../core/wait-icons.component';
 
 const HINTS = 3;
 
@@ -22,7 +23,7 @@ const HINTS = 3;
  */
 @Component({
   selector: 'app-game-whoami',
-  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent, TranscribingComponent],
   styles: [`
     :host { display: block; max-width: 1040px; margin: 0 auto; }
     .wa { display: grid; grid-template-columns: 280px 1fr; gap: 22px; align-items: start; }
@@ -155,10 +156,12 @@ const HINTS = 3;
             @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
             <label class="eyebrow" for="wa-q">{{ i18n.t('games.whoamiHelp') }}</label>
             <div class="wa-ask-row">
-              <input id="wa-q" name="q" [(ngModel)]="text" maxlength="300" autocomplete="off" [placeholder]="i18n.t('games.askPlaceholder')" [disabled]="busy()" />
+              <input id="wa-q" name="q" [(ngModel)]="text" maxlength="300" autocomplete="off" [placeholder]="i18n.t('games.askPlaceholder')" [disabled]="busy() || speech.transcribing()" />
               @if (speech.canListen) {
-                <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
-                        [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
+                <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy() || speech.transcribing()"
+                        [attr.aria-label]="micLabel()">
+                  @if (speech.transcribing()) { <app-transcribing /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
+                </button>
               }
               <button type="submit" class="primary" [disabled]="busy() || !text.trim()">{{ i18n.t('games.ask') }}</button>
             </div>
@@ -282,6 +285,11 @@ export class GameWhoAmIPage implements OnDestroy {
     if (!rd) return;
     try { await this.finish(await this.games.giveUp(rd.id)); }
     catch (e) { this.error.set(apiError(e)); }
+  }
+
+  /** Le bouton du micro dit ce qu'il fait : dicter, arrêter, ou attendre le texte. */
+  micLabel() {
+    return this.i18n.t(this.speech.transcribing() ? 'dictation.transcribing' : this.speech.listening() ? 'scene.stopDictation' : 'scene.speak');
   }
 
   async mic() {

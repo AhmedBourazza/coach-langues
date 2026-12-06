@@ -73,11 +73,15 @@ public sealed class FakeCoachAiService(IConfiguration config) : ICoachAiService
 
     public const string NaturalLine = "I'd like to eat a pizza, please.";
 
-    /// <summary>« Fake:CheckLineDelayMs » : un correcteur lent, pour tester ce qui l'attend.</summary>
+    /// <summary>
+    /// « Fake:CheckLineDelayMs » : un correcteur lent, pour tester ce qui l'attend ;
+    /// « Fake:CheckLineError » : un correcteur en panne, pour tester ce qui s'affiche sans correction.
+    /// </summary>
     public async Task<LineCheck> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
     {
         var delay = config.GetValue("Fake:CheckLineDelayMs", 0);
         if (delay > 0) await Task.Delay(delay, ct);
+        if (config.GetValue("Fake:CheckLineError", false)) throw new CoachAiException("Correcteur indisponible (test).");
         return line.Contains(WrongFragment, StringComparison.OrdinalIgnoreCase)
             ? new LineCheck([new(WrongFragment, FixedFragment, "Ajoute « to » après « want ».")], NaturalLine)
             : new LineCheck([], null);

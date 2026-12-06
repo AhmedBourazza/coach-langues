@@ -53,6 +53,27 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
             reloaded.Messages.Select(m => m.Role));
         Assert.Single(reloaded.Messages[1].Corrections);
         Assert.Empty(reloaded.Messages[3].Corrections);
+        Assert.False(reloaded.Messages[3].Unchecked); // relue et sans faute : « Parfait » mérité
+    }
+
+    [Fact]
+    public async Task Si_la_correction_echoue_la_phrase_reste_non_relue_et_n_est_pas_declaree_parfaite()
+    {
+        await using var factory = new ApiFactory(postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Fake:CheckLineError"] = "true" });
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync();
+
+        var turn = await user.SendAsync(session.Id, $"Hello, {FakeCoachAiService.WrongFragment} a pizza");
+
+        // La conversation continue : le partenaire répond…
+        Assert.False(string.IsNullOrWhiteSpace(turn.AssistantMessage.Content));
+        // …mais la phrase n'est pas présentée comme juste : elle est « non relue », sans correction ni version naturelle.
+        Assert.True(turn.UserMessage.Unchecked);
+        Assert.Empty(turn.UserMessage.Corrections);
+        Assert.Null(turn.UserMessage.Natural);
+        // Pareil quand la scène est rechargée.
+        var reloaded = await user.GetAsync<SessionDto>($"/api/sessions/{session.Id}");
+        Assert.True(reloaded.Messages.Single(m => m.Role == ChatRole.User).Unchecked);
     }
 
     [Fact]

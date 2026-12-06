@@ -47,7 +47,7 @@ import { TextKey } from '../core/i18n/en';
 
         @if (error()) { <p class="error">{{ error() }}</p> }
 
-        <button class="primary" type="submit" [disabled]="loading() || f.invalid">{{ i18n.t('onb.submit') }}</button>
+        <button class="primary" type="submit" [disabled]="loading() || f.invalid">{{ loading() ? i18n.t('onb.saving') : i18n.t('onb.submit') }}</button>
       </form>
     </section>
   `,

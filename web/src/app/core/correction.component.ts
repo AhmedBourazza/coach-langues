@@ -4,6 +4,7 @@ import { applyCorrections, diffSides, sameText } from './correction';
 import { I18n } from './i18n';
 import { TextKey } from './i18n/en';
 import { IconComponent } from './icon.component';
+import { VoicePrepComponent } from './wait-icons.component';
 import { Correction } from './models';
 import { SayAgainComponent } from './say-again.component';
 import { SpeechService } from './speech.service';
@@ -35,7 +36,7 @@ export class DiffTextComponent {
  */
 @Component({
   selector: 'app-correction',
-  imports: [IconComponent, DiffTextComponent, SayAgainComponent],
+  imports: [IconComponent, DiffTextComponent, SayAgainComponent, VoicePrepComponent],
   template: `
     @if (showOriginal() || hasFixes() || showPerfect()) {
       <div class="fx-card" [class.has-fixes]="hasFixes()" [class.bare]="!showOriginal()">
@@ -72,7 +73,7 @@ export class DiffTextComponent {
               <span class="sc-natural-tag"><app-icon name="sparkles" [size]="14" /> {{ i18n.t('natural.title') }}</span>
               <p dir="auto">{{ nat }}</p>
               @if (speech.canSpeak) {
-                <div class="sc-natural-actions"><button type="button" (click)="listen(nat)"><app-icon name="volume" [size]="15" /> {{ i18n.t('natural.listen') }}</button></div>
+                <div class="sc-natural-actions"><button type="button" (click)="listen(nat)">@if (speech.preparingText() === nat) { <app-voice-prep [size]="15" /> } @else { <app-icon [name]="speech.speakingText() === nat ? 'stop' : 'volume'" [size]="15" /> } {{ i18n.t('natural.listen') }}</button></div>
               }
             </div>
           }

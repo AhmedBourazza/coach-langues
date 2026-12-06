@@ -32,8 +32,14 @@ import { TextKey } from '../core/i18n/en';
 
 
     @if (!scenarios().length && !error()) {
-      <div class="scene-grid" aria-busy="true">
-        @for (k of [1, 2, 3, 4, 5, 6]; track k) { <div class="skeleton sk-scene"></div> }
+      <!-- Les scènes se mettent en place : des billets à la forme des vrais (photo, titre, rôle). -->
+      <div class="scene-grid" role="status" [attr.aria-label]="i18n.t('load.scenes')">
+        @for (k of [1, 2, 3, 4, 5, 6]; track k) {
+          <div class="sk-ticket" aria-hidden="true">
+            <div class="skeleton sk-img"></div>
+            <div class="sk-body"><div class="skeleton sk-line w-70"></div><div class="skeleton sk-line w-50"></div></div>
+          </div>
+        }
       </div>
     } @else {
     <div class="scene-grid">
@@ -54,12 +60,6 @@ import { TextKey } from '../core/i18n/en';
             <span class="scene-role">{{ starting() === s.id ? i18n.t('scenes.curtain') : i18n.t('scenes.with', { role: lower(text(s, 'role')) }) }}</span>
           </span>
         </button>
-      } @empty {
-        @if (!error()) {
-          @for (i of skeletons; track i) {
-            <div class="sk-card" aria-hidden="true"><div class="skeleton sk-img"></div><div class="sk-body"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-90"></div><div class="skeleton sk-line w-50"></div></div></div>
-          }
-        }
       }
     </div>
     }
@@ -74,7 +74,6 @@ export class ScenesPage implements OnInit {
   /** « Avec le serveur » : minuscule au début du rôle (sauf en arabe, sans majuscules). */
   lower = (role: string) => role.charAt(0).toLocaleLowerCase() + role.slice(1);
   levels = LEVEL_CODES;
-  skeletons = [1, 2, 3, 4, 5, 6];
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
   levelLabel = (l: CefrLevel) => this.i18n.t(`level.${l}` as TextKey);
   img = sceneImage;

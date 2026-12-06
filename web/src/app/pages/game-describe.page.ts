@@ -10,6 +10,7 @@ import { SpeechService } from '../core/speech.service';
 import { CorrectionComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { TranscribingComponent } from '../core/wait-icons.component';
 
 const TRIES = 6;
 
@@ -20,7 +21,7 @@ const TRIES = 6;
  */
 @Component({
   selector: 'app-game-describe',
-  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, GameEndComponent, GameIntroComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, GameEndComponent, GameIntroComponent, TranscribingComponent],
   styles: [`
     :host { display: block; max-width: 900px; margin: 0 auto; }
     .dg-deck { display: inline-flex; gap: 5px; }
@@ -156,15 +157,17 @@ const TRIES = 6;
           <form class="dg-form" (ngSubmit)="send()">
             @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
             <textarea name="d" [ngModel]="text()" (ngModelChange)="text.set($event)" rows="2" maxlength="400" [placeholder]="i18n.t('games.describePlaceholder')"
-                      [disabled]="busy()" (keydown.enter)="$event.preventDefault(); send()" [attr.aria-invalid]="!!typedBanned()"></textarea>
+                      [disabled]="busy() || speech.transcribing()" (keydown.enter)="$event.preventDefault(); send()" [attr.aria-invalid]="!!typedBanned()"></textarea>
             @if (typedBanned(); as b) { <p class="dg-warn" role="alert">🚫 {{ i18n.t('dg.banned', { word: b }) }}</p> }
             <div class="dg-row">
               @if (speech.canListen) {
-                <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
-                        [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
+                <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy() || speech.transcribing()"
+                        [attr.aria-label]="micLabel()">
+                  @if (speech.transcribing()) { <app-transcribing /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
+                </button>
               }
               <button type="submit" class="primary" [disabled]="busy() || !text().trim() || !!typedBanned()">
-                @if (busy()) { <span class="spinner" aria-hidden="true"></span> } {{ i18n.t('dg.send') }}
+                {{ i18n.t('dg.send') }}
               </button>
             </div>
           </form>
@@ -269,6 +272,11 @@ export class GameDescribePage implements OnDestroy {
     }
     try { this.end.set(await this.games.finish('describe', rd.id, 0)); }
     catch (e) { this.error.set(apiError(e)); }
+  }
+
+  /** Le bouton du micro dit ce qu'il fait : dicter, arrêter, ou attendre le texte. */
+  micLabel() {
+    return this.i18n.t(this.speech.transcribing() ? 'dictation.transcribing' : this.speech.listening() ? 'scene.stopDictation' : 'scene.speak');
   }
 
   async mic() {

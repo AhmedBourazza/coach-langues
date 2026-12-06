@@ -8,6 +8,7 @@ import { apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { VoicePrepComponent } from '../core/wait-icons.component';
 
 /** Écoutes possibles avant d'avoir répondu à toutes les questions d'un message (ensuite : illimitées). */
 const PLAYS = 3;
@@ -21,7 +22,7 @@ interface Answered { choice: number; result: VoicemailAnswer }
  */
 @Component({
   selector: 'app-game-voicemail',
-  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent],
+  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent, VoicePrepComponent],
   styles: [`
     :host { display: block; max-width: 980px; margin: 0 auto; }
     .vm { display: grid; grid-template-columns: 290px 1fr; gap: 20px; align-items: start; }
@@ -136,8 +137,8 @@ interface Answered { choice: number; result: VoicemailAnswer }
         <section class="vm-player">
           <div class="vm-call">
             <button type="button" class="vm-play" [class.live]="playing()" (click)="play()" [disabled]="!canPlay()"
-                    [attr.aria-label]="playing() ? i18n.t('vm.stop') : i18n.t('vm.play')">
-              @if (preparing()) { <span class="spinner" aria-hidden="true"></span> }
+                    [attr.aria-label]="preparing() ? i18n.t('load.voice') : playing() ? i18n.t('vm.stop') : i18n.t('vm.play')">
+              @if (preparing()) { <app-voice-prep [size]="34" /> }
               @else { <app-icon [name]="playing() ? 'stop' : 'volume'" [size]="34" /> }
             </button>
             <div>

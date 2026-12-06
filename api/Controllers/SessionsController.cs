@@ -118,18 +118,18 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             return StatusCode(503, new { message = ex.Message });
         }
 
-        LineCheck check;
+        LineCheck? check;
         try { check = await checkTask; }
         catch (CoachAiException ex)
         {
-            // Sans correction, la conversation continue quand même.
+            // Sans correction, la conversation continue quand même, mais la phrase reste « non relue » :
+            // jamais de « Parfait » pour une phrase que personne n'a lue (comme une phrase d'appel abandonnée).
             logger.LogWarning(ex, "Correction indisponible pour ce message");
-            check = new LineCheck([], null);
+            check = null;
         }
-        turn = turn with { Corrections = check.Corrections };
-        userMsg.NaturalText = check.Natural;
-
-        userMsg.CorrectionsJson = JsonSerializer.Serialize(turn.Corrections);
+        turn = turn with { Corrections = check?.Corrections ?? [] };
+        userMsg.NaturalText = check?.Natural;
+        userMsg.CorrectionsJson = check is null ? null : JsonSerializer.Serialize(turn.Corrections);
         var aiMsg = new ChatMessage
         {
             SessionId = session.Id, Role = ChatRole.Assistant, Content = turn.Reply,

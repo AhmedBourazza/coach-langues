@@ -16,12 +16,13 @@ import { SessionSummaryComponent } from './session-summary.component';
 import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { applyCorrections } from '../core/correction';
 import { ReviewLoaderComponent, ScriptLoaderComponent, WritingComponent } from '../core/loaders.component';
+import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.component';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
   imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, CorrectionComponent, DiffTextComponent,
-    WritingComponent, ScriptLoaderComponent, ReviewLoaderComponent],
+    WritingComponent, ScriptLoaderComponent, ReviewLoaderComponent, VoicePrepComponent, TranscribingComponent],
   template: `
     @if (session(); as s) {
       <header class="sc-head">
@@ -106,8 +107,8 @@ import { ReviewLoaderComponent, ScriptLoaderComponent, WritingComponent } from '
                     {{ m.content }}
                     @if (speech.canSpeak) {
                       <button type="button" class="sc-listen" [class.playing]="speech.speakingText() === m.content" (click)="toggleSpeak(m.content)"
-                              [attr.aria-label]="speech.speakingText() === m.content ? i18n.t('common.stopListening') : i18n.t('common.listen')">
-                        @if (speech.preparingText() === m.content) { <span class="spinner sm" aria-hidden="true"></span> } @else { <app-icon [name]="speech.speakingText() === m.content ? 'stop' : 'volume'" [size]="16" /> }
+                              [attr.aria-label]="speech.preparingText() === m.content ? i18n.t('load.voice') : speech.speakingText() === m.content ? i18n.t('common.stopListening') : i18n.t('common.listen')">
+                        @if (speech.preparingText() === m.content) { <app-voice-prep [size]="16" /> } @else { <app-icon [name]="speech.speakingText() === m.content ? 'stop' : 'volume'" [size]="16" /> }
                       </button>
                     }
                   </div>
@@ -163,9 +164,9 @@ import { ReviewLoaderComponent, ScriptLoaderComponent, WritingComponent } from '
                   [disabled]="sending() || speech.transcribing()"
                   (pointerdown)="micDown($event)" (pointerup)="micUp()" (pointercancel)="micUp()"
                   (keydown.enter)="$event.preventDefault(); toggleMic()" (keydown.space)="$event.preventDefault(); toggleMic()"
-                  [attr.aria-label]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.speak')"
-                  [title]="speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.dictate')">
-            @if (speech.transcribing()) { <span class="spinner" aria-hidden="true"></span> }
+                  [attr.aria-label]="speech.transcribing() ? i18n.t('dictation.transcribing') : speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.speak')"
+                  [title]="speech.transcribing() ? i18n.t('dictation.transcribing') : speech.listening() ? i18n.t('scene.stopDictation') : i18n.t('scene.dictate')">
+            @if (speech.transcribing()) { <app-transcribing /> }
             @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
           </button>
         }

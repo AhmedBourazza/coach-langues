@@ -12,6 +12,7 @@ import { CorrectionComponent, DiffTextComponent } from '../core/correction.compo
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
 import { WritingComponent } from '../core/loaders.component';
+import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.component';
 
 /** text : phrase exacte de l'apprenant (ou de l'IA) ; la version corrigée reste à part. */
 interface Line {
@@ -26,7 +27,7 @@ interface Line {
  */
 @Component({
   selector: 'app-game-story',
-  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent, WritingComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent, WritingComponent, TranscribingComponent, VoicePrepComponent],
   styles: [`
     :host { display: block; max-width: 980px; margin: 0 auto; }
     .sb-covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 6px 0 4px; }
@@ -87,7 +88,7 @@ interface Line {
         <app-game-end [result]="r" (replay)="reset()">
           <article class="sb-final"><p dir="auto">{{ fullStory() }}</p></article>
           @if (speech.canSpeak) {
-            <button type="button" class="secondary" (click)="readAll()"><app-icon name="volume" [size]="16" /> {{ i18n.t('games.listenStory') }}</button>
+            <button type="button" class="secondary" (click)="readAll()">@if (speech.preparingText() === fullStory()) { <app-voice-prep [size]="16" /> } @else { <app-icon [name]="speech.speakingText() === fullStory() ? 'stop' : 'volume'" [size]="16" /> } {{ i18n.t('games.listenStory') }}</button>
           }
         </app-game-end>
       </div>
@@ -129,11 +130,13 @@ interface Line {
             <form class="sb-write" (ngSubmit)="send()">
               @if (answerError()) { <p class="error gm-answer-error" role="alert" dir="auto">{{ answerError() }}</p> }
               <textarea name="s" [(ngModel)]="text" maxlength="400" [placeholder]="i18n.t('games.storyPlaceholder')" [attr.aria-label]="i18n.t('games.storyPlaceholder')"
-                        [disabled]="busy()" (keydown.enter)="$event.preventDefault(); send()"></textarea>
+                        [disabled]="busy() || speech.transcribing()" (keydown.enter)="$event.preventDefault(); send()"></textarea>
               <div class="sb-actions">
                 @if (speech.canListen) {
-                  <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
-                          [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
+                  <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy() || speech.transcribing()"
+                          [attr.aria-label]="micLabel()">
+                    @if (speech.transcribing()) { <app-transcribing /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" /> }
+                  </button>
                 }
                 <button type="submit" class="primary" [disabled]="busy() || !text.trim()">✒️ {{ i18n.t('sb.write') }}</button>
               </div>
@@ -233,7 +236,15 @@ export class GameStoryPage implements OnDestroy {
     this.starters = this.pickStarters();
   }
 
-  readAll() { this.speech.speak(this.fullStory(), this.auth.profile()?.targetLanguage ?? 'en', this.auth.profile()?.level); }
+  readAll() {
+    if (this.speech.speakingText() === this.fullStory()) { this.speech.stopSpeaking(); return; }
+    this.speech.speak(this.fullStory(), this.auth.profile()?.targetLanguage ?? 'en', this.auth.profile()?.level);
+  }
+
+  /** Le bouton du micro dit ce qu'il fait : dicter, arrêter, ou attendre le texte. */
+  micLabel() {
+    return this.i18n.t(this.speech.transcribing() ? 'dictation.transcribing' : this.speech.listening() ? 'scene.stopDictation' : 'scene.speak');
+  }
 
   async mic() {
     if (this.speech.listening()) { this.speech.stopListening(); return; }

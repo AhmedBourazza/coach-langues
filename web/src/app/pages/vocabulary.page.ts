@@ -7,6 +7,7 @@ import { SpeechService } from '../core/speech.service';
 import { MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/models';
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
+import { BusyIconComponent, VoicePrepComponent } from '../core/wait-icons.component';
 import { sceneImage, sceneText } from '../core/scenes';
 import { TextKey } from '../core/i18n/en';
 
@@ -19,7 +20,7 @@ type Tab = 'all' | 'due' | 'mastered';
  */
 @Component({
   selector: 'app-vocabulary',
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, VoicePrepComponent, BusyIconComponent],
   template: `
     <div class="nb">
       <header class="nb-head">
@@ -44,7 +45,7 @@ type Tab = 'all' | 'due' | 'mastered';
               <div class="nb-flash" [class.flipped]="revealed()">
                 <p class="term">{{ w.term }}</p>
                 @if (speech.canSpeak) {
-                  <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })"><app-icon name="volume" /></button>
+                  <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">@if (speech.preparingText() === w.term) { <app-voice-prep /> } @else { <app-icon [name]="speech.speakingText() === w.term ? 'stop' : 'volume'" /> }</button>
                 }
                 @if (w.example) { <p class="example">« {{ w.example }} »</p> }
                 @if (revealed()) { <p class="translation" dir="auto">{{ w.translation }}</p> }
@@ -90,8 +91,8 @@ type Tab = 'all' | 'due' | 'mastered';
                   <span class="muted small">{{ i18n.t('vocab.progress', { p: masteredPct() }) }}</span>
                 </div>
                 <button class="primary" type="button" [disabled]="d.stats.due === 0 || loadingReview()" (click)="startReview()">
-                  @if (loadingReview()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="cards" [size]="18" /> }
-                  {{ i18n.t('vocab.start') }}
+                  @if (loadingReview()) { <app-busy-icon kind="cards" /> {{ i18n.t('vocab.preparing') }} }
+                  @else { <app-icon name="cards" [size]="18" /> {{ i18n.t('vocab.start') }} }
                 </button>
               </section>
 
@@ -122,7 +123,7 @@ type Tab = 'all' | 'due' | 'mastered';
                           <p class="nb-term">
                             <strong>{{ w.term }}</strong>
                             @if (speech.canSpeak) {
-                              <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })"><app-icon name="volume" [size]="16" /></button>
+                              <button type="button" class="nb-icon-btn" (click)="say(w.term)" [attr.aria-label]="i18n.t('vocab.listen', { term: w.term })">@if (speech.preparingText() === w.term) { <app-voice-prep [size]="16" /> } @else { <app-icon [name]="speech.speakingText() === w.term ? 'stop' : 'volume'" [size]="16" /> }</button>
                             }
                             <span class="nb-sep" aria-hidden="true">—</span>
                             <bdi class="nb-tr">{{ w.translation }}</bdi>
@@ -152,10 +153,18 @@ type Tab = 'all' | 'due' | 'mastered';
               </div>
             }
           } @else if (!error()) {
-            <div aria-busy="true">
-              <div class="sk-grid-3"><div class="skeleton sk-tile" style="height:90px"></div><div class="skeleton sk-tile" style="height:90px"></div><div class="skeleton sk-tile" style="height:90px"></div></div>
-              <div class="skeleton" style="height:90px;border-radius:14px;margin-bottom:18px"></div>
-              @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton sk-line w-90" style="height:56px;border-radius:10px"></div> }
+            <!-- Le carnet s'ouvre : les compteurs, l'invitation à réviser et les premières lignes de mots, à leur place. -->
+            <div role="status" [attr.aria-label]="i18n.t('load.notebook')">
+              <div class="nb-stats" aria-hidden="true">@for (i of [1, 2, 3]; track i) { <div class="skeleton nb-sk-stat"></div> }</div>
+              <div class="skeleton nb-sk-cta" aria-hidden="true"></div>
+              <ul class="nb-list" aria-hidden="true">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <li class="nb-row">
+                    <div class="nb-sk-term"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-50"></div></div>
+                    <span class="skeleton nb-sk-status"></span>
+                  </li>
+                }
+              </ul>
             </div>
           }
         }
@@ -250,6 +259,7 @@ export class VocabularyPage implements OnInit, OnDestroy {
 
   /** Prononce un mot dans la langue apprise. */
   say(term: string) {
+    if (this.speech.speakingText() === term) { this.speech.stopSpeaking(); return; }
     const language = this.data()?.language ?? this.auth.profile()?.targetLanguage ?? 'en';
     this.speech.speak(term, language, this.auth.profile()?.level);
   }

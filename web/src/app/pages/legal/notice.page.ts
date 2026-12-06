@@ -43,7 +43,7 @@ import { routeInternalLinks } from './legal-doc';
           </dl>
         </section>
       } @else {
-        <div aria-busy="true"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-70"></div><div class="skeleton sk-line w-50"></div></div>
+        <div role="status" [attr.aria-label]="i18n.t('load.legal')"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-70"></div><div class="skeleton sk-line w-50"></div></div>
       }
 
       <section><h2>{{ t.aiTitle }}</h2><p>{{ t.ai }}</p></section>
@@ -54,7 +54,7 @@ import { routeInternalLinks } from './legal-doc';
 })
 export class NoticePage {
   legal = inject(LegalService);
-  private i18n = inject(I18n);
+  i18n = inject(I18n);
   private router = inject(Router);
   text = computed(() => NOTICE[this.i18n.lang()]);
 

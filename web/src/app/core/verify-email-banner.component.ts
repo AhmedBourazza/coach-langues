@@ -20,7 +20,7 @@ import { apiError } from './models';
           @if (resent()) {
             <strong>{{ i18n.t('verify.resent') }}</strong>
           } @else {
-            <button type="button" class="link" (click)="resend()" [disabled]="resending()">{{ i18n.t('verify.resend') }}</button>
+            <button type="button" class="link" (click)="resend()" [disabled]="resending()">{{ resending() ? i18n.t('verify.sending') : i18n.t('verify.resend') }}</button>
           }
           @if (error()) { <span class="verify-banner-error">{{ error() }}</span> }
           <button type="button" class="link verify-banner-close" (click)="hide()" [attr.aria-label]="i18n.t('verify.later')">

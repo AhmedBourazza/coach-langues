@@ -10,6 +10,7 @@ import { SaidWord, compareSpoken } from '../core/say-again.component';
 import { SpeechService } from '../core/speech.service';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.component';
 
 /**
  * Répète après moi : un studio d'enregistrement. La liste des pistes (6 phrases) défile en haut avec le meilleur
@@ -19,7 +20,7 @@ import { GameIntroComponent } from './game-intro.component';
  */
 @Component({
   selector: 'app-game-shadowing',
-  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent, CostComponent],
+  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent, CostComponent, VoicePrepComponent, TranscribingComponent],
   styles: [`
     :host { display: block; max-width: 880px; margin: 0 auto; }
     .st { border-radius: 26px; padding: 18px; background: radial-gradient(ellipse at 50% 0%, #3a1020, #14090d 70%); color: #f7e9ee; box-shadow: var(--shadow-lg); }
@@ -38,6 +39,7 @@ import { GameIntroComponent } from './game-intro.component';
     .st-deck { display: flex; justify-content: center; align-items: center; gap: 26px; flex-wrap: wrap; }
     .st-btn { display: grid; justify-items: center; gap: 8px; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
     .st-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .st-btn:disabled:has(app-transcribing) { opacity: 1; cursor: progress; } /* il attend son texte : pas « indisponible » */
     .st-round { width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); transition: transform .15s; }
     .st-btn:hover:not(:disabled) .st-round { transform: scale(1.06); }
     .st-rec .st-round { width: 104px; height: 104px; background: radial-gradient(circle at 35% 30%, #fb7185, #be123c); border-color: #fecdd3; }
@@ -110,16 +112,16 @@ import { GameIntroComponent } from './game-intro.component';
         <div class="st-deck">
           <button type="button" class="st-btn" (click)="play(line.text)">
             <span class="st-round">
-              @if (speech.preparingText() === line.text) { <span class="spinner" aria-hidden="true"></span> }
+              @if (speech.preparingText() === line.text) { <app-voice-prep [size]="34" /> }
               @else { <span class="st-eq" [class.live]="speech.speakingText() === line.text" aria-hidden="true"><i></i><i></i><i></i><i></i></span> }
             </span>
-            {{ speech.speakingText() === line.text ? i18n.t('vm.stop') : i18n.t('shadow.listen') }}
+            {{ speech.preparingText() === line.text ? i18n.t('load.voice') : speech.speakingText() === line.text ? i18n.t('vm.stop') : i18n.t('shadow.listen') }}
           </button>
           <button type="button" class="st-btn st-rec" [class.live]="speech.listening()" [disabled]="speech.transcribing()" (click)="repeat(line.text)">
             <span class="st-round">
-              @if (speech.transcribing()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" [size]="36" /> }
+              @if (speech.transcribing()) { <app-transcribing [size]="36" /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" [size]="36" /> }
             </span>
-            <span>{{ speech.listening() ? i18n.t('st.stop') : i18n.t('shadow.repeat') }} <app-cost action="transcribe" /></span>
+            <span>{{ speech.transcribing() ? i18n.t('dictation.transcribing') : speech.listening() ? i18n.t('st.stop') : i18n.t('shadow.repeat') }} <app-cost action="transcribe" /></span>
           </button>
           <div class="st-btn" aria-live="polite">
             <span class="st-ring" [style.--p]="result()?.score ?? 0" [style.--ring]="ringColor()"><span>{{ result() ? result()!.score : '–' }}</span></span>

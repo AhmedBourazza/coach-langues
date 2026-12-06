@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { CostComponent } from './credits';
 import { I18n } from './i18n';
 import { IconComponent } from './icon.component';
+import { TranscribingComponent, VoicePrepComponent } from './wait-icons.component';
 import { SpeechService } from './speech.service';
 
 export interface SaidWord { word: string; ok: boolean; }
@@ -47,7 +48,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
  */
 @Component({
   selector: 'app-say-again',
-  imports: [IconComponent, CostComponent],
+  imports: [IconComponent, CostComponent, VoicePrepComponent, TranscribingComponent],
   template: `
     <div class="say-again">
       @if (result(); as r) {
@@ -68,12 +69,12 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
       <div class="say-actions">
         @if (speech.canListen) {
           <button type="button" class="say-btn" [disabled]="speech.listening() || speech.transcribing()" (click)="tryIt()">
-            <app-icon name="mic" [size]="15" /> {{ result() ? i18n.t('say.again') : i18n.t('say.try') }} <app-cost action="transcribe" />
+            @if (asking() && speech.transcribing()) { <app-transcribing [size]="15" /> } @else { <app-icon name="mic" [size]="15" /> } {{ result() ? i18n.t('say.again') : i18n.t('say.try') }} <app-cost action="transcribe" />
           </button>
         }
         @if (speech.canSpeak) {
           <button type="button" class="say-btn ghost" (click)="listen(target())">
-            @if (speech.preparingText() === target()) { <span class="spinner sm" aria-hidden="true"></span> } @else { <app-icon [name]="speech.speakingText() === target() ? 'stop' : 'volume'" [size]="15" /> } {{ i18n.t('natural.listen') }}
+            @if (speech.preparingText() === target()) { <app-voice-prep [size]="15" /> } @else { <app-icon [name]="speech.speakingText() === target() ? 'stop' : 'volume'" [size]="15" /> } {{ i18n.t('natural.listen') }}
           </button>
         }
       </div>
@@ -91,6 +92,8 @@ export class SayAgainComponent {
   private auth = inject(AuthService);
   result = signal<{ words: SaidWord[]; score: number } | null>(null);
   error = signal<string | null>(null);
+  /** Cette phrase attend sa transcription (le bouton le montre, pas celui des autres phrases). */
+  asking = signal(false);
 
   listen(text: string) {
     if (this.speech.speakingText() === text) { this.speech.stopSpeaking(); return; }
@@ -100,11 +103,14 @@ export class SayAgainComponent {
   async tryIt() {
     this.error.set(null);
     this.speech.stopSpeaking();
+    this.asking.set(true);
     try {
       // Pas de contexte ici : la transcription ne doit pas « deviner » la phrase attendue.
       await this.speech.listen(this.language(), heard => this.result.set(compareSpoken(this.target(), heard)));
     } catch (e) {
       this.error.set((e as Error).message);
+    } finally {
+      this.asking.set(false);
     }
   }
 }

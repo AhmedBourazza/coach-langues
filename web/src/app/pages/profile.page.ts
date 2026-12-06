@@ -130,13 +130,13 @@ import { ThemeService } from '../core/theme';
         <p class="muted small"><a routerLink="/confidentialite">{{ i18n.t('profile.privacyLink') }}</a></p>
       </div>
     } @else {
-      <div class="profile-page" aria-busy="true">
+      <div class="profile-page" role="status" [attr.aria-label]="i18n.t('load.profile')">
         <div class="profile-hero">
-          <span class="skeleton sk-circle" style="width:72px;height:72px"></span>
-          <div style="flex:1"><div class="skeleton sk-title"></div><div class="skeleton sk-line w-50"></div></div>
+          <span class="skeleton sk-circle sk-avatar" aria-hidden="true"></span>
+          <div class="sk-grow" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line w-50"></div></div>
         </div>
         @for (i of [1, 2]; track i) {
-          <div class="profile-section"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-90"></div><div class="skeleton sk-line w-70"></div></div>
+          <div class="profile-section" aria-hidden="true"><div class="skeleton sk-line w-30"></div><div class="skeleton sk-line w-90"></div><div class="skeleton sk-line w-70"></div></div>
         }
       </div>
     }

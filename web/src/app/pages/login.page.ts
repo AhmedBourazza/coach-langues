@@ -5,10 +5,11 @@ import { AuthService } from '../core/auth.service';
 import { apiError } from '../core/models';
 import { I18n } from '../core/i18n';
 import { GoogleButtonComponent } from '../core/google-button.component';
+import { BusyIconComponent } from '../core/wait-icons.component';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, GoogleButtonComponent],
+  imports: [FormsModule, RouterLink, GoogleButtonComponent, BusyIconComponent],
   template: `
     <section class="auth-page">
       <div class="poster">
@@ -51,7 +52,8 @@ import { GoogleButtonComponent } from '../core/google-button.component';
         @if (error()) { <p class="error">{{ error() }}</p> }
 
         <button class="primary" type="submit" [disabled]="loading() || f.invalid || (mode() === 'register' && !acceptTerms)">
-          @if (loading()) { <span class="spinner" aria-hidden="true"></span> } @else { {{ mode() === 'login' ? i18n.t('login.submitLogin') : i18n.t('login.submitRegister') }} }
+          @if (loading()) { <app-busy-icon kind="key" /> {{ mode() === 'login' ? i18n.t('login.entering') : i18n.t('login.creating') }} }
+          @else { {{ mode() === 'login' ? i18n.t('login.submitLogin') : i18n.t('login.submitRegister') }} }
         </button>
       </form>
 
