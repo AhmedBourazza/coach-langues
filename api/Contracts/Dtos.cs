@@ -27,6 +27,8 @@ public record LegalInfoDto(
     string TermsVersion, int InactiveAccountDays, bool AiProviderMayTrain = false, bool DemoEnabled = false,
     string? GoogleClientId = null);
 
+public record VerifyEmailRequest([Required, MaxLength(200)] string Token);
+
 public record LoginRequest([Required, MaxLength(254)] string Email, [Required, MaxLength(128)] string Password);
 
 public record AuthResponse(string Token, ProfileDto Profile);
@@ -34,12 +36,12 @@ public record AuthResponse(string Token, ProfileDto Profile);
 public record ProfileDto(
     Guid Id, string Email, string DisplayName,
     string? NativeLanguage, string? TargetLanguage, CefrLevel Level, string? Goal,
-    bool IsPremium, bool OnboardingDone, bool IsDemo = false, bool HasPassword = true, bool HasGoogle = false)
+    bool IsPremium, bool OnboardingDone, bool IsDemo = false, bool HasPassword = true, bool HasGoogle = false, bool EmailVerified = true)
 {
     public static ProfileDto From(User u) => new(
         u.Id, u.Email, u.DisplayName, u.NativeLanguage, u.TargetLanguage, u.Level, u.Goal,
         u.IsPremium, u.NativeLanguage is not null && u.TargetLanguage is not null, u.IsDemo,
-        u.PasswordHash != "", u.GoogleSubject is not null);
+        u.PasswordHash != "", u.GoogleSubject is not null, u.EmailVerified || u.IsDemo);
 }
 
 public record UpdateProfileRequest(

@@ -26,6 +26,19 @@ public class ProfileController(AppDbContext db) : ControllerBase
         return ProfileDto.From(user);
     }
 
+    /// <summary>Renvoie le lien de vérification de l'adresse email (3 par heure et par compte).</summary>
+    [HttpPost("resend-verification")]
+    [EnableRateLimiting("email")]
+    public async Task<IActionResult> ResendVerification([FromServices] EmailVerification verification, CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([User.UserId()], ct);
+        if (user is null) return Unauthorized();
+        if (user.EmailVerified || user.IsDemo) return NoContent(); // rien à vérifier
+        if (!await verification.SendAsync(user, ApiText.LanguageOf(HttpContext), ct))
+            return StatusCode(503, new { message = "L'email n'a pas pu être envoyé. Réessaie plus tard.", code = "email_unavailable" });
+        return NoContent();
+    }
+
     [HttpPut]
     public async Task<ActionResult<ProfileDto>> Update(UpdateProfileRequest req)
     {

@@ -31,6 +31,7 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
         foreach (var action in new[] { "scene_message", "scene_summary", "game_start", "game_turn", "transcribe", "call_10s", "call_correction" })
             builder.UseSetting($"Credits:Costs:{action}", "0");
         builder.UseSetting("Google:ClientId", "client-de-test.apps.googleusercontent.com");
+        builder.UseSetting("App:PublicUrl", "https://replique.test");
         builder.UseSetting("Privacy:BackgroundCleanup", "false"); // les tests lancent le nettoyage eux-mêmes
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         // Les tests provoquent volontairement des erreurs de base (doublons, contraintes) : pas de bruit dans la sortie.
@@ -45,6 +46,8 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
             services.AddScoped<ICoachAiService, FakeCoachAiService>();
             services.RemoveAll<ILiveVoiceClient>();
             services.AddSingleton<ILiveVoiceClient>(LiveVoice);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
             services.RemoveAll<IGoogleTokenValidator>();
             services.AddSingleton<IGoogleTokenValidator>(new FakeGoogleTokenValidator());
         });
@@ -59,6 +62,9 @@ public sealed class ApiFactory(string connectionString, int aiPerMinute = 1000, 
 
     /// <summary>Faux Gemini Live (consignes reçues consultables).</summary>
     public FakeLiveVoiceClient LiveVoice { get; } = new();
+
+    /// <summary>Faux fournisseur d'emails (emails « envoyés » consultables).</summary>
+    public FakeEmailSender Emails { get; } = new();
 
     /// <summary>Accès direct à la base, pour préparer ou vérifier des données.</summary>
     public async Task WithDbAsync(Func<AppDbContext, Task> action)
@@ -77,5 +83,28 @@ public class FakeGoogleTokenValidator : IGoogleTokenValidator
     {
         var p = idToken.Split('|');
         return Task.FromResult(p.Length == 4 ? new GoogleIdentity(p[0], p[1], p[2] == "1", p[3]) : null);
+    }
+}
+
+/// <summary>Faux fournisseur d'emails : garde les messages ; Fail = true simule une panne.</summary>
+public class FakeEmailSender : IEmailSender
+{
+    public System.Collections.Concurrent.ConcurrentQueue<EmailMessage> Sent { get; } = new();
+    public bool Fail { get; set; }
+    public bool Enabled => true;
+
+    public Task<bool> SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        if (Fail) return Task.FromResult(false);
+        Sent.Enqueue(message);
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Le jeton du dernier lien de vérification envoyé à cette adresse.</summary>
+    public string LastToken(string to)
+    {
+        var text = Sent.Last(m => m.To == to).Text;
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"verifier-email\?token=(\S+)");
+        return Uri.UnescapeDataString(m.Groups[1].Value);
     }
 }

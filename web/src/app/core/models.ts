@@ -13,6 +13,8 @@ export interface Profile {
   isDemo?: boolean;
   hasPassword?: boolean;
   hasGoogle?: boolean;
+  /** Faux tant que le lien reçu par email n'a pas été ouvert (inscription par mot de passe). */
+  emailVerified?: boolean;
 }
 
 export interface AuthResponse {

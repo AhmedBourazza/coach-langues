@@ -36,6 +36,8 @@ public static partial class ApiText
         ("La dictée n'est pas disponible dans ce navigateur. Essaie Chrome ou Edge.", "Dictation isn't available in this browser. Try Chrome or Edge.", "الإملاء الصوتي غير متاح في هذا المتصفح. جرّب Chrome أو Edge."),
         ("Le service est très sollicité, réessaie dans un instant.", "The service is busy, try again in a moment.", "الخدمة مزدحمة، أعد المحاولة بعد قليل."),
         ("Le service est indisponible pour le moment.", "The service is unavailable right now.", "الخدمة غير متاحة حاليًا."),
+        ("Lien invalide ou expiré. Demande un nouveau lien depuis ton profil.", "Invalid or expired link. Ask for a new link from your profile.", "رابط غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من ملفك الشخصي."),
+        ("L'email n'a pas pu être envoyé. Réessaie plus tard.", "The email couldn't be sent. Try again later.", "تعذّر إرسال البريد الإلكتروني. حاول مرة أخرى لاحقًا."),
         ("Ce message ne peut pas être traité. Essaie de reformuler.", "This message can't be processed. Try rephrasing it.", "لا يمكن معالجة هذه الرسالة. حاول إعادة صياغتها."),
         ("Réponse invalide, réessaie.", "Invalid response, try again.", "رد غير صالح، أعد المحاولة."),
         ("Réponse vide, réessaie.", "Empty response, try again.", "رد فارغ، أعد المحاولة."),

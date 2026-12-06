@@ -11,7 +11,8 @@ namespace CoachLangues.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [EnableRateLimiting("auth")]
-public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher, LoginGuard guard, ILogger<AuthController> logger) : ControllerBase
+public class AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<User> hasher, LoginGuard guard,
+    EmailVerification verification, ILogger<AuthController> logger) : ControllerBase
 {
     // Hash factice : vérifié quand l'email n'existe pas, pour que la réponse prenne le même temps
     // et ne révèle pas si un compte existe.
@@ -46,7 +47,33 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
             return Conflict(new { message = "Un compte existe déjà avec cet email." });
         }
 
+        // Lien de vérification par email : un échec d'envoi ne bloque pas l'inscription (renvoi possible depuis le profil).
+        try
+        {
+            await verification.SendAsync(user, ApiText.LanguageOf(HttpContext), HttpContext.RequestAborted);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Email de vérification non envoyé à l'inscription");
+        }
+
         return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
+    }
+
+    /// <summary>Confirme l'adresse email avec le lien reçu (sans connexion : le lien peut être ouvert sur un autre appareil).</summary>
+    [HttpPost("verify-email")]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailRequest req, CancellationToken ct)
+    {
+        var userId = verification.Validate(req.Token, id => db.Users.Where(u => u.Id == id).Select(u => u.Email).SingleOrDefault());
+        var user = userId is { } id ? await db.Users.FindAsync([id], ct) : null;
+        if (user is null)
+            return BadRequest(new { message = "Lien invalide ou expiré. Demande un nouveau lien depuis ton profil.", code = "invalid_link" });
+        if (!user.EmailVerified)
+        {
+            user.EmailVerified = true;
+            await db.SaveChangesAsync(ct);
+        }
+        return NoContent();
     }
 
     /// <summary>

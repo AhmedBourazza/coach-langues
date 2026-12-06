@@ -34,6 +34,13 @@ services:
       # Transcription de la voix (Whisper) : clé à saisir dans Render, jamais dans le dépôt.
       - key: Speech__WhisperApiKey
         sync: false
+      # Emails (vérification de l'adresse à l'inscription) : Brevo. Clé et expéditeur à saisir dans Render.
+      - key: Brevo__ApiKey
+        sync: false
+      - key: Email__From
+        sync: false
+      - key: App__PublicUrl
+        value: "https://replique-jf4q.onrender.com"
       - key: Corrections__Samples
         value: "1"
       - key: Legal__AiProviderMayTrain

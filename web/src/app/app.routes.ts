@@ -22,6 +22,8 @@ export const routes: Routes = [
   { path: 'vocabulaire', canActivate: [appGuard], loadComponent: () => import('./pages/vocabulary.page').then(m => m.VocabularyPage) },
   { path: 'profil', canActivate: [appGuard], loadComponent: () => import('./pages/profile.page').then(m => m.ProfilePage) },
   { path: 'compte', redirectTo: 'profil' }, // ancienne adresse
+  // Lien de vérification reçu par email : accessible connecté ou non.
+  { path: 'verifier-email', loadComponent: () => import('./pages/verify-email.page').then(m => m.VerifyEmailPage) },
   // Pages légales : accessibles à tous, connecté ou non.
   { path: 'confidentialite', data: { doc: 'privacy' }, loadComponent: () => import('./pages/legal/privacy.page').then(m => m.LegalDocPage) },
   { path: 'conditions', data: { doc: 'terms' }, loadComponent: () => import('./pages/legal/privacy.page').then(m => m.LegalDocPage) },

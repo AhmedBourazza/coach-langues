@@ -118,13 +118,13 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 184 tests sur un PostgreSQL jetable (Docker doit être démarré)
+dotnet test                          # API : 196 tests sur un PostgreSQL jetable (Docker doit être démarré)
 cd web; npm run test:ci              # Front : 42 tests dans Chrome sans interface
 ```
 
 - **API** (`tests/CoachLangues.Api.Tests`) : l'API réelle en mémoire, une base PostgreSQL neuve par classe de tests
   (Testcontainers) et un faux coach à la place de Gemini (gratuit, sans clé, réponses identiques à chaque fois).
-  Couvre comptes (dont connexion Google et rattachement), accès privé, conversation et critique, crédits et plafonds
+  Couvre comptes (dont connexion Google et rattachement, vérification de l'email), accès privé, conversation et critique, crédits et plafonds
   (concurrence comprise), démo, appels vocaux (faux Gemini Live : ticket à usage unique, un appel à la fois, paiement
   par tranche), jeux, voix, corrections, contrôle de langue, isolation entre utilisateurs, carnet et répétition
   espacée, limites de débit, confidentialité, migrations à jour et contraintes de la base.
@@ -143,7 +143,7 @@ api/
   Services/      ICoachAiService + CoachPrompt, GeminiCoachService, ClaudeCoachService, Corrections, LanguageGuard,
                  Credits (crédits et plafonds), DemoGuard (démo par connexion, anti-robot), Games/WordGames/Voicemail/GamePool,
                  SpeechTranscriber (Whisper, Gemini en secours), SpeechSynthesizer (voix naturelle), AiUsageLog,
-                 LoginGuard, Privacy (nettoyage), TokenService (JWT)
+                 Email (Brevo, lien de vérification signé), LoginGuard, Privacy (nettoyage), TokenService (JWT)
   Services/Live/ Appels vocaux : CallRelay (relais navigateur ⇄ Gemini Live), CallGuard (ticket unique, un appel à la fois),
                  CallTicketService, GeminiLiveClient
 web/src/app/
@@ -174,7 +174,11 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 
 - Pages publiques : `/confidentialite`, `/conditions`, `/mentions-legales`, liées dans le pied de page de chaque écran.
 - Inscription : acceptation des conditions obligatoire (date et version enregistrées), 15 ans minimum.
-- Connexion Google sur un compte inscrit par mot de passe : l'email n'ayant jamais été vérifié, le mot de passe est
+- Vérification de l'email : à l'inscription par mot de passe, un lien signé (HMAC, 24 h, lié à l'adresse du compte,
+  sans table) est envoyé par Brevo ; il ouvre `/verifier-email` et passe `Users.EmailVerified` à vrai. Renvoi depuis le
+  profil (3 par heure). Un échec d'envoi ne bloque pas l'inscription. Sans `Brevo__ApiKey`, rien ne part (en
+  développement, l'email s'affiche dans le journal de l'API).
+- Connexion Google sur un compte inscrit par mot de passe dont l'email n'a pas été vérifié : le mot de passe est
   effacé au rattachement (quelqu'un a pu s'inscrire avec l'email d'un autre) ; `Users.EmailVerified` passe à vrai.
   Les sessions déjà ouvertes avec ce mot de passe sont révoquées : chaque jeton porte le tampon de sécurité du compte
   (`Users.SecurityStamp`), vérifié à chaque requête ; il change à ce moment-là.
@@ -193,8 +197,9 @@ tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 - `Dockerfile` : une seule image, l'API sert aussi le site Angular.
 - `render.yaml` : service web Render (offre gratuite, Francfort), vérification sur `/health`.
 - Base PostgreSQL hébergée (ex. Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
-- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Legal__ContactEmail`
-  (`Jwt__Key` est générée par Render).
+- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Legal__ContactEmail`,
+  `Brevo__ApiKey` et `Email__From` (adresse d'expéditeur validée dans Brevo) ; `Jwt__Key` est générée par Render.
+  `App__PublicUrl` (adresse publique du site) sert à construire les liens envoyés par email.
 - Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire avec `Credits__DemoDaily` crédits par jour, effacé
   après 24 h ; au plus `Demo__MaxPerIpPerDay` démos par connexion et par jour.
 - Plafonds par jour pour protéger le budget du modèle : `Credits__GlobalDaily` pour tout le site et
@@ -226,6 +231,5 @@ Mesures locales (PostgreSQL 16 dans Docker, poste de développement) :
 ## Prochaines étapes
 
 - Réponses affichées au fur et à mesure (streaming)
-- Vérification de l'email à l'inscription (lien envoyé par email) ; en attendant, seul le rattachement Google prouve l'email
 - Widget anti-robot (Turnstile) côté front pour la démo, si `Captcha:Provider` est activé
 - Paiement

@@ -101,6 +101,17 @@ if (string.Equals(builder.Configuration["Captcha:Provider"], "turnstile", String
 else
     builder.Services.AddSingleton<IHumanCheck, NoHumanCheck>();
 builder.Services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
+// Emails transactionnels (vérification d'adresse) : Brevo dès que Brevo:ApiKey est renseignée, sinon aucun envoi.
+builder.Services.AddHttpClient(BrevoEmailSender.HttpClientName, c =>
+{
+    c.BaseAddress = new Uri("https://api.brevo.com/");
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+if (!string.IsNullOrWhiteSpace(config["Brevo:ApiKey"]))
+    builder.Services.AddSingleton<IEmailSender, BrevoEmailSender>();
+else
+    builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+builder.Services.AddSingleton<EmailVerification>();
 // Transcription de la voix (Whisper, API compatible OpenAI) : délai court, pas de nouvel essai,
 // le moteur de secours prend le relais en cas d'échec.
 builder.Services.AddHttpClient(SpeechTranscriber.HttpClientName, c =>
@@ -160,6 +171,10 @@ builder.Services.AddRateLimiter(o =>
             TokenLimit = 40, TokensPerPeriod = 40, ReplenishmentPeriod = TimeSpan.FromMinutes(1),
             QueueLimit = 0, AutoReplenishment = true,
         }));
+    // "email" : renvoi du lien de vérification, 3 par heure et par compte (chaque envoi coûte et peut servir à spammer).
+    o.AddPolicy("email", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(http),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
         ClientIp(http),
         _ => new FixedWindowRateLimiterOptions
