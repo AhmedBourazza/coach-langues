@@ -29,6 +29,7 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         using var ws = await ConnectAsync(Factory, ticket.Ticket);
         var ready = await ReceiveJsonAsync(ws);
         Assert.Equal("ready", ready.GetProperty("type").GetString());
+        Assert.True(ready.GetProperty("patienceMs").GetInt32() > 0); // silence attendu avant la réponse, affiché pendant les pauses
 
         // Le partenaire parle en premier, sans attendre l'apprenant : il reprend sa dernière question.
         var opening = (await ReceiveUntilAsync(ws, "turn")).Last().Json!.Value;
@@ -46,9 +47,15 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal("Sure, one pizza coming!", turn.GetProperty("partner").GetString());
         var correction = received.Last().Json!.Value;
         Assert.Equal(FakeCoachAiService.FixedFragment, correction.GetProperty("corrections")[0].GetProperty("corrected").GetString());
+        Assert.True(turn.GetProperty("checking").GetBoolean());
+        // Tour de parole annoncé au navigateur : le partenaire prépare sa réplique avant sa voix, puis rend la parole.
+        var thinking = received.FindIndex(m => m.Json?.GetProperty("type").GetString() == "thinking");
+        Assert.InRange(thinking, 0, received.FindIndex(m => m.Audio is { Length: 4800 }));
 
         await ws.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
-        var ended = (await ReceiveUntilAsync(ws, "ended")).Last().Json!.Value;
+        var closing = await ReceiveUntilAsync(ws, "ended");
+        Assert.Contains(received.Concat(closing), m => m.Json?.GetProperty("type").GetString() == "listening");
+        var ended = closing.Last().Json!.Value;
         Assert.Equal("hangup", ended.GetProperty("reason").GetString());
 
         // Tout est dans le script, avec la correction, et la durée est comptée.
@@ -331,10 +338,35 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var frames = await ReceiveUntilAsync(ws, "turn"); // réplique d'ouverture du partenaire
         await ws.SendAsync(new byte[3200], WebSocketMessageType.Binary, true, CancellationToken.None);
         frames.AddRange(await ReceiveUntilAsync(ws, waitCorrection ? "correction" : "turn"));
-        if (!waitCorrection) await Task.Delay(500); // laisse le temps à une correction (qui ne doit pas venir)
+        if (!waitCorrection) await Task.Delay(500); // laisse le temps à une correction (qui ne doit pas être faite)
         await ws.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
         frames.AddRange(await ReceiveUntilAsync(ws, "ended"));
         return frames;
+    }
+
+    [Fact]
+    public async Task En_raccrochant_les_dernieres_phrases_sont_corrigees_avant_la_fin_de_l_appel()
+    {
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Fake:CheckLineDelayMs"] = "1500" });
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync();
+
+        // Raccroché juste après la phrase, pendant que le stylo rouge la relit encore.
+        var frames = await OneTurnCallAsync(factory, user, session.Id, waitCorrection: false);
+
+        var types = frames.Select(f => f.Json?.GetProperty("type").GetString()).ToList();
+        var closing = types.IndexOf("closing");
+        var correction = types.IndexOf("correction");
+        Assert.InRange(closing, 0, correction);             // le navigateur sait que l'appel se termine sur une relecture
+        Assert.InRange(correction, 0, types.IndexOf("ended")); // la correction arrive avant la fin : bilan complet
+        var fix = frames[correction].Json!.Value;
+        Assert.False(fix.TryGetProperty("skipped", out _));
+        Assert.Equal(FakeCoachAiService.FixedFragment, fix.GetProperty("corrections")[0].GetProperty("corrected").GetString());
+        // … et elle est déjà dans la conversation quand le script est rechargé.
+        var reloaded = await user.GetAsync<Contracts.SessionDto>($"/api/sessions/{session.Id}");
+        var spoken = reloaded.Messages.Single(m => m.Role == ChatRole.User && m.Content.Contains("a pizza"));
+        Assert.False(spoken.Unchecked);
+        Assert.Equal(FakeCoachAiService.FixedFragment, Assert.Single(spoken.Corrections).Corrected);
     }
 
     [Fact]
@@ -359,7 +391,12 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
         var frames = await OneTurnCallAsync(factory, user, session.Id, waitCorrection: false);
 
-        Assert.DoesNotContain(frames, f => f.Json?.GetProperty("type").GetString() == "correction");
+        // Le navigateur est prévenu qu'aucune correction ne viendra : la phrase n'est ni corrigée ni déclarée sans faute.
+        var turn = frames.Last(f => f.Json?.GetProperty("type").GetString() == "turn").Json!.Value;
+        Assert.True(turn.GetProperty("checking").GetBoolean());
+        var notice = Assert.Single(frames, f => f.Json?.GetProperty("type").GetString() == "correction").Json!.Value;
+        Assert.True(notice.GetProperty("skipped").GetBoolean());
+        Assert.Equal(0, notice.GetProperty("corrections").GetArrayLength());
         var reloaded = await user.GetAsync<Contracts.SessionDto>($"/api/sessions/{session.Id}");
         Assert.Contains(reloaded.Messages, m => m.Role == ChatRole.User && m.Content.Contains("a pizza"));
         await factory.WithDbAsync(async db => Assert.Equal(1, await db.CreditSpends.SumAsync(c => c.Amount)));

@@ -27,6 +27,19 @@ public interface ITextToSpeech
     Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct);
 }
 
+/// <summary>Moteur de voix capable d'envoyer l'audio par morceaux pendant qu'il le génère (répliques d'appel).</summary>
+public interface IStreamingTextToSpeech : ITextToSpeech
+{
+    /// <summary>La voix de cette langue peut être lue en flux.</summary>
+    bool CanStream(string language);
+
+    /// <summary>
+    /// PCM 16 bits mono à 24 kHz, par morceaux dès qu'ils sont prêts. Aucun morceau si le service est indisponible :
+    /// l'appelant essaie alors la génération en une fois, puis le moteur suivant. Ne lève pas d'erreur du service.
+    /// </summary>
+    IAsyncEnumerable<byte[]> StreamAsync(string text, string language, CancellationToken ct);
+}
+
 /// <summary>Voix Gemini (modèle TTS de l'API Gemini).</summary>
 /// <remarks>Un refus « trop de requêtes » met ce moteur en pause une minute (pas le compte Gemini : la conversation a
 /// ses propres limites).</remarks>
@@ -161,7 +174,7 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
 /// WaveNet ou Standard, 1 M Neural2 ou Chirp 3 HD), puis facturation au caractère. Voix par langue dans
 /// « GoogleTts:Voices:{langue} » (nom complet, ex. « fr-FR-Wavenet-F » ou « fr-FR-Chirp3-HD-Kore »).
 /// </summary>
-public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GoogleCloudTextToSpeech> logger, QuotaGuard? quotas = null) : ITextToSpeech
+public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GoogleCloudTextToSpeech> logger, QuotaGuard? quotas = null) : IStreamingTextToSpeech
 {
     public const string HttpClientName = "google-tts";
     private const int SampleRate = 24000;
@@ -198,12 +211,143 @@ public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLo
         _ => config.GetValue("Pricing:GoogleTts:Wavenet", 4.0), // WaveNet et Standard
     };
 
+    /// <summary>La langue de la voix choisie (ex. « fr-FR » pour « fr-FR-Wavenet-F »), sinon celle de l'apprenant.</summary>
+    private static string LocaleOf(string? voice, string language) =>
+        voice is not null && voice.Split('-') is { Length: >= 3 } parts ? $"{parts[0]}-{parts[1]}" : Locales.GetValueOrDefault(language, language);
+
+    // ---------- Lecture en flux (gRPC StreamingSynthesize, voix Chirp 3 HD seulement) ----------
+
+    /// <summary>Un client gRPC par clé, partagé : la connexion reste ouverte d'une phrase à l'autre.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Google.Cloud.TextToSpeech.V1.TextToSpeechClient> StreamClients = new();
+
+    /// <summary>Passe à true si le service refuse la lecture en flux pour de bon (clé, droits) : génération en une fois.</summary>
+    private static volatile bool _streamingRefused;
+
+    private TimeSpan FirstChunkTimeout => TimeSpan.FromMilliseconds(config.GetValue("GoogleTts:StreamFirstChunkTimeoutMs", 2500));
+
+    public bool CanStream(string language) =>
+        IsConfigured && !_streamingRefused && config.GetValue("GoogleTts:Streaming", true)
+        && VoiceFor(language) is { } voice && voice.Contains("Chirp3-HD");
+
+    public async IAsyncEnumerable<byte[]> StreamAsync(string text, string language,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        if (!CanStream(language)) yield break;
+        var voice = VoiceFor(language)!;
+        using var guard = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        guard.CancelAfter(FirstChunkTimeout);
+        var call = await OpenStreamAsync(voice, LocaleOf(voice, language), text, guard.Token, ct);
+        if (call is null) yield break;
+        try
+        {
+            var responses = call.GetResponseStream().GetAsyncEnumerator(guard.Token);
+            byte[] odd = [];
+            var first = true;
+            while (await NextAsync(responses, voice, ct) is { } audio)
+            {
+                if (first)
+                {
+                    first = false;
+                    guard.CancelAfter(Timeout.Infinite); // le son arrive : plus de délai
+                    usageLog.Record(new AiUsage
+                    {
+                        Action = "tts", Model = voice, Provider = ProviderSettings.GoogleTtsAccount,
+                        Characters = text.Length, CostUsd = usageLog.CharacterCost(text.Length, PricePerMillion(voice)),
+                    });
+                }
+                // Échantillons de 16 bits : un octet isolé attend le morceau suivant.
+                var pcm = odd.Length == 0 ? audio : [.. odd, .. audio];
+                odd = pcm.Length % 2 == 0 ? [] : pcm[^1..];
+                if (pcm.Length - odd.Length > 0) yield return pcm[..^odd.Length];
+            }
+        }
+        finally
+        {
+            call.GrpcCall.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Ouvre le flux et envoie la configuration et le texte ; null si le service refuse ou tarde (<paramref name="callToken"/>
+    /// expire). Seule l'annulation de <paramref name="ct"/> (réplique interrompue) remonte.
+    /// </summary>
+    private async Task<Google.Cloud.TextToSpeech.V1.TextToSpeechClient.StreamingSynthesizeStream?> OpenStreamAsync(
+        string voice, string locale, string text, CancellationToken callToken, CancellationToken ct)
+    {
+        Google.Cloud.TextToSpeech.V1.TextToSpeechClient.StreamingSynthesizeStream? call = null;
+        try
+        {
+            var client = StreamClients.GetOrAdd(ApiKey!, key => new Google.Cloud.TextToSpeech.V1.TextToSpeechClientBuilder { ApiKey = key }.Build());
+            call = client.StreamingSynthesize(Google.Api.Gax.Grpc.CallSettings.FromCancellationToken(callToken));
+            await call.WriteAsync(new Google.Cloud.TextToSpeech.V1.StreamingSynthesizeRequest
+            {
+                StreamingConfig = new Google.Cloud.TextToSpeech.V1.StreamingSynthesizeConfig
+                {
+                    Voice = new Google.Cloud.TextToSpeech.V1.VoiceSelectionParams { Name = voice, LanguageCode = locale },
+                    StreamingAudioConfig = new Google.Cloud.TextToSpeech.V1.StreamingAudioConfig
+                    {
+                        AudioEncoding = Google.Cloud.TextToSpeech.V1.AudioEncoding.Pcm, SampleRateHertz = SampleRate,
+                    },
+                },
+            });
+            await call.WriteAsync(new Google.Cloud.TextToSpeech.V1.StreamingSynthesizeRequest
+            {
+                Input = new Google.Cloud.TextToSpeech.V1.StreamingSynthesisInput { Text = text },
+            });
+            await call.WriteCompleteAsync();
+            return call;
+        }
+        catch (Exception ex)
+        {
+            call?.GrpcCall.Dispose();
+            ct.ThrowIfCancellationRequested();
+            Refused(ex, voice);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Morceau suivant ; null à la fin du flux, ou si le service échoue ou tarde (l'erreur est journalisée). Seule
+    /// l'annulation de <paramref name="ct"/> (réplique interrompue) remonte.
+    /// </summary>
+    private async Task<byte[]?> NextAsync(IAsyncEnumerator<Google.Cloud.TextToSpeech.V1.StreamingSynthesizeResponse> responses, string voice, CancellationToken ct)
+    {
+        try
+        {
+            while (await responses.MoveNextAsync())
+                if (responses.Current.AudioContent.Length > 0) return responses.Current.AudioContent.ToByteArray();
+            return null;
+        }
+        catch (Exception ex)
+        {
+            ct.ThrowIfCancellationRequested();
+            Refused(ex, voice);
+            return null;
+        }
+    }
+
+    private void Refused(Exception ex, string voice)
+    {
+        var status = (ex as Grpc.Core.RpcException)?.StatusCode;
+        switch (status)
+        {
+            case Grpc.Core.StatusCode.ResourceExhausted:
+                quotas?.MarkRateLimited(Name);
+                break;
+            case Grpc.Core.StatusCode.Unauthenticated or Grpc.Core.StatusCode.PermissionDenied or Grpc.Core.StatusCode.Unimplemented:
+                _streamingRefused = true;
+                logger.LogWarning("Lecture en flux refusée par Google Cloud ({Status}) : voix générée en une fois désormais", status);
+                return;
+        }
+        var reason = status is Grpc.Core.StatusCode.Cancelled || ex is OperationCanceledException ? "trop lente" : status?.ToString() ?? ex.Message;
+        logger.LogWarning("Voix Google Cloud en flux indisponible ({Error}, voix {Voice}) : génération en une fois", reason, voice);
+    }
+
     public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
     {
         if (!IsConfigured) return null;
         var voice = VoiceFor(language);
-        // La langue de la voix choisie (ex. « fr-FR » pour « fr-FR-Wavenet-F »), sinon celle de l'apprenant.
-        var locale = voice is not null && voice.Split('-') is { Length: >= 3 } parts ? $"{parts[0]}-{parts[1]}" : Locales.GetValueOrDefault(language, language);
+        var locale = LocaleOf(voice, language);
         var voiceNode = new JsonObject { ["languageCode"] = locale };
         if (voice is not null) voiceNode["name"] = voice;
         var body = new JsonObject

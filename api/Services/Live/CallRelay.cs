@@ -24,6 +24,9 @@ public class CallRelay(
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Corrections lancées pendant l'appel : la fin de l'appel attend les dernières (avec une limite).</summary>
+    private readonly List<Task> _corrections = [];
+
     /// <summary>Durée d'une tranche d'appel payée d'avance (unité de l'action « call_10s »).</summary>
     public const int SliceSeconds = 10;
 
@@ -63,7 +66,8 @@ public class CallRelay(
         var partner = new StringBuilder();
         var endReason = "hangup";
 
-        await sender.JsonAsync(new { type = "ready", maxSeconds, role = session.Scenario.Title });
+        // patienceMs : silence attendu avant que le partenaire réponde (le navigateur l'affiche pendant les pauses).
+        await sender.JsonAsync(new { type = "ready", maxSeconds, role = session.Scenario.Title, patienceMs = setup.SilenceMs });
 
         await using (call)
         {
@@ -108,6 +112,12 @@ public class CallRelay(
                         case LiveInterrupted:
                             await sender.JsonAsync(new { type = "interrupted" });
                             break;
+                        case LiveThinking:
+                            await sender.JsonAsync(new { type = "thinking" });
+                            break;
+                        case LiveListening:
+                            await sender.JsonAsync(new { type = "listening" });
+                            break;
                         case LiveTurnComplete:
                             await SaveTurnAsync(session, learner, partner, sender);
                             break;
@@ -132,9 +142,9 @@ public class CallRelay(
         }
 
         // Ce qui a été dit avant la coupure est conservé.
+        var seconds = (int)Math.Ceiling(clock.Elapsed.TotalSeconds);
         await SaveTurnAsync(session, learner, partner, sender);
 
-        var seconds = (int)Math.Ceiling(clock.Elapsed.TotalSeconds);
         session.CallSeconds += seconds;
         await db.SaveChangesAsync(CancellationToken.None);
 
@@ -152,8 +162,24 @@ public class CallRelay(
                 CostUsd = cost,
             });
 
+        await AwaitLastCorrectionsAsync(browser, sender);
         await sender.JsonAsync(new { type = "ended", reason = endReason, seconds });
         await CloseAsync(browser);
+    }
+
+    /// <summary>
+    /// Les dernières phrases sont peut-être encore au stylo rouge : le navigateur est prévenu (« closing ») et reçoit
+    /// leurs corrections avant la fin de l'appel, pour que le bilan et la conversation soient complets. Hors du temps
+    /// d'appel compté ; au-delà de la limite, les corrections finissent quand même d'être enregistrées dans le script.
+    /// </summary>
+    private async Task AwaitLastCorrectionsAsync(WebSocket browser, BrowserSender sender)
+    {
+        Task[] pending;
+        lock (_corrections) pending = _corrections.Where(t => !t.IsCompleted).ToArray();
+        if (pending.Length == 0 || browser.State != WebSocketState.Open) return;
+        await sender.JsonAsync(new { type = "closing" });
+        try { await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(config.GetValue("Calls:CorrectionWaitSeconds", 8))); }
+        catch (TimeoutException) { logger.LogInformation("Fin d'appel : {Count} correction(s) encore en cours", pending.Count(t => !t.IsCompleted)); }
     }
 
     /// <summary>
@@ -242,17 +268,26 @@ public class CallRelay(
             db.Messages.Add(new ChatMessage { SessionId = session.Id, Role = ChatRole.Assistant, Content = Clip(partnerText), CreatedAt = now.AddMilliseconds(1) });
         await db.SaveChangesAsync(CancellationToken.None);
 
-        await sender.JsonAsync(new { type = "turn", learner = learnerText, partner = partnerText, learnerMessageId = learnerMessage?.Id });
         // Les répliques très courtes (« Oui », « Merci ») ne valent pas un appel au correcteur.
-        if (learnerMessage is not null && CountWords(learnerText) >= config.GetValue("Calls:MinWordsToCorrect", 3))
-            _ = CorrectInBackgroundAsync(session.Id, session.UserId, learnerMessage.Id, learnerText, previousPartnerLine, sender);
+        // checking : une correction est en route pour cette phrase (le navigateur l'indique en attendant).
+        var checking = learnerMessage is not null && CountWords(learnerText) >= config.GetValue("Calls:MinWordsToCorrect", 3);
+        await sender.JsonAsync(new { type = "turn", learner = learnerText, partner = partnerText, learnerMessageId = learnerMessage?.Id, checking });
+        if (checking)
+        {
+            var correction = CorrectInBackgroundAsync(session.Id, session.UserId, learnerMessage!.Id, learnerText, previousPartnerLine, sender);
+            lock (_corrections) _corrections.Add(correction);
+        }
     }
 
     public static int CountWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
-    /// <summary>Correction au stylo rouge, sans ralentir l'appel (contexte de base séparé).</summary>
+    /// <summary>
+    /// Correction au stylo rouge, sans ralentir l'appel (contexte de base séparé). Sans correction possible (crédits,
+    /// erreur), le navigateur est prévenu (« skipped ») : la phrase n'est ni corrigée ni déclarée sans faute.
+    /// </summary>
     private async Task CorrectInBackgroundAsync(Guid sessionId, Guid userId, Guid messageId, string line, string? partnerLine, BrowserSender sender)
     {
+        var sent = false;
         try
         {
             using var scope = scopes.CreateScope();
@@ -276,10 +311,15 @@ public class CallRelay(
             await scopedDb.Messages.Where(m => m.Id == messageId)
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson).SetProperty(m => m.NaturalText, check.Natural));
             await sender.JsonAsync(new { type = "correction", messageId, corrections = check.Corrections, natural = check.Natural });
+            sent = true;
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Correction d'une phrase d'appel impossible");
+        }
+        finally
+        {
+            if (!sent) await sender.JsonAsync(new { type = "correction", messageId, corrections = Array.Empty<Correction>(), skipped = true });
         }
     }
 

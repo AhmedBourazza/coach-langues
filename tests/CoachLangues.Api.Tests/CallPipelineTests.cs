@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using CoachLangues.Api.Controllers;
@@ -95,9 +96,41 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal(["Oh! Hi. How are you today?"], PipelineVoiceClient.Sentences("Oh! Hi. How are you today?"));
     }
 
+    [Fact]
+    public void Les_phrases_sortent_pendant_l_ecriture_de_la_replique()
+    {
+        var splitter = new SentenceSplitter();
+        var found = new List<string>();
+        foreach (var c in "YOU: \"Oh! Hi there, welcome back. What can I get you today? Maybe a coffee?\"")
+        {
+            var sentences = splitter.Push(c.ToString()).ToList();
+            if (c == ' ' && found.Count == 0 && sentences.Count == 1)
+                Assert.Equal("Oh! Hi there, welcome back.", sentences[0]); // sortie dès l'espace qui suit le point
+            found.AddRange(sentences);
+        }
+        if (splitter.Flush() is { } last) found.Add(last);
+
+        Assert.Equal(["Oh! Hi there, welcome back.", "What can I get you today?", "Maybe a coffee?"], found);
+    }
+
+    [Fact]
+    public void Une_pause_annonce_la_fin_probable_avec_le_meme_audio_que_la_fin()
+    {
+        var detector = new SpeechDetector(silenceMs: 1000, earlyMs: 400);
+        var events = detector.Feed([.. Voice(500), .. Silence(500), .. Voice(500), .. Silence(1200)]);
+
+        Assert.Equal(
+            [typeof(SpeechDetector.Started), typeof(SpeechDetector.Paused), typeof(SpeechDetector.Resumed), typeof(SpeechDetector.Paused), typeof(SpeechDetector.Ended)],
+            events.Select(e => e.GetType()));
+        Assert.Equal(events.OfType<SpeechDetector.Paused>().Last().Pcm, events.OfType<SpeechDetector.Ended>().Single().Pcm);
+    }
+
     // ---------- Session de pipeline ----------
 
-    /// <summary>Faux moteurs : réponses fixes ; chaque étape peut être retenue par un verrou.</summary>
+    /// <summary>
+    /// Faux moteurs : réponses fixes, la réplique écrite mot à mot et la voix en deux morceaux par phrase ; chaque
+    /// étape peut être retenue par un verrou.
+    /// </summary>
     private sealed class FakeEngines : ICallEngines
     {
         public string Heard { get; set; } = "I want eat a pizza";
@@ -107,6 +140,8 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         public bool Mute { get; set; }
         public TaskCompletionSource? HearGate { get; set; }
         public TaskCompletionSource? SecondSentenceGate { get; set; }
+        /// <summary>Retient la fin de la réplique écrite après son premier mot « up! ».</summary>
+        public TaskCompletionSource? TextGate { get; set; }
         public List<int> HeardBytes { get; } = [];
         public List<string> Requests { get; } = [];
         public string? LastSystem { get; private set; }
@@ -119,18 +154,26 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
             return Heard;
         }
 
-        public Task<string> ReplyAsync(string system, string request, CancellationToken ct)
+        public async IAsyncEnumerable<string> ReplyAsync(string system, string request, [EnumeratorCancellation] CancellationToken ct)
         {
             LastSystem = system;
             lock (Requests) Requests.Add(request);
-            return ReplyError is { } e ? Task.FromException<string>(e) : Task.FromResult(Reply);
+            if (ReplyError is { } e) throw e;
+            await Task.Yield();
+            foreach (var word in Reply.Split(' '))
+            {
+                yield return word + " ";
+                if (word == "up!" && TextGate is { } gate) await gate.Task.WaitAsync(ct);
+            }
         }
 
-        public async Task<byte[]?> SpeakAsync(string text, string language, CancellationToken ct)
+        public async IAsyncEnumerable<byte[]> SpeakAsync(string text, string language, [EnumeratorCancellation] CancellationToken ct)
         {
             if (!text.StartsWith("Sure") && SecondSentenceGate is { } gate) await gate.Task.WaitAsync(ct);
             Interlocked.Increment(ref Spoken);
-            return Mute ? null : Pcm.Wav(new byte[4800], 24000);
+            if (Mute) yield break;
+            yield return new byte[2400];
+            yield return new byte[2400];
         }
     }
 
@@ -171,13 +214,101 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal("I want eat a pizza", Assert.IsType<LiveInputTranscript>(seen[0]).Text);
         Assert.Equal("Sure, one pizza coming right up! Anything to drink with that?",
             string.Concat(seen.OfType<LiveOutputTranscript>().Select(t => t.Text)));
-        Assert.Equal(2, Count<LiveAudio>(seen));
-        Assert.All(seen.OfType<LiveAudio>(), a => Assert.Equal(4800, a.Pcm24k.Length)); // PCM sans en-tête WAV
-        Assert.IsType<LiveTurnComplete>(seen[^1]);
+        Assert.Equal(4, Count<LiveAudio>(seen)); // deux phrases, chacune en deux morceaux
+        Assert.All(seen.OfType<LiveAudio>(), a => Assert.Equal(2400, a.Pcm24k.Length));
+        seen = await WaitForAsync(events, e => Count<LiveListening>(e) == 1);
+        Assert.IsType<LiveTurnComplete>(seen[^2]);
+        Assert.IsType<LiveListening>(seen[^1]); // la parole revient à l'apprenant
 
         Assert.StartsWith("CALL INSTRUCTIONS", engines.LastSystem);
         Assert.EndsWith(PipelineVoiceClient.SpeechNote, engines.LastSystem);
         Assert.Contains("LEARNER: I want eat a pizza", engines.Requests.Single());
+        await call.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task La_phrase_est_preparee_pendant_le_silence_mais_rien_n_est_envoye_avant_sa_fin()
+    {
+        var engines = new FakeEngines();
+        var (call, events) = await OpenAsync(engines);
+
+        await FeedAsync(call, Voice(600), Silence(500));               // 500 ms sur les 800 prévues
+        await WaitForAsync(events, _ => engines.Requests.Count == 1);  // transcrite, réplique demandée
+        await Task.Delay(150);
+        lock (events) Assert.Empty(events);
+
+        await FeedAsync(call, Silence(400));                           // fin de parole confirmée
+        var seen = await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 1);
+
+        Assert.Equal("I want eat a pizza", Assert.IsType<LiveInputTranscript>(seen[0]).Text);
+        Assert.Equal(4, Count<LiveAudio>(seen));
+        Assert.Single(engines.HeardBytes);
+        Assert.Single(engines.Requests);
+        await call.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Si_l_apprenant_reprend_pendant_le_silence_la_phrase_anticipee_est_abandonnee()
+    {
+        var engines = new FakeEngines();
+        var (call, events) = await OpenAsync(engines);
+
+        await FeedAsync(call, Voice(600), Silence(500));
+        await WaitForAsync(events, _ => engines.Requests.Count == 1);
+        await FeedAsync(call, Voice(600), Silence(1000));               // il n'avait pas fini
+        var seen = await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 1);
+
+        Assert.Single(seen.OfType<LiveInputTranscript>());
+        Assert.Equal(2, engines.HeardBytes.Count);
+        Assert.True(engines.HeardBytes[1] > engines.HeardBytes[0] + 600 * 32, "la phrase complète est transcrite à nouveau");
+        Assert.Equal(2, engines.Requests.Count);
+        await call.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task La_premiere_phrase_est_lue_avant_que_la_replique_soit_finie()
+    {
+        var engines = new FakeEngines { TextGate = new TaskCompletionSource() };
+        var (call, events) = await OpenAsync(engines);
+
+        await FeedAsync(call, Voice(600), Silence(1000));
+        var seen = await WaitForAsync(events, e => Count<LiveAudio>(e) == 2);
+        Assert.Equal("Sure, one pizza coming right up!", Assert.Single(seen.OfType<LiveOutputTranscript>()).Text);
+        Assert.Empty(seen.OfType<LiveTurnComplete>());
+
+        engines.TextGate.SetResult();
+        seen = await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 1);
+        Assert.Equal(4, Count<LiveAudio>(seen));
+        await call.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Le_partenaire_annonce_qu_il_prepare_sa_replique_avant_sa_voix_puis_rend_la_parole()
+    {
+        var engines = new FakeEngines();
+        var (call, events) = await OpenAsync(engines);
+
+        await FeedAsync(call, Silence(200), Voice(800), Silence(1000));
+        var seen = await WaitForAsync(events, e => Count<LiveListening>(e) == 1);
+
+        var thinking = seen.IndexOf(seen.OfType<LiveThinking>().Single());
+        Assert.Equal(seen.IndexOf(seen.OfType<LiveInputTranscript>().Single()) + 1, thinking); // entendu, puis « il prépare »
+        Assert.True(thinking < seen.IndexOf(seen.OfType<LiveAudio>().First()));
+        Assert.IsType<LiveListening>(seen[^1]);
+        await call.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Une_replique_impossible_rend_quand_meme_la_parole()
+    {
+        var engines = new FakeEngines { ReplyError = new CoachAiException("indisponible") };
+        var (call, events) = await OpenAsync(engines);
+
+        await call.SendTextAsync("[The learner has just picked up the phone.]", CancellationToken.None);
+        var seen = await WaitForAsync(events, e => Count<LiveListening>(e) == 1);
+
+        Assert.IsType<LiveThinking>(seen[0]);
+        Assert.Empty(seen.OfType<LiveAudio>());
         await call.DisposeAsync();
     }
 
@@ -228,7 +359,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var (call, events) = await OpenAsync(engines);
 
         await FeedAsync(call, Voice(600), Silence(1000));
-        await WaitForAsync(events, e => Count<LiveAudio>(e) == 1);        // première phrase lue, seconde en attente
+        await WaitForAsync(events, e => Count<LiveAudio>(e) == 2);        // première phrase lue, seconde en attente
         await FeedAsync(call, Voice(400));                                  // l'apprenant coupe la parole
         var seen = await WaitForAsync(events, e => Count<LiveInterrupted>(e) == 1 && Count<LiveTurnComplete>(e) == 1);
         engines.SecondSentenceGate.SetResult();
@@ -239,7 +370,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         await FeedAsync(call, Silence(1000));
         await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 2);
         Assert.Contains("YOU: Sure, one pizza coming right up! —", engines.Requests[1]);
-        Assert.Single(seen.OfType<LiveAudio>()); // la seconde phrase n'a jamais été envoyée
+        Assert.Equal(2, Count<LiveAudio>(seen)); // la seconde phrase n'a jamais été envoyée
         await call.DisposeAsync();
     }
 
@@ -257,7 +388,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
         engines.ReplyError = null;
         await FeedAsync(call, Voice(600), Silence(1000));
-        await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 2 && Count<LiveAudio>(e) == 2);
+        await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 2 && Count<LiveAudio>(e) == 4);
         await call.DisposeAsync();
     }
 
@@ -291,7 +422,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         await WaitForAsync(events, _ => engines.HeardBytes.Count == 1);
         await Task.Delay(200);
 
-        lock (events) Assert.Empty(events);
+        lock (events) Assert.IsType<LiveListening>(Assert.Single(events)); // pas de tour : la parole revient à l'apprenant
         Assert.Empty(engines.Requests);
         await call.DisposeAsync();
     }
@@ -326,7 +457,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var turn = received.Single(f => f.Json?.GetProperty("type").GetString() == "turn").Json!.Value;
         Assert.Equal("I want eat a pizza", turn.GetProperty("learner").GetString());
         Assert.Equal("Sure, one pizza coming right up! Anything to drink with that?", turn.GetProperty("partner").GetString());
-        Assert.Contains(received, f => f.Audio is { Length: 4800 });
+        Assert.Contains(received, f => f.Audio is { Length: 2400 });
         Assert.Equal(FakeCoachAiService.FixedFragment,
             received.Last().Json!.Value.GetProperty("corrections")[0].GetProperty("corrected").GetString());
         Assert.Contains("LEARNER LEVEL: A2", engines.LastSystem);

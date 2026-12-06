@@ -10,8 +10,14 @@ namespace CoachLangues.Api.Services;
 /// Coach basé sur Google Gemini (API REST generateContent).
 /// Config : "Gemini:ApiKey" (user-secrets) ou variable GEMINI_API_KEY, "Gemini:Model".
 /// </summary>
-public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<GeminiCoachService> logger, AiUsageLog? usageLog = null) : ICoachAiService
+public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<GeminiCoachService> logger, AiUsageLog? usageLog = null,
+    IHttpClientFactory? clients = null) : ICoachAiService
 {
+    /// <summary>
+    /// Client des répliques d'appel en flux : sans nouvel essai automatique (attendre 2 s puis réessayer ferait un
+    /// silence dans la conversation) ; en cas d'échec, le relais prend la main tout de suite.
+    /// </summary>
+    public const string StreamHttpClientName = "gemini-stream";
     /// <summary>
     /// Raisonnement interne du modèle, facturé comme de la sortie : au minimum par défaut (répliques courtes, JSON guidé).
     /// Vide = réglage par défaut du modèle. Désactivé tout seul si le modèle refuse ce paramètre.
@@ -109,6 +115,109 @@ public class GeminiCoachService(HttpClient http, IConfiguration config, ILogger<
 
     private static readonly JsonNode TranscriptionSchema = JsonNode.Parse(CoachPrompt.TranscriptionSchema)!;
     private record Transcription(string? Text);
+
+    /// <summary>Réplique d'appel en flux (streamGenerateContent, événements SSE), en texte simple.</summary>
+    public async IAsyncEnumerable<string> StreamReplyAsync(string system, string request, int maxTokens,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(_apiKey))
+        {
+            logger.LogError("Clé Gemini:ApiKey manquante");
+            throw new CoachAiException("Le service est indisponible pour le moment.");
+        }
+        var body = new JsonObject
+        {
+            ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = system } } },
+            ["contents"] = new JsonArray { Turn("user", request) },
+            ["generationConfig"] = new JsonObject { ["maxOutputTokens"] = maxTokens },
+        };
+        var client = clients?.CreateClient(StreamHttpClientName) ?? http;
+        if (client.BaseAddress is null) client.BaseAddress = http.BaseAddress;
+
+        HttpResponseMessage? response = null;
+        for (var attempt = 0; response is null; attempt++)
+        {
+            var withThinking = _thinkingLevel is not null && !_thinkingUnsupported;
+            var generation = body["generationConfig"]!.AsObject();
+            if (withThinking) generation["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = _thinkingLevel };
+            else generation.Remove("thinkingConfig");
+
+            using var message = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{_model}:streamGenerateContent?alt=sse")
+            {
+                Content = JsonContent.Create(body),
+            };
+            message.Headers.Add("x-goog-api-key", _apiKey);
+            HttpResponseMessage sent;
+            try
+            {
+                sent = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
+            }
+            catch (HttpRequestException ex)
+            {
+                logger.LogError(ex, "Gemini injoignable");
+                throw new CoachAiException("Le service est indisponible pour le moment.", ex);
+            }
+            if (sent.IsSuccessStatusCode)
+            {
+                response = sent;
+                break;
+            }
+            var status = sent.StatusCode;
+            var raw = await sent.Content.ReadAsStringAsync(ct);
+            sent.Dispose();
+            if (withThinking && attempt == 0 && status == HttpStatusCode.BadRequest && raw.Contains("thinking", StringComparison.OrdinalIgnoreCase))
+            {
+                logger.LogWarning("Réglage du raisonnement refusé par {Model} : désactivé", _model);
+                _thinkingUnsupported = true;
+                continue;
+            }
+            logger.LogError("Erreur Gemini {Status}: {Body}", (int)status, CoachPrompt.ForLog(raw));
+            if (status == HttpStatusCode.TooManyRequests)
+                throw new CoachAiRateLimitException("Le service est très sollicité, réessaie dans un instant.");
+            throw new CoachAiException("Le service est indisponible pour le moment.");
+        }
+
+        using var _ = response;
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(ct));
+        JsonNode? usage = null;
+        while (await reader.ReadLineAsync(ct) is { } line)
+        {
+            if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+            var chunk = ParseOrNull(line[5..]);
+            if (chunk is null) continue;
+            if (chunk["promptFeedback"]?["blockReason"] is { } block)
+            {
+                logger.LogWarning("Requête bloquée par Gemini: {Reason}", block);
+                throw new CoachAiException("Ce message ne peut pas être traité. Essaie de reformuler.");
+            }
+            usage = chunk["usageMetadata"] ?? usage;
+            var candidate = chunk["candidates"] is JsonArray { Count: > 0 } candidates ? candidates[0] : null;
+            var text = string.Concat((candidate?["content"]?["parts"] as JsonArray)?
+                .Where(p => p?["thought"]?.GetValue<bool>() != true)
+                .Select(p => p?["text"]?.GetValue<string>()) ?? []);
+            if (text.Length > 0) yield return text;
+            if (candidate?["finishReason"]?.GetValue<string>() is { } finish and not "STOP")
+                logger.LogWarning("Réplique Gemini interrompue: {Finish}", finish);
+        }
+
+        if (usageLog is not null && usage is not null)
+        {
+            int Count(string key) => usage[key]?.GetValue<int>() ?? 0;
+            int input = Count("promptTokenCount"), output = Count("candidatesTokenCount"), thinking = Count("thoughtsTokenCount");
+            var cached = Math.Min(Count("cachedContentTokenCount"), input);
+            usageLog.Record(new Data.AiUsage
+            {
+                Action = "call_turn", Model = _model, InputTokens = input, OutputTokens = output, ThinkingTokens = thinking,
+                CacheReadTokens = cached, CostUsd = usageLog.TextCost(input, output, thinking, cached),
+            });
+        }
+    }
+
+    private static JsonNode? ParseOrNull(string json)
+    {
+        try { return JsonNode.Parse(json); }
+        catch (JsonException) { return null; }
+    }
 
     /// <summary>Appelle generateContent avec une réponse JSON contrainte par <paramref name="schema"/> et renvoie le texte JSON.</summary>
     private async Task<string> GenerateJsonAsync(

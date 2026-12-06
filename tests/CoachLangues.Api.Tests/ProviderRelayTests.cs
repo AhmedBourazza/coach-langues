@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using CoachLangues.Api.Data;
@@ -102,6 +103,18 @@ public class ProviderRelayTests
         public Task<string> GenerateAsync(string system, string request, string schema, int maxTokens, CancellationToken ct = default) => Answer(name);
         public Task<SessionFeedback> SummarizeAsync(ConversationSession s, User u, IReadOnlyList<ChatMessage> h, CancellationToken ct = default) => Answer(new SessionFeedback(1, name, [], [], ""));
         public Task<string> TranscribeAsync(byte[] a, string m, string l, CancellationToken ct = default) => Answer(name);
+
+        /// <summary>Attente avant le premier morceau de réplique (modèle trop lent).</summary>
+        public int DelayMs { get; init; }
+
+        public async IAsyncEnumerable<string> StreamReplyAsync(string system, string request, int maxTokens, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            Calls++;
+            await Task.Delay(DelayMs, ct);
+            if (error is not null) throw error;
+            yield return name;
+            yield return " !";
+        }
     }
 
     private static QuotaGuard Quotas(Dictionary<string, string?>? values = null) =>
@@ -141,6 +154,130 @@ public class ProviderRelayTests
 
         await Assert.ThrowsAsync<CoachAiException>(() => ai.SummarizeAsync(Session, Learner, History));
         Assert.Equal(0, relay.Calls);
+    }
+
+    // ---------- Répliques d'appel en flux ----------
+
+    [Fact]
+    public void Seules_les_voix_Chirp_3_HD_sont_lues_en_flux()
+    {
+        var chirp = new Dictionary<string, string?> { ["GoogleTts:Voices:fr"] = "fr-FR-Chirp3-HD-Kore" };
+        var tts = GoogleTts(new Capture(HttpStatusCode.OK, "{}"), chirp);
+        Assert.True(tts.CanStream("fr"));
+        Assert.False(tts.CanStream("en")); // WaveNet par défaut : génération en une fois
+        Assert.False(GoogleTts(new Capture(HttpStatusCode.OK, "{}"), new(chirp) { ["GoogleTts:Streaming"] = "false" }).CanStream("fr"));
+    }
+
+    private static async Task<string> ReadAll(IAsyncEnumerable<string> stream)
+    {
+        var text = new StringBuilder();
+        await foreach (var chunk in stream) text.Append(chunk);
+        return text.ToString();
+    }
+
+    [Fact]
+    public async Task Une_replique_d_appel_vient_du_modele_principal_en_flux()
+    {
+        var primary = new Model("gemini");
+        var relay = new Model("groq");
+        var ai = new FallbackCoachAiService(primary, "gemini", relay, "groq", Quotas(), NullLogger<FallbackCoachAiService>.Instance);
+
+        Assert.Equal("gemini !", await ReadAll(ai.StreamReplyAsync("s", "r", 100)));
+        Assert.Equal(0, relay.Calls);
+    }
+
+    [Fact]
+    public async Task Pendant_un_appel_toute_erreur_du_modele_principal_passe_au_relais()
+    {
+        var primary = new Model("gemini", new CoachAiException("indisponible"));
+        var relay = new Model("groq");
+        var ai = new FallbackCoachAiService(primary, "gemini", relay, "groq", Quotas(), NullLogger<FallbackCoachAiService>.Instance);
+
+        Assert.Equal("groq !", await ReadAll(ai.StreamReplyAsync("s", "r", 100)));
+    }
+
+    [Fact]
+    public async Task Pendant_un_appel_un_modele_principal_lent_est_double_par_le_relais_le_plus_rapide_gagne()
+    {
+        var primary = new Model("gemini") { DelayMs = 5000 };
+        var relay = new Model("groq");
+        var ai = new FallbackCoachAiService(primary, "gemini", relay, "groq", Quotas(), NullLogger<FallbackCoachAiService>.Instance,
+            streamHedgeDelay: TimeSpan.FromMilliseconds(100));
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal("groq !", await ReadAll(ai.StreamReplyAsync("s", "r", 100)));
+        Assert.True(clock.ElapsedMilliseconds < 2000, "le modèle lent est annulé, pas attendu");
+
+        // Le modèle principal un peu lent mais plus rapide que le relais garde la main.
+        var slowRelay = new Model("groq") { DelayMs = 3000 };
+        ai = new FallbackCoachAiService(new Model("gemini") { DelayMs = 300 }, "gemini", slowRelay, "groq", Quotas(),
+            NullLogger<FallbackCoachAiService>.Instance, streamHedgeDelay: TimeSpan.FromMilliseconds(100));
+        Assert.Equal("gemini !", await ReadAll(ai.StreamReplyAsync("s", "r", 100)));
+        Assert.Equal(1, slowRelay.Calls);
+    }
+
+    [Fact]
+    public async Task Pendant_un_appel_si_les_deux_modeles_echouent_l_erreur_remonte()
+    {
+        var ai = new FallbackCoachAiService(new Model("gemini", new CoachAiException("panne")), "gemini",
+            new Model("groq", new CoachAiException("panne")), "groq", Quotas(), NullLogger<FallbackCoachAiService>.Instance);
+        await Assert.ThrowsAsync<CoachAiException>(() => ReadAll(ai.StreamReplyAsync("s", "r", 100)));
+    }
+
+    [Fact]
+    public async Task Gemini_ecrit_la_replique_d_appel_en_flux()
+    {
+        const string events = """
+            data: {"candidates":[{"content":{"parts":[{"text":"Sure, one "}],"role":"model"}}]}
+
+            data: {"candidates":[{"content":{"parts":[{"text":"pizza!"}],"role":"model"},"finishReason":"STOP"}]}
+
+            data: {"candidates":[],"usageMetadata":{"promptTokenCount":700,"candidatesTokenCount":5}}
+
+            """;
+        var handler = new Capture(HttpStatusCode.OK, events);
+        var ai = new GeminiCoachService(new HttpClient(handler) { BaseAddress = new Uri("https://gemini.invalid/") },
+            Config(new() { ["Gemini:ApiKey"] = "cle" }), NullLogger<GeminiCoachService>.Instance);
+
+        Assert.Equal("Sure, one pizza!", await ReadAll(ai.StreamReplyAsync("system", "request", 400)));
+        var request = handler.Requests.Single();
+        Assert.EndsWith(":streamGenerateContent?alt=sse", request.RequestUri!.PathAndQuery);
+        var body = JsonNode.Parse(handler.Bodies.Single())!;
+        Assert.Null(body["generationConfig"]!["responseJsonSchema"]); // texte simple, pas de JSON
+        Assert.Equal("system", (string?)body["systemInstruction"]!["parts"]![0]!["text"]);
+    }
+
+    [Fact]
+    public async Task Gemini_sature_pendant_un_appel_le_signale_sans_attendre()
+    {
+        var ai = new GeminiCoachService(new HttpClient(new Capture(HttpStatusCode.TooManyRequests, "{}")) { BaseAddress = new Uri("https://gemini.invalid/") },
+            Config(new() { ["Gemini:ApiKey"] = "cle" }), NullLogger<GeminiCoachService>.Instance);
+        await Assert.ThrowsAsync<CoachAiRateLimitException>(() => ReadAll(ai.StreamReplyAsync("system", "request", 400)));
+    }
+
+    [Fact]
+    public async Task Le_relais_groq_ecrit_la_replique_d_appel_en_flux()
+    {
+        const string events = """
+            data: {"choices":[{"delta":{"role":"assistant"}}]}
+
+            data: {"choices":[{"delta":{"content":"Here you "}}]}
+
+            data: {"choices":[{"delta":{"content":"go!"}}]}
+
+            data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":3}}
+
+            data: [DONE]
+
+            """;
+        var handler = new Capture(HttpStatusCode.OK, events);
+        var ai = new GroqCoachService(new HttpClient(handler) { BaseAddress = new Uri("https://groq.invalid/") },
+            Config(new() { ["Groq:ApiKey"] = "cle" }), NullLogger<GroqCoachService>.Instance);
+
+        Assert.Equal("Here you go!", await ReadAll(ai.StreamReplyAsync("system", "request", 400)));
+        var body = JsonNode.Parse(handler.Bodies.Single())!;
+        Assert.True((bool?)body["stream"]);
+        Assert.Null(body["response_format"]);
     }
 
     [Fact]

@@ -45,6 +45,29 @@ public interface ICoachAiService
     /// Utilisé quand le navigateur ne sait pas faire la dictée lui-même (Brave, Firefox…).
     /// </summary>
     Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, CancellationToken ct = default);
+
+    /// <summary>
+    /// Réplique d'un appel vocal, en texte simple, par morceaux dès qu'ils sont écrits : la voix commence la première
+    /// phrase pendant que le modèle écrit la suite. Par défaut (fournisseur sans réponse en flux), la réplique arrive
+    /// en une fois, par la génération à réponse JSON.
+    /// </summary>
+    async IAsyncEnumerable<string> StreamReplyAsync(string system, string request, int maxTokens,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+    {
+        string json;
+        using (AiUsageLog.Labelled("call_turn"))
+            json = await GenerateAsync(system, request, CoachPrompt.ReplySchema, maxTokens, ct);
+        string reply;
+        try
+        {
+            reply = System.Text.Json.Nodes.JsonNode.Parse(json)?["reply"]?.GetValue<string>()?.Trim() ?? "";
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
+        {
+            throw new CoachAiException("Réponse invalide, réessaie.", ex);
+        }
+        if (reply.Length > 0) yield return reply;
+    }
 }
 
 /// <summary>Prompt partagé par tous les fournisseurs.</summary>
@@ -237,6 +260,9 @@ public static class CoachPrompt
           "properties": { "text": { "type": "string" } }
         }
         """;
+
+    /// <summary>Réplique d'un appel vocal, pour les fournisseurs qui ne répondent pas en flux.</summary>
+    public const string ReplySchema = """{"type":"object","properties":{"reply":{"type":"string"}},"required":["reply"]}""";
 
     /// <summary>Schéma JSON du bilan (JSON Schema standard).</summary>
     public const string SummarySchema = """

@@ -27,6 +27,13 @@ public sealed record LiveOutputTranscript(string Text) : LiveEvent;
 public sealed record LiveSay(string Text, string Language) : LiveEvent;
 /// <summary>Le partenaire a fini sa réplique.</summary>
 public sealed record LiveTurnComplete : LiveEvent;
+/// <summary>Le partenaire a pris la parole : il prépare sa réplique, rien n'est encore dit.</summary>
+public sealed record LiveThinking : LiveEvent;
+/// <summary>
+/// Le partenaire rend la parole : sa réplique est entièrement envoyée (elle peut encore être en lecture chez
+/// l'apprenant), ou il n'avait rien à répondre (bruit), ou l'apprenant a repris avant qu'il ne parle.
+/// </summary>
+public sealed record LiveListening : LiveEvent;
 /// <summary>L'apprenant a coupé la parole : la voix en cours doit s'arrêter.</summary>
 public sealed record LiveInterrupted : LiveEvent;
 /// <summary>Compteurs de tokens renvoyés par le modèle (pour mesurer le coût réel).</summary>

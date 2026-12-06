@@ -1,5 +1,6 @@
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
+using Microsoft.Extensions.Configuration;
 
 namespace CoachLangues.Api.Tests.Infrastructure;
 
@@ -8,7 +9,7 @@ namespace CoachLangues.Api.Tests.Infrastructure;
 /// - Toute réplique contenant « I want eat » reçoit la correction « I want to eat ».
 /// - Chaque tour propose le mot « menu » (pour tester l'absence de doublon) et un mot propre au tour.
 /// </summary>
-public sealed class FakeCoachAiService : ICoachAiService
+public sealed class FakeCoachAiService(IConfiguration config) : ICoachAiService
 {
     public const string WrongFragment = "I want eat";
     public const string FixedFragment = "I want to eat";
@@ -72,10 +73,15 @@ public sealed class FakeCoachAiService : ICoachAiService
 
     public const string NaturalLine = "I'd like to eat a pizza, please.";
 
-    public Task<LineCheck> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default) =>
-        Task.FromResult(line.Contains(WrongFragment, StringComparison.OrdinalIgnoreCase)
+    /// <summary>« Fake:CheckLineDelayMs » : un correcteur lent, pour tester ce qui l'attend.</summary>
+    public async Task<LineCheck> CheckLineAsync(ConversationSession session, User user, string? partnerLine, string line, bool spoken, CancellationToken ct = default)
+    {
+        var delay = config.GetValue("Fake:CheckLineDelayMs", 0);
+        if (delay > 0) await Task.Delay(delay, ct);
+        return line.Contains(WrongFragment, StringComparison.OrdinalIgnoreCase)
             ? new LineCheck([new(WrongFragment, FixedFragment, "Ajoute « to » après « want ».")], NaturalLine)
-            : new LineCheck([], null));
+            : new LineCheck([], null);
+    }
 
     public Task<SessionFeedback> SummarizeAsync(ConversationSession session, User user, IReadOnlyList<ChatMessage> history, CancellationToken ct = default) =>
         Task.FromResult(new SessionFeedback(

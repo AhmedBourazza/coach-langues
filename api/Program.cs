@@ -252,6 +252,12 @@ else
             o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(75);
             o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
         });
+    // Répliques d'appel en flux : pas de nouvel essai (le relais prend la main tout de suite).
+    builder.Services.AddHttpClient(GeminiCoachService.StreamHttpClientName, c =>
+    {
+        c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+        c.Timeout = TimeSpan.FromSeconds(30);
+    });
 }
 
 // Relais du modèle de conversation (Providers:Chat:Fallback = ["groq"]) : prend la main quand le modèle principal
@@ -268,7 +274,8 @@ builder.Services.AddScoped<ICoachAiService>(sp =>
     return relay is null
         ? primary
         : new FallbackCoachAiService(primary, providers.ChatAccount, sp.GetRequiredService<GroqCoachService>(), providers.AccountOf(relay),
-            sp.GetRequiredService<QuotaGuard>(), sp.GetRequiredService<ILogger<FallbackCoachAiService>>());
+            sp.GetRequiredService<QuotaGuard>(), sp.GetRequiredService<ILogger<FallbackCoachAiService>>(),
+            TimeSpan.FromMilliseconds(config.GetValue("Calls:Pipeline:TextHedgeMs", 1000)));
 });
 
 var app = builder.Build();

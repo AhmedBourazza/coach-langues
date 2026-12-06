@@ -51,11 +51,13 @@ public sealed class FakeLiveVoiceClient : ILiveVoiceClient
             {
                 new LiveInputTranscript($"Hello, {FakeCoachAiService.WrongFragment} "),
                 new LiveInputTranscript("a pizza"),
+                new LiveThinking(),
                 new LiveOutputTranscript("Sure, "),
                 new LiveAudio(new byte[4800]),
                 new LiveOutputTranscript("one pizza coming!"),
                 new LiveUsage(PromptTokens: 120, ResponseTokens: 60, AudioPromptTokens: 100, AudioResponseTokens: 50),
                 new LiveTurnComplete(),
+                new LiveListening(),
             })
                 _events.Writer.TryWrite(ev);
             return Task.CompletedTask;

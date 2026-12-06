@@ -105,20 +105,34 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
     }
 
     /// <summary>
-    /// Génère une phrase sans la garder (répliques d'un appel : uniques, inutile de les stocker), avec la même chaîne
-    /// de moteurs et les mêmes quotas. Null si aucune voix n'est disponible.
+    /// Voix d'une phrase d'appel, sans la garder (répliques uniques, inutile de les stocker), avec la même chaîne de
+    /// moteurs et les mêmes quotas : PCM 16 bits mono à 24 kHz, par morceaux dès qu'ils sont prêts quand le moteur sait
+    /// lire en flux, sinon en un seul morceau. Aucun morceau si aucune voix n'est disponible.
     /// </summary>
-    public async Task<byte[]?> SpeakOnceAsync(string text, string language, CancellationToken ct)
+    public async IAsyncEnumerable<byte[]> SpeakStreamAsync(string text, string language,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         text = text.Trim();
-        if (text.Length == 0 || text.Length > MaxChars) return null;
-        var usable = Usable();
-        foreach (var engine in await quotas.OrderAsync(usable, e => providers.AccountOf(e.Name), ct))
+        if (text.Length == 0 || text.Length > MaxChars) yield break;
+        foreach (var engine in await quotas.OrderAsync(Usable(), e => providers.AccountOf(e.Name), ct))
         {
-            if (await engine.SynthesizeAsync(text, language, ct) is { } wav) return wav;
+            if (engine is IStreamingTextToSpeech streaming && streaming.CanStream(language))
+            {
+                var any = false;
+                await foreach (var chunk in streaming.StreamAsync(text, language, ct))
+                {
+                    any = true;
+                    yield return chunk;
+                }
+                if (any) yield break;
+            }
+            if (await engine.SynthesizeAsync(text, language, ct) is { } wav && Live.Pcm.To24k(wav) is { Length: > 0 } pcm)
+            {
+                yield return pcm;
+                yield break;
+            }
             logger.LogInformation("Voix « {Engine} » indisponible : moteur suivant", engine.Name);
         }
-        return null;
     }
 
     /// <summary>Essaie les moteurs dans l'ordre ; l'audio est gardé sous la clé de la voix qui l'a produit.</summary>

@@ -173,7 +173,11 @@ public class GeminiLiveClient(IConfiguration config, ILogger<GeminiLiveClient> l
                         foreach (var part in parts)
                             if (part?["inlineData"]?["data"]?.GetValue<string>() is { Length: > 0 } data)
                                 yield return new LiveAudio(Convert.FromBase64String(data));
-                    if (content["turnComplete"]?.GetValue<bool>() == true) yield return new LiveTurnComplete();
+                    if (content["turnComplete"]?.GetValue<bool>() == true)
+                    {
+                        yield return new LiveTurnComplete();
+                        yield return new LiveListening();
+                    }
                 }
                 if (msg["usageMetadata"] is { } usage)
                     yield return new LiveUsage(
