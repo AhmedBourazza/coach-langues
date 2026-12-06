@@ -29,18 +29,6 @@ import { ThemeService } from '../core/theme';
           </div>
         </header>
 
-        @if (p.emailVerified === false) {
-          <section class="verify-notice" role="status">
-            <p><strong>{{ i18n.t('verify.noticeTitle') }}</strong> {{ i18n.t('verify.noticeText', { email: p.email }) }}</p>
-            @if (resent()) {
-              <span class="ok small">{{ i18n.t('verify.resent') }}</span>
-            } @else {
-              <button type="button" class="secondary" (click)="resend()" [disabled]="resending()">{{ i18n.t('verify.resend') }}</button>
-            }
-            @if (resendError()) { <p class="error">{{ resendError() }}</p> }
-          </section>
-        }
-
         <section class="profile-section" aria-labelledby="learning">
           <h2 id="learning">{{ i18n.t('profile.learning') }}</h2>
           <form (ngSubmit)="save()" #f="ngForm">
@@ -180,9 +168,6 @@ export class ProfilePage {
   downloadError = signal<string | null>(null);
   deleting = signal(false);
   deleteError = signal<string | null>(null);
-  resending = signal(false);
-  resent = signal(false);
-  resendError = signal<string | null>(null);
   password = '';
   confirmEmail = '';
   sure = false;
@@ -212,19 +197,6 @@ export class ProfilePage {
       this.saveError.set(apiError(e));
     } finally {
       this.saving.set(false);
-    }
-  }
-
-  async resend() {
-    this.resending.set(true);
-    this.resendError.set(null);
-    try {
-      await firstValueFrom(this.http.post('/api/profile/resend-verification', {}));
-      this.resent.set(true);
-    } catch (e) {
-      this.resendError.set(apiError(e));
-    } finally {
-      this.resending.set(false);
     }
   }
 

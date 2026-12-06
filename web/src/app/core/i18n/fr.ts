@@ -337,10 +337,10 @@ export const FR: Record<TextKey, string> = {
   'verify.errorTitle': 'Lien non valable',
   'verify.errorText': 'Ce lien est invalide ou a expiré.',
   'verify.toProfile': 'Demander un nouveau lien',
-  'verify.noticeTitle': 'Confirme ton adresse email.',
-  'verify.noticeText': 'Ouvre le lien envoyé à {email} (pense aux indésirables).',
   'verify.resend': 'Renvoyer le lien',
   'verify.resent': 'Lien envoyé.',
+  'verify.bannerText': '📩 On t’a envoyé un email à {email} : clique sur le lien pour confirmer ton adresse (pense aux indésirables).',
+  'verify.later': 'Plus tard',
 
   'fix.error': 'Faute',
   'fix.suggestion': 'Plus naturel',

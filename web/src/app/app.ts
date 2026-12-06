@@ -10,10 +10,11 @@ import { DictationBarComponent } from './core/dictation-bar.component';
 import { LogoComponent } from './core/logo.component';
 import { SignatureComponent } from './core/signature.component';
 import { ThemeService } from './core/theme';
+import { VerifyEmailBannerComponent } from './core/verify-email-banner.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent, DictationBarComponent, IconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, SignatureComponent, CreditsComponent, DictationBarComponent, IconComponent, VerifyEmailBannerComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

@@ -347,10 +347,10 @@ export const EN = {
   'verify.errorTitle': 'Link not valid',
   'verify.errorText': 'This link is invalid or has expired.',
   'verify.toProfile': 'Ask for a new link',
-  'verify.noticeTitle': 'Confirm your email address.',
-  'verify.noticeText': 'Open the link sent to {email} (check your spam folder).',
   'verify.resend': 'Resend the link',
   'verify.resent': 'Link sent.',
+  'verify.bannerText': '📩 We sent an email to {email}: click the link to confirm your address (check your spam folder).',
+  'verify.later': 'Later',
 
   'fix.error': 'Mistake',
   'fix.suggestion': 'Better phrasing',

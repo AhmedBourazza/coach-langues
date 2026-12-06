@@ -337,10 +337,10 @@ export const AR: Record<TextKey, string> = {
   'verify.errorTitle': 'الرابط غير صالح',
   'verify.errorText': 'هذا الرابط غير صالح أو منتهي الصلاحية.',
   'verify.toProfile': 'طلب رابط جديد',
-  'verify.noticeTitle': 'أكّد بريدك الإلكتروني.',
-  'verify.noticeText': 'افتح الرابط المرسل إلى {email} (تحقق من مجلد الرسائل غير المرغوب فيها).',
   'verify.resend': 'إعادة إرسال الرابط',
   'verify.resent': 'تم إرسال الرابط.',
+  'verify.bannerText': '📩 أرسلنا رسالة إلى {email}: اضغط على الرابط لتأكيد عنوانك (تحقق من مجلد الرسائل غير المرغوب فيها).',
+  'verify.later': 'لاحقًا',
 
   'fix.error': 'خطأ',
   'fix.suggestion': 'صياغة أفضل',

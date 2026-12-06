@@ -1445,14 +1445,10 @@ label.check {
   .data-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .data-row p { margin: 4px 0 0; }
 }
-.verify-notice {
-  border: 1.5px solid var(--mustard);
-  border-radius: 12px;
-  padding: 14px 18px;
-  margin-bottom: 18px;
-  display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap;
-  p { margin: 0; flex: 1 1 260px; }
-  .error { flex-basis: 100%; }
+.verify-banner {
+  .link:disabled { opacity: .6; }
+  .verify-banner-close { font-weight: 400; }
+  .verify-banner-error { flex-basis: 100%; font-weight: 700; }
 }
 .verify-page {
   max-width: 460px; margin: 64px auto; padding: 0 20px; text-align: center;
