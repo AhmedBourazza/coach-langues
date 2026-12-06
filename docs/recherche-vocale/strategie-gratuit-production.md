@@ -375,3 +375,28 @@ Le code des scènes, des corrections, des crédits et des appels ne change pas.
   - l'échec du modèle ;
   - le passage à 24 kHz ;
   - un appel complet à travers l'API, jusqu'à la correction.
+
+### Mesures de l'étape 3 (6 décembre 2026, appels de test en développement)
+
+**Ce qui a été mesuré :** 4 appels de test avec des contenus inventés, soit 16 répliques de l'apprenant, plus les ouvertures.
+
+| Mesure, après la fin de parole détectée | Valeur |
+|---|---|
+| Première voix, médiane | **≈ 0,79 s** |
+| Première voix, de la plus rapide à la plus lente | 0,56 à 1,04 s, plus 1 cas à 2,9 s |
+| Transcription Whisper (Groq) | 0,17 à 0,37 s, sauf ce cas : 2,3 s |
+| Réplique `gemini-3.5-flash-lite` | 0,36 à 0,62 s |
+| Corrections | Trouvées en tâche de fond, sans ralentir l'appel |
+
+- **À ajouter au délai ressenti :** l'attente du silence de fin de parole (1,2 s au niveau A2).
+- **Ressenti de l'apprenant :** réponses rapides et pertinentes, mais **voix robotique**.
+
+**Pourquoi la voix est robotique :** la voix Gemini gratuite a refusé toutes les demandes (« trop de requêtes »). Toutes les phrases ont donc été lues par la voix du navigateur.
+
+**Conclusion :** l'objectif de latence de l'architecture 1 (0,9 à 1,6 s) est tenu, et même dépassé. Le point faible est la voix, ce qui fait de l'étape 4 (test d'écoute) la priorité.
+
+**Options de voix sans facturation :**
+- les voix « Natural » de Microsoft Edge, accessibles par le navigateur ;
+- Chatterbox en local, avec une carte NVIDIA.
+
+**Option avec facturation (carte) :** Google Cloud WaveNet ou Chirp 3 HD.
