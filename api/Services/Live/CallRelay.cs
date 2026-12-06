@@ -43,7 +43,7 @@ public class CallRelay(
             return;
         }
 
-        var setup = new LiveSetup(BuildInstruction(session), config["Gemini:LiveVoice"] ?? "Kore", LiveSetup.SilenceFor(session.User.Level));
+        var setup = new LiveSetup(BuildInstruction(session), config["Gemini:LiveVoice"] ?? "Kore", LiveSetup.SilenceFor(session.User.Level), session.TargetLanguage);
         ILiveVoiceSession call;
         try
         {

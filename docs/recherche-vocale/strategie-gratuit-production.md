@@ -318,3 +318,60 @@ Le code des scènes, des corrections, des crédits et des appels ne change pas.
   - le contournement de Google quand son quota est atteint ;
   - le contrôle de démarrage ;
   - le coût minimal de Whisper.
+
+## Étape 3 réalisée (6 décembre 2026)
+
+**Choix du moteur d'appel :** `Providers:Call:Use`.
+
+| Valeur | Où | Fonctionnement |
+|---|---|---|
+| `gemini-live` | Par défaut, donc en production | Voix à voix, inchangé |
+| `pipeline` | `appsettings.Development.json` | Transcription (chaîne `Stt`), modèle de conversation (`Chat`, avec son relais), voix (chaîne `Tts`) |
+
+**Fichier :** `api/Services/Live/PipelineVoiceClient.cs`.
+
+**Ce qui ne change pas :**
+
+- Le pipeline respecte le même contrat que Gemini Live (`ILiveVoiceClient`).
+- `CallRelay` reste identique : paiement par tranches de 10 s, sous-titres, script, correction en tâche de fond, durée maximale.
+- Le navigateur n'est pas modifié.
+
+**Ce qui diffère de l'esquisse de l'architecture 1 :**
+
+- **La fin de parole est détectée sur le serveur**, pas dans le navigateur.
+  - Méthode : énergie de trames de 20 ms, au-dessus du bruit de fond suivi en continu.
+  - Silence toléré : celui de l'appel actuel, de 1,5 s en A1 à 0,6 s en C1/C2.
+  - Une phrase ne compte qu'après 250 ms de voix : une toux ou un clic ne coupent pas le partenaire.
+  - Conséquence : le micro reste en PCM 16 kHz, comme aujourd'hui. L'encodage Opus et la détection dans le navigateur pourront venir plus tard, pour réduire le débit montant.
+- **La réplique du partenaire est générée d'un bloc**, puis lue **phrase par phrase**.
+  - Les voix de toutes les phrases sont demandées en même temps, et chacune est envoyée dès qu'elle est prête.
+  - Une réplique diffusée en continu par le modèle reste une optimisation possible si la latence mesurée l'exige.
+- **Les répliques d'appel ne sont pas gardées dans la table des voix.** Elles sont uniques, et les garder conserverait des extraits de conversation.
+
+**Comportement :**
+
+| Situation | Effet |
+|---|---|
+| L'apprenant reprend la parole avant la fin de la transcription | Il n'avait pas fini : les deux morceaux sont transcrits ensemble. |
+| L'apprenant coupe la parole pendant la réplique | La voix s'arrête. Ce qui a déjà été dit est gardé dans le script et dans le contexte du modèle (marqué « — »). |
+| Le modèle échoue | La phrase entendue est gardée, et l'appel continue. |
+| Une transcription ne contient aucun mot | Elle est ignorée (bruit, souffle). |
+| « Répète » ou « Plus lentement », et le démarrage | Consignes écrites au partenaire, comme avec Gemini Live |
+
+- **Le modèle est prévenu** que sa réplique est lue par une voix de synthèse, et que les phrases de l'apprenant viennent d'une reconnaissance automatique.
+- **Mesure :** chaque réplique est enregistrée dans `AiUsages` sous l'action `call_turn`. La transcription et la voix sont enregistrées par leurs moteurs.
+
+**Latence :** chaque tour écrit dans les journaux de l'API une ligne « Appel (pipeline) : première voix … ms après la fin de parole ». Elle donne la transcription, la réplique et la voix séparément. Le silence d'attente de fin de parole s'y ajoute.
+
+**Reste à faire pour clore l'étape :** passer quelques appels de test en développement, avec des données synthétiques seulement, et relever ces lignes et les coupures ressenties.
+
+**Tests :**
+
+- **Données :** un micro synthétique (sons et silences générés) et de faux moteurs.
+- **Ce qu'ils couvrent :**
+  - la détection de fin de parole ;
+  - les phrases transcrites ensemble ;
+  - l'interruption ;
+  - l'échec du modèle ;
+  - le passage à 24 kHz ;
+  - un appel complet à travers l'API, jusqu'à la correction.

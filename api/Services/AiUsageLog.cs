@@ -47,8 +47,27 @@ public class AiUsageLog(IServiceScopeFactory scopes, IConfiguration config, ILog
     /// <summary>Voix facturées au caractère (Google Cloud TTS) : prix en $ par million de caractères.</summary>
     public double CharacterCost(int characters, double perMillion) => characters * perMillion / 1_000_000;
 
+    private static readonly AsyncLocal<string?> ActionOverride = new();
+
+    /// <summary>
+    /// Étiquette les mesures enregistrées pendant ce bloc (par exemple « call_turn » pour les répliques d'un appel,
+    /// qui passent par la génération générique des jeux) : <c>using (AiUsageLog.Labelled("call_turn")) { ... }</c>.
+    /// </summary>
+    public static IDisposable Labelled(string action)
+    {
+        var previous = ActionOverride.Value;
+        ActionOverride.Value = action;
+        return new Restore(() => ActionOverride.Value = previous);
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+
     public void Record(AiUsage usage)
     {
+        if (ActionOverride.Value is { } label && usage.Action is "game" or "other") usage.Action = label;
         // Compte et offre : base du suivi des quotas et des coûts par fournisseur. Le coût enregistré est toujours le
         // tarif payant : sur une offre gratuite, c'est ce que l'usage aurait coûté.
         usage.Provider ??= ProviderSettings.AccountOfModel(usage.Model);

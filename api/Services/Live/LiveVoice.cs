@@ -1,7 +1,8 @@
 namespace CoachLangues.Api.Services.Live;
 
-/// <summary>Paramètres d'un appel vocal : consignes du partenaire de scène, voix, et silence toléré avant de répondre.</summary>
-public record LiveSetup(string SystemInstruction, string Voice, int SilenceMs = 800)
+/// <summary>Paramètres d'un appel vocal : consignes du partenaire de scène, voix, silence toléré avant de répondre,
+/// et langue de la scène (transcription et voix du pipeline).</summary>
+public record LiveSetup(string SystemInstruction, string Voice, int SilenceMs = 800, string Language = "en")
 {
     /// <summary>Plus le niveau est bas, plus le partenaire laisse de temps pour chercher ses mots.</summary>
     public static int SilenceFor(CoachLangues.Api.Data.CefrLevel level) => level switch

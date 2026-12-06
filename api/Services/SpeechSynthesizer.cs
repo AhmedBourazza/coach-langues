@@ -100,6 +100,23 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
         }
     }
 
+    /// <summary>
+    /// Génère une phrase sans la garder (répliques d'un appel : uniques, inutile de les stocker), avec la même chaîne
+    /// de moteurs et les mêmes quotas. Null si aucune voix n'est disponible.
+    /// </summary>
+    public async Task<byte[]?> SpeakOnceAsync(string text, string language, CancellationToken ct)
+    {
+        text = text.Trim();
+        if (text.Length == 0 || text.Length > MaxChars) return null;
+        var usable = Chain.Where(e => e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled);
+        foreach (var engine in await quotas.OrderAsync(usable, e => providers.AccountOf(e.Name), ct))
+        {
+            if (await engine.SynthesizeAsync(text, language, ct) is { } wav) return wav;
+            logger.LogInformation("Voix « {Engine} » indisponible : moteur suivant", engine.Name);
+        }
+        return null;
+    }
+
     /// <summary>Essaie les moteurs dans l'ordre ; l'audio est gardé sous la clé de la voix qui l'a produit.</summary>
     private async Task<byte[]?> GenerateAsync(IReadOnlyList<ITextToSpeech> ordered, string text, string language, CancellationToken ct)
     {

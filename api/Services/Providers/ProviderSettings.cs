@@ -44,6 +44,9 @@ public sealed class ProviderSettings(IConfiguration config)
     public static readonly IReadOnlySet<string> ChatEngines = new HashSet<string> { "gemini", "claude" };
     /// <summary>Relais possibles du modèle de conversation (texte seulement : la transcription reste au modèle principal).</summary>
     public static readonly IReadOnlySet<string> ChatRelays = new HashSet<string> { "groq" };
+    /// <summary>Moteurs d'appel vocal : « gemini-live » (voix à voix) ou « pipeline » (transcription, modèle de
+    /// conversation, voix : les chaînes Stt, Chat et Tts ci-dessus).</summary>
+    public static readonly IReadOnlySet<string> CallEngines = new HashSet<string> { "gemini-live", "pipeline" };
 
     public ProviderAccount Account(string name)
     {
@@ -74,6 +77,9 @@ public sealed class ProviderSettings(IConfiguration config)
 
     /// <summary>Moteur de voix principal (« none » si aucun).</summary>
     public string Tts => TtsChain.FirstOrDefault() ?? "none";
+
+    /// <summary>Moteur des appels vocaux (Providers:Call:Use) : « gemini-live » par défaut.</summary>
+    public string Call => (config["Providers:Call:Use"] ?? "gemini-live").Trim().ToLowerInvariant();
 
     /// <summary>Relais du modèle de conversation (Providers:Chat:Fallback), par exemple « groq ».</summary>
     public IReadOnlyList<string> ChatFallback
@@ -116,7 +122,8 @@ public sealed class ProviderSettings(IConfiguration config)
     /// <summary>Comptes réellement sollicités par l'application avec cette configuration (clé présente, compte activé).</summary>
     public IReadOnlyList<ProviderAccount> ActiveAccounts()
     {
-        var names = new HashSet<string> { ChatAccount, GeminiAccount }; // Gemini : appels en direct (Gemini Live)
+        var names = new HashSet<string> { ChatAccount };
+        if (Call == "gemini-live") names.Add(GeminiAccount); // appels en direct (Gemini Live)
         foreach (var engine in Stt) names.Add(AccountOf(engine));
         foreach (var engine in TtsChain) names.Add(AccountOf(engine));
         foreach (var relay in ChatFallback) names.Add(AccountOf(relay));
@@ -144,6 +151,8 @@ public static class ProviderGuard
             errors.Add($"Moteur de voix inconnu « {engine} » (Providers:Tts) : {string.Join(", ", ProviderSettings.TtsEngines)}.");
         foreach (var relay in settings.ChatFallback.Where(e => !ProviderSettings.ChatRelays.Contains(e)))
             errors.Add($"Relais de conversation inconnu « {relay} » (Providers:Chat:Fallback) : {string.Join(", ", ProviderSettings.ChatRelays)}.");
+        if (!ProviderSettings.CallEngines.Contains(settings.Call))
+            errors.Add($"Moteur d'appel inconnu « {settings.Call} » (Providers:Call:Use) : {string.Join(", ", ProviderSettings.CallEngines)}.");
         if (!ProviderSettings.ChatEngines.Contains(settings.Chat))
             errors.Add($"Modèle de conversation inconnu « {settings.Chat} » (Providers:Chat:Use ou Ai:Provider) : gemini, claude.");
         if (!settings.Account(settings.ChatAccount).Enabled)

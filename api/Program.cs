@@ -145,7 +145,13 @@ if (config.GetValue("Privacy:BackgroundCleanup", true))
 
 // Appels vocaux en direct (relais WebSocket vers Gemini Live).
 builder.Services.AddSingleton<CoachLangues.Api.Services.Live.CallTicketService>();
-builder.Services.AddSingleton<CoachLangues.Api.Services.Live.ILiveVoiceClient, CoachLangues.Api.Services.Live.GeminiLiveClient>();
+// Moteur d'appel : Gemini Live (voix à voix) ou pipeline (transcription, modèle de conversation, voix).
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.GeminiLiveClient>();
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.ICallEngines, CoachLangues.Api.Services.Live.CallEngines>();
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.PipelineVoiceClient>();
+builder.Services.AddSingleton<CoachLangues.Api.Services.Live.ILiveVoiceClient>(sp => new CoachLangues.Api.Services.Providers.ProviderSettings(sp.GetRequiredService<IConfiguration>()).Call == "pipeline"
+    ? sp.GetRequiredService<CoachLangues.Api.Services.Live.PipelineVoiceClient>()
+    : sp.GetRequiredService<CoachLangues.Api.Services.Live.GeminiLiveClient>());
 builder.Services.AddScoped<CoachLangues.Api.Services.Live.CallRelay>();
 builder.Services.AddScoped<CoachLangues.Api.Services.Live.CallGuard>();
 

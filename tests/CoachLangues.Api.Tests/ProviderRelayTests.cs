@@ -227,6 +227,24 @@ public class ProviderRelayTests
     }
 
     [Fact]
+    public void Le_moteur_d_appel_vient_de_la_configuration()
+    {
+        Assert.Equal("gemini-live", new ProviderSettings(Config(new())).Call);
+
+        // Pipeline avec Claude, Whisper et la voix Google : le compte Gemini n'est plus sollicité.
+        var pipeline = new ProviderSettings(Config(new()
+        {
+            ["Providers:Call:Use"] = "pipeline", ["Providers:Chat:Use"] = "claude", ["Providers:Tts:Use"] = "google-tts",
+            ["Gemini:ApiKey"] = "cle", ["Anthropic:ApiKey"] = "cle", ["Speech:WhisperApiKey"] = "cle", ["GoogleTts:ApiKey"] = "cle",
+            ["Providers:Stt:Fallback:0"] = "whisper",
+        }));
+        Assert.DoesNotContain(pipeline.ActiveAccounts(), a => a.Name == "gemini");
+
+        var unknown = new ProviderSettings(Config(new() { ["Providers:Call:Use"] = "inconnu" }));
+        Assert.Contains(ProviderGuard.Check(unknown, isProduction: false).Errors, e => e.Contains("Providers:Call:Use"));
+    }
+
+    [Fact]
     public void Un_relais_inconnu_est_refuse()
     {
         var s = new ProviderSettings(Config(new() { ["Providers:Chat:Fallback:0"] = "inconnu" }));
