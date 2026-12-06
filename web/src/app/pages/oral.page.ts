@@ -88,7 +88,19 @@ interface Speaking {
       }
 
     } @else if (!error()) {
-      <div class="un-loading" aria-busy="true"><span class="spinner"></span></div>
+      <!-- Ta journée se prépare : la carte du défi et la suggestion, à leur place. -->
+      <div class="today-loading" role="status" [attr.aria-label]="i18n.t('load.today')">
+        <div class="chill-card" aria-hidden="true">
+          <span class="skeleton today-sk-img"></span>
+          <div class="chill-body">
+            <div class="skeleton sk-title"></div>
+            <div class="skeleton sk-line w-90"></div>
+            <div class="skeleton sk-line w-50"></div>
+            <div class="skeleton today-sk-btn"></div>
+          </div>
+        </div>
+        <div class="skeleton today-sk-card" aria-hidden="true"></div>
+      </div>
     }
   `,
 })

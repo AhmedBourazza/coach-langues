@@ -15,11 +15,13 @@ import { CallPanelComponent } from './call-panel.component';
 import { SessionSummaryComponent } from './session-summary.component';
 import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { applyCorrections } from '../core/correction';
+import { ReviewLoaderComponent, ScriptLoaderComponent, WritingComponent } from '../core/loaders.component';
 
 /** Page de chat d'une scène (/scene/:id) : script, carnet, réplique, puis critique. */
 @Component({
   selector: 'app-scene',
-  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, CorrectionComponent, DiffTextComponent],
+  imports: [FormsModule, RouterLink, SessionSummaryComponent, CallPanelComponent, IconComponent, CostComponent, CorrectionComponent, DiffTextComponent,
+    WritingComponent, ScriptLoaderComponent, ReviewLoaderComponent],
   template: `
     @if (session(); as s) {
       <header class="sc-head">
@@ -61,7 +63,7 @@ import { applyCorrections } from '../core/correction';
           }
         </div>
       </header>
-      @if (!summary()) {
+      @if (!summary() && !ending() && !openingReview()) {
         @if (call.supported) {
           <!-- L'oral d'abord : l'appel est l'action principale de la scène. -->
           <div class="sc-call-cta">
@@ -86,6 +88,11 @@ import { applyCorrections } from '../core/correction';
 
     @if (summary(); as sum) {
       <app-session-summary [summary]="sum" (restart)="router.navigate(['/scenes'])" />
+    } @else if (ending()) {
+      <!-- La critique s'écrit : la scène entière est relue et analysée. -->
+      <app-review-loader [label]="i18n.t('load.review')" [hint]="i18n.t('load.reviewHint')" />
+    } @else if (openingReview()) {
+      <app-review-loader [label]="i18n.t('load.reviewOpen')" />
     } @else if (session(); as s) {
       <div class="sc-layout">
         <section class="sc-chat" #scroller aria-live="polite">
@@ -126,7 +133,7 @@ import { applyCorrections } from '../core/correction';
           @if (sending()) {
             <div class="sc-row partner">
               <span class="sc-avatar partner" aria-hidden="true"><app-icon [name]="partnerIcon()" [size]="20" /></span>
-              <div class="sc-bubble typing-bubble"><span class="typing" [attr.aria-label]="i18n.t('scene.thinking')"><i></i><i></i><i></i></span></div>
+              <div class="sc-bubble typing-bubble"><app-writing [label]="i18n.t('load.writing', { role: role() })" /></div>
             </div>
           }
         </section>
@@ -169,13 +176,7 @@ import { applyCorrections } from '../core/correction';
         </button>
       </form>
     } @else if (!error()) {
-      <div aria-busy="true">
-        <div class="sc-head"><span class="skeleton" style="width:64px;height:64px;border-radius:12px"></span><div style="flex:1"><div class="skeleton sk-title"></div><div class="skeleton sk-line w-30"></div></div></div>
-        <div class="sc-layout">
-          <div class="sc-chat"><div class="skeleton sk-bubble"></div><div class="skeleton sk-bubble me"></div><div class="skeleton sk-bubble"></div></div>
-          <aside class="sc-words"><div class="skeleton sk-line w-50"></div><div class="skeleton sk-line w-90"></div></aside>
-        </div>
-      </div>
+      <app-script-loader [label]="i18n.t('load.script')" />
     }
 `,
 })
@@ -211,6 +212,8 @@ export class ScenePage implements OnInit, OnDestroy {
   summary = signal<SessionSummary | null>(null);
   sending = signal(false);
   ending = signal(false);
+  /** Scène déjà terminée : sa critique est en cours de chargement. */
+  openingReview = signal(false);
   error = signal<string | null>(null);
   text = '';
 
@@ -243,7 +246,9 @@ export class ScenePage implements OnInit, OnDestroy {
       this.session.set(s);
       if (s.endedAt) {
         // Scène terminée (lien ou rechargement) : on affiche directement sa critique.
-        this.summary.set(await this.api.summary(s.id));
+        this.openingReview.set(true);
+        try { this.summary.set(await this.api.summary(s.id)); }
+        finally { this.openingReview.set(false); }
         return;
       }
       this.messages.set(s.messages);

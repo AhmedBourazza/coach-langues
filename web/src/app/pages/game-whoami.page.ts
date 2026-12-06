@@ -79,7 +79,16 @@ const HINTS = 3;
       .wa-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wa-lane.maybe { grid-column: 1 / -1; min-height: 0; }
       .wa-end .wa-card { max-width: 220px; justify-self: center; }
     }
-    @media (prefers-reduced-motion: reduce) { .wa-front b, .wa-note, .wa-stamp, .wa-env.open { animation: none; } .wa-card-in { transition: none; } }
+    /* Le personnage réfléchit à la question : la carte hésite, le « ? » s'agite. */
+    .wa-card.thinking .wa-card-in { animation: wa-think 1.2s ease-in-out infinite; }
+    .wa-card.thinking .wa-front b { animation: wa-q .5s ease-in-out infinite alternate; }
+    @keyframes wa-think { 0%, 100% { transform: rotateY(0); } 25% { transform: rotateY(-14deg); } 75% { transform: rotateY(14deg); } }
+    @keyframes wa-q { from { transform: scale(.92) rotate(-6deg); } to { transform: scale(1.08) rotate(6deg); } }
+    .wa-thinking { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; color: var(--g1); }
+    .wa-thinking i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: typing 1.1s ease-in-out infinite; }
+    .wa-thinking i:nth-child(2) { animation-delay: .15s; } .wa-thinking i:nth-child(3) { animation-delay: .3s; }
+    .wa-dots { display: inline-flex; gap: 4px; }
+    @media (prefers-reduced-motion: reduce) { .wa-front b, .wa-note, .wa-stamp, .wa-env.open, .wa-card.thinking .wa-card-in, .wa-thinking i { animation: none; } .wa-card-in { transition: none; } }
   `],
   template: `
     @if (!round()) {
@@ -119,7 +128,7 @@ const HINTS = 3;
 
       <div class="wa g-whoami">
         <aside class="wa-side">
-          <div class="wa-card">
+          <div class="wa-card" [class.thinking]="busy()">
             <div class="wa-card-in"><div class="wa-face wa-front"><b>?</b><span class="wa-cat" dir="auto">{{ rd.category }}</span></div></div>
           </div>
           <div>
@@ -151,11 +160,12 @@ const HINTS = 3;
                 <button type="button" class="sc-round" [class.rec]="speech.listening()" (click)="mic()" [disabled]="busy()"
                         [attr.aria-label]="i18n.t('scene.speak')"><app-icon [name]="speech.listening() ? 'stop' : 'mic'" /></button>
               }
-              <button type="submit" class="primary" [disabled]="busy() || !text.trim()">
-                @if (busy()) { <span class="spinner" aria-hidden="true"></span> } {{ i18n.t('games.ask') }}
-              </button>
+              <button type="submit" class="primary" [disabled]="busy() || !text.trim()">{{ i18n.t('games.ask') }}</button>
             </div>
           </form>
+          @if (busy()) {
+            <p class="wa-thinking" role="status"><span class="wa-dots" aria-hidden="true"><i></i><i></i><i></i></span> {{ i18n.t('game.whoami.thinking') }}</p>
+          }
 
           @if (last(); as l) {
             <div class="wa-last" aria-live="polite">

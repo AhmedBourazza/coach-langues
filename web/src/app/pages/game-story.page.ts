@@ -11,6 +11,7 @@ import { SpeechService } from '../core/speech.service';
 import { CorrectionComponent, DiffTextComponent } from '../core/correction.component';
 import { GameEndComponent } from './game-end.component';
 import { GameIntroComponent } from './game-intro.component';
+import { WritingComponent } from '../core/loaders.component';
 
 /** text : phrase exacte de l'apprenant (ou de l'IA) ; la version corrigée reste à part. */
 interface Line {
@@ -25,7 +26,7 @@ interface Line {
  */
 @Component({
   selector: 'app-game-story',
-  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent],
+  imports: [FormsModule, RouterLink, IconComponent, CorrectionComponent, DiffTextComponent, GameEndComponent, GameIntroComponent, WritingComponent],
   styles: [`
     :host { display: block; max-width: 980px; margin: 0 auto; }
     .sb-covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 6px 0 4px; }
@@ -69,12 +70,12 @@ interface Line {
   `],
   template: `
     @if (!id()) {
-      <app-game-intro game="story" [customStart]="true">
+      <app-game-intro game="story" [customStart]="true" [busy]="busy()">
         <h2 class="eyebrow">{{ i18n.t('games.chooseStarter') }}</h2>
         <div class="sb-covers g-story">
           @for (s of starters; track s) {
             <button type="button" class="sb-cover" (click)="start(s)" [disabled]="busy()" dir="auto">
-              <span aria-hidden="true">{{ busy() && chosen() === s ? '⏳' : '📖' }}</span><strong>{{ starter(s) }}</strong>
+              <span aria-hidden="true">📖</span><strong>{{ starter(s) }}</strong>
             </button>
           }
         </div>
@@ -119,7 +120,7 @@ interface Line {
               }
             </div>
           }
-          @if (busy()) { <p class="sb-ai"><span class="typing"><i></i><i></i><i></i></span></p> }
+          @if (busy()) { <p class="sb-ai"><app-writing [label]="i18n.t('game.story.loading')" /></p> }
 
           @if (done()) {
             <p class="sb-end">{{ i18n.t('sb.theEnd') }}</p>

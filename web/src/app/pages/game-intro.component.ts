@@ -4,6 +4,7 @@ import { CostComponent } from '../core/credits';
 import { GameId, GameStat, GamesService, gameInfo, gameText } from '../core/games';
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
+import { GameLoaderComponent } from '../core/loaders.component';
 
 /**
  * Écran de démarrage d'un jeu : ce qu'on y fait, en 3 étapes, l'objectif, les compétences, le meilleur score.
@@ -12,7 +13,7 @@ import { IconComponent } from '../core/icon.component';
  */
 @Component({
   selector: 'app-game-intro',
-  imports: [RouterLink, IconComponent, CostComponent],
+  imports: [RouterLink, IconComponent, CostComponent, GameLoaderComponent],
   template: `
     <section class="gi" [class]="'gi g-' + game()">
       <a routerLink="/jeux" class="gi-back"><app-icon name="back" [size]="16" /> {{ i18n.t('games.title') }}</a>
@@ -43,10 +44,12 @@ import { IconComponent } from '../core/icon.component';
 
       <ng-content />
 
-      @if (!customStart()) {
-        <button type="button" class="primary gi-start" (click)="start.emit()" [disabled]="busy()">
-          @if (busy()) { <span class="spinner" aria-hidden="true"></span> {{ i18n.t('games.preparing') }} }
-          @else { {{ i18n.t('games.start') }} <app-cost action="game_start" /> }
+      @if (busy()) {
+        <!-- La partie se prépare (contenu généré pour l'apprenant) : une scène animée dans l'univers du jeu. -->
+        <app-game-loader [game]="game()" />
+      } @else if (!customStart()) {
+        <button type="button" class="primary gi-start" (click)="start.emit()">
+          {{ i18n.t('games.start') }} <app-cost action="game_start" />
         </button>
       }
     </section>
