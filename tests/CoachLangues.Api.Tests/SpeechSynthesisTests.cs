@@ -37,10 +37,12 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
         }
     }
 
-    private async Task<(ApiFactory Factory, HttpClient Http, FakeTts Tts)> StartAsync()
+    private async Task<(ApiFactory Factory, HttpClient Http, FakeTts Tts)> StartAsync(params (string Key, string Value)[] extra)
     {
         var tts = new FakeTts();
-        var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Gemini:ApiKey"] = "cle-de-test" });
+        var settings = new Dictionary<string, string> { ["Gemini:ApiKey"] = "cle-de-test" };
+        foreach (var (key, value) in extra) settings[key] = value;
+        var factory = new ApiFactory(Postgres.NewDatabase(), settings: settings);
         var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddHttpClient(SpeechSynthesizer.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => tts)));
         var user = await ApiClient.NewUserAsync(factory);
@@ -103,6 +105,19 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
         // Aucune n'obtient d'audio (service en panne) ; la demande en attente a fait son propre essai.
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode));
         Assert.Equal(2, tts.Calls);
+    }
+
+    [Fact]
+    public async Task Sans_moteur_de_voix_le_navigateur_lit_avec_sa_propre_voix()
+    {
+        var (factory, http, tts) = await StartAsync(("Providers:Tts:Use", "none"));
+        await using var _ = factory;
+        tts.Release();
+
+        var res = await Speak(http, $"See you tomorrow ({Guid.NewGuid():N}).");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
+        Assert.Equal(0, tts.Calls);
     }
 
     private static async Task WaitUntil(Func<bool> condition)

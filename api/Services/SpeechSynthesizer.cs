@@ -1,9 +1,7 @@
-using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using CoachLangues.Api.Data;
+using CoachLangues.Api.Services.Providers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -12,24 +10,24 @@ namespace CoachLangues.Api.Services;
 /// <summary>
 /// Lecture à voix haute des répliques et des phrases des jeux, avec une voix naturelle.
 /// Chaque phrase n'est générée qu'une fois : l'audio est gardé en mémoire et réutilisé.
+/// Le moteur de voix est choisi par « Providers:Tts:Use » (par défaut la voix Gemini).
 /// Renvoie null si le service est indisponible : le navigateur lit alors avec sa propre voix.
 /// </summary>
-public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppDbContext db, AiUsageLog usageLog, IConfiguration config, ILogger<SpeechSynthesizer> logger)
+public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSettings providers, IMemoryCache cache, AppDbContext db, IConfiguration config, ILogger<SpeechSynthesizer> logger)
 {
-    public const string HttpClientName = "tts";
+    public const string HttpClientName = GeminiTextToSpeech.HttpClientName;
     public const int MaxChars = 400;
-    private const int SampleRate = 24000; // PCM 16 bits mono renvoyé par le modèle
-
-    private string? ApiKey => config["Gemini:ApiKey"] ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-    private string Model => config["Gemini:TtsModel"] ?? "gemini-3.1-flash-tts-preview";
-    private string Voice => config["Gemini:TtsVoice"] ?? config["Gemini:LiveVoice"] ?? "Kore";
 
     private int MaxStoredClips => config.GetValue("Tts:MaxStoredClips", 1500);
+
+    /// <summary>Le moteur choisi, configuré ou non (ses phrases déjà gardées restent lisibles) ; null si aucune voix.</summary>
+    private ITextToSpeech? Engine => engines.FirstOrDefault(e => e.Name == providers.Tts);
 
     /// <summary>Audio déjà prêt (mémoire puis base), sans rien générer ; null s'il faut le générer.</summary>
     public async Task<byte[]?> CachedAsync(string text, string language, CancellationToken ct)
     {
-        var key = Key(text.Trim(), language);
+        if (Engine is not { } engine) return null;
+        var key = Key(engine, text.Trim(), language);
         if (cache.TryGetValue(key, out byte[]? cached)) return cached;
         var clip = await db.TtsClips.FirstOrDefaultAsync(c => c.Key == key, ct);
         if (clip is null) return null;
@@ -43,21 +41,8 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
     }
 
     // Les mots isolés ont une nouvelle clé : l'ancien enregistrement pouvait être prononcé dans une autre langue.
-    private string Key(string text, string language) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Model}|{Voice}|{language}|{(IsShort(text) ? "lang|" : "")}{text}")));
-
-    /// <summary>Un mot ou une expression courte : sans contexte, le modèle peut le prononcer dans une autre langue
-    /// (« retard » lu en anglais pour un apprenant de français). On précise alors la langue en toutes lettres.</summary>
-    private static bool IsShort(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 3;
-
-    internal static string Prompt(string text, string language) =>
-        IsShort(text) ? $"Say in {CoachPrompt.LanguageName(language)}, with a native accent: {text}" : text;
-
-    private static readonly Dictionary<string, string> Locales = new()
-        { ["en"] = "en-US", ["fr"] = "fr-FR", ["es"] = "es-ES", ["de"] = "de-DE", ["ar"] = "ar-EG", ["it"] = "it-IT", ["pt"] = "pt-BR" };
-
-    /// <summary>Passe à false si le modèle refuse le champ languageCode : on n'envoie plus que la consigne écrite.</summary>
-    private static volatile bool _languageCodeAccepted = true;
+    private static string Key(ITextToSpeech engine, string text, string language) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{engine.CacheTag}|{language}|{(GeminiTextToSpeech.IsShort(text) ? "lang|" : "")}{text}")));
 
     private void Remember(string key, byte[] wav) =>
         cache.Set(key, wav, new MemoryCacheEntryOptions { Size = wav.Length, SlidingExpiration = TimeSpan.FromDays(2) });
@@ -73,8 +58,9 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
     public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
     {
         text = text.Trim();
-        if (text.Length == 0 || text.Length > MaxChars || string.IsNullOrEmpty(ApiKey)) return null;
-        var key = Key(text, language);
+        if (text.Length == 0 || text.Length > MaxChars) return null;
+        if (Engine is not { IsConfigured: true } engine || !providers.Account(providers.AccountOf(engine.Name)).Enabled) return null;
+        var key = Key(engine, text, language);
 
         var mine = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var shared = InFlight.GetOrAdd(key, mine.Task);
@@ -87,11 +73,11 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
                 if (await shared.WaitAsync(ct) is { } wav) return wav;
             }
             catch (Exception) when (!ct.IsCancellationRequested) { }
-            return await GenerateAsync(text, language, key, ct);
+            return await GenerateAsync(engine, text, language, key, ct);
         }
         try
         {
-            var wav = await GenerateAsync(text, language, key, ct);
+            var wav = await GenerateAsync(engine, text, language, key, ct);
             mine.SetResult(wav);
             return wav;
         }
@@ -106,72 +92,13 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
         }
     }
 
-    private async Task<byte[]?> GenerateAsync(string text, string language, string key, CancellationToken ct)
+    private async Task<byte[]?> GenerateAsync(ITextToSpeech engine, string text, string language, string key, CancellationToken ct)
     {
-        try
-        {
-            JsonObject Body(bool withLanguageCode)
-            {
-                var speech = new JsonObject
-                {
-                    ["voiceConfig"] = new JsonObject { ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = Voice } },
-                };
-                if (withLanguageCode && Locales.TryGetValue(language, out var locale)) speech["languageCode"] = locale;
-                return new JsonObject
-                {
-                    ["contents"] = new JsonArray { new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = Prompt(text, language) } } } },
-                    ["generationConfig"] = new JsonObject { ["responseModalities"] = new JsonArray { "AUDIO" }, ["speechConfig"] = speech },
-                };
-            }
-            async Task<HttpResponseMessage> Send(bool withLanguageCode)
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{Model}:generateContent") { Content = JsonContent.Create(Body(withLanguageCode)) };
-                req.Headers.Add("x-goog-api-key", ApiKey);
-                return await http.CreateClient(HttpClientName).SendAsync(req, ct);
-            }
-
-            var withCode = _languageCodeAccepted;
-            var res = await Send(withCode);
-            if (withCode && res.StatusCode == System.Net.HttpStatusCode.BadRequest)
-            {
-                logger.LogWarning("Le modèle de voix refuse languageCode : seule la consigne écrite précise la langue.");
-                _languageCodeAccepted = false;
-                res.Dispose();
-                res = await Send(false);
-            }
-            using var _ = res;
-            if (!res.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Synthèse vocale indisponible (statut {Status})", (int)res.StatusCode);
-                return null;
-            }
-            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-            var data = FindAudio(doc.RootElement);
-            if (data is null) return null;
-
-            var wav = Wav(Convert.FromBase64String(data));
-            Remember(key, wav);
-            RecordUsage(doc.RootElement);
-            await StoreAsync(key, wav);
-            return wav;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException && !ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Synthèse vocale indisponible ({Error})", ex.Message);
-            return null;
-        }
-    }
-
-    private void RecordUsage(JsonElement root)
-    {
-        if (!root.TryGetProperty("usageMetadata", out var u)) return;
-        int Count(string name) => u.TryGetProperty(name, out var v) && v.TryGetInt32(out var n) ? n : 0;
-        int input = Count("promptTokenCount"), output = Count("candidatesTokenCount");
-        usageLog.Record(new AiUsage
-        {
-            Action = "tts", Model = Model, InputTokens = input, OutputTokens = output, AudioOutputTokens = output,
-            CostUsd = usageLog.TtsCost(input, output),
-        });
+        var wav = await engine.SynthesizeAsync(text, language, ct);
+        if (wav is null) return null;
+        Remember(key, wav);
+        await StoreAsync(key, wav);
+        return wav;
     }
 
     /// <summary>Garde l'audio en base ; de temps en temps, retire les phrases les moins récemment écoutées.</summary>
@@ -192,33 +119,5 @@ public class SpeechSynthesizer(IHttpClientFactory http, IMemoryCache cache, AppD
             }
         }
         catch (DbUpdateException ex) { logger.LogDebug(ex, "Audio non gardé en base"); }
-    }
-
-    private static string? FindAudio(JsonElement root)
-    {
-        if (!root.TryGetProperty("candidates", out var cands) || cands.GetArrayLength() == 0) return null;
-        if (!cands[0].TryGetProperty("content", out var content) || !content.TryGetProperty("parts", out var parts)) return null;
-        foreach (var p in parts.EnumerateArray())
-            if (p.TryGetProperty("inlineData", out var inline) && inline.TryGetProperty("data", out var d)) return d.GetString();
-        return null;
-    }
-
-    /// <summary>Ajoute l'en-tête WAV au PCM brut, pour que le navigateur le lise directement.</summary>
-    internal static byte[] Wav(byte[] pcm)
-    {
-        var wav = new byte[44 + pcm.Length];
-        var s = wav.AsSpan();
-        "RIFF"u8.CopyTo(s); BinaryPrimitives.WriteInt32LittleEndian(s[4..], 36 + pcm.Length);
-        "WAVE"u8.CopyTo(s[8..]); "fmt "u8.CopyTo(s[12..]);
-        BinaryPrimitives.WriteInt32LittleEndian(s[16..], 16);
-        BinaryPrimitives.WriteInt16LittleEndian(s[20..], 1);           // PCM
-        BinaryPrimitives.WriteInt16LittleEndian(s[22..], 1);           // mono
-        BinaryPrimitives.WriteInt32LittleEndian(s[24..], SampleRate);
-        BinaryPrimitives.WriteInt32LittleEndian(s[28..], SampleRate * 2);
-        BinaryPrimitives.WriteInt16LittleEndian(s[32..], 2);
-        BinaryPrimitives.WriteInt16LittleEndian(s[34..], 16);
-        "data"u8.CopyTo(s[36..]); BinaryPrimitives.WriteInt32LittleEndian(s[40..], pcm.Length);
-        pcm.CopyTo(s[44..]);
-        return wav;
     }
 }

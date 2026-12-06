@@ -76,6 +76,27 @@ public class SpeechTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Contains("2000 octets", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString()); // faux modèle
     }
 
+    [Theory]
+    [InlineData("Providers:Stt:Use", "chat-model")]               // ordre choisi par la configuration
+    [InlineData("Providers:Accounts:whisper:Enabled", "false")]   // compte désactivé : moteur suivant
+    public async Task La_configuration_des_fournisseurs_choisit_le_moteur_de_transcription(string key, string value)
+    {
+        var whisper = new FakeWhisper(HttpStatusCode.OK, "jamais utilisé");
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string>
+            { ["Speech:WhisperApiKey"] = "cle-de-test", [key] = value });
+        await using var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.AddHttpClient(SpeechTranscriber.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => whisper)));
+        var user = await ApiClient.NewUserAsync(factory);
+        var http = app.CreateClient();
+        http.DefaultRequestHeaders.Authorization = user.Http.DefaultRequestHeaders.Authorization;
+
+        var res = await http.PostAsync("/api/speech/transcribe", Wav());
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("2000 octets", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString()); // faux modèle
+        Assert.Null(whisper.LastForm);
+    }
+
     [Fact]
     public async Task Le_bruit_transcrit_en_phrase_inventee_donne_un_texte_vide()
     {

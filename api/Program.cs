@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using Anthropic;
 using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
+using CoachLangues.Api.Services.Providers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -119,6 +120,8 @@ builder.Services.AddHttpClient(SpeechTranscriber.HttpClientName, c =>
     c.BaseAddress = new Uri(config["Speech:WhisperBaseUrl"] ?? "https://api.groq.com/openai/v1/");
     c.Timeout = TimeSpan.FromSeconds(20);
 });
+builder.Services.AddScoped<ISpeechToText, WhisperSpeechToText>();
+builder.Services.AddScoped<ISpeechToText, ChatModelSpeechToText>();
 builder.Services.AddScoped<SpeechTranscriber>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 64 * 1024 * 1024); // audio des phrases déjà lues
 builder.Services.AddHttpClient(SpeechSynthesizer.HttpClientName, c =>
@@ -126,6 +129,7 @@ builder.Services.AddHttpClient(SpeechSynthesizer.HttpClientName, c =>
     c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
     c.Timeout = TimeSpan.FromSeconds(25);
 });
+builder.Services.AddScoped<ITextToSpeech, GeminiTextToSpeech>();
 builder.Services.AddScoped<SpeechSynthesizer>();
 builder.Services.AddSingleton<AiUsageLog>();
 builder.Services.AddSingleton<GamePool>();
@@ -198,8 +202,16 @@ if (behindProxy)
     });
 }
 
+// ---------- Fournisseurs (section "Providers") : moteurs, ordre de relais, offre gratuite ou payante ----------
+// En production, l'API refuse de démarrer si un compte sollicité est déclaré gratuit (données de test seulement).
+var providers = new ProviderSettings(config);
+var providerReport = ProviderGuard.Check(providers, builder.Environment.IsProduction());
+if (providerReport.Errors.Count > 0)
+    throw new InvalidOperationException("Configuration des fournisseurs invalide :\n- " + string.Join("\n- ", providerReport.Errors));
+builder.Services.AddSingleton(providers);
+
 // ---------- Modèle de langage : "gemini" (par défaut) ou "claude" ----------
-var aiProvider = (config["Ai:Provider"] ?? "gemini").ToLowerInvariant();
+var aiProvider = providers.Chat;
 if (aiProvider == "claude")
 {
     // La clé vient de 'Anthropic:ApiKey' (user-secrets) ou de la variable ANTHROPIC_API_KEY.
@@ -230,6 +242,7 @@ else
 }
 
 var app = builder.Build();
+foreach (var warning in providerReport.Warnings) app.Logger.LogWarning("{Warning}", warning);
 
 // Applique les migrations EF au démarrage (crée la base si besoin ; verrou EF si plusieurs instances démarrent ensemble).
 using (var scope = app.Services.CreateScope())

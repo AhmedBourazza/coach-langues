@@ -224,3 +224,35 @@ Le code des scènes, des corrections, des crédits et des appels ne change pas.
 3. **Région UE** pour Anthropic (`inference_geo`), Groq (point d'accès européen) et Vertex AI : à confirmer avec chaque fournisseur si l'hébergement en UE devient une exigence.
 4. **Google Cloud TTS** : confirmer par écrit le non-entraînement dans les conditions spécifiques du service.
 5. **Quotas Gemini gratuits** : relever ceux du projet dans AI Studio, page « Rate limits ». Ils ne sont pas publiés modèle par modèle.
+
+---
+
+## Étape 1 réalisée (6 décembre 2026)
+
+**Ce qui est en place, sans changement de comportement :**
+
+| Fichier ou réglage | Contenu |
+|---|---|
+| `api/Services/Providers/ProviderSettings.cs` | Section `Providers` et `ProviderGuard` |
+| `SpeechToText.cs` | `ISpeechToText`, avec `whisper` et `chat-model` |
+| `TextToSpeech.cs` | `ITextToSpeech`, avec `gemini-tts` |
+| `SpeechTranscriber` et `SpeechSynthesizer` | Passent par ces interfaces |
+
+**Forme retenue, plus simple que l'esquisse de la section 3.2 :**
+
+- **Les clés ne bougent pas** (`Gemini:ApiKey`, `Speech:WhisperApiKey`, `Anthropic:ApiKey`). Les variables Render actuelles restent donc valables.
+- **L'offre se déclare par compte**, dans `Providers:Accounts:{gemini|whisper|anthropic}`, avec deux champs : `Tier` (`free` ou `paid`) et `Enabled`.
+- **Le choix des moteurs :**
+
+| Réglage | Valeurs |
+|---|---|
+| `Providers:Stt:Use` et `Fallback` | `whisper`, `chat-model` |
+| `Providers:Tts:Use` | `gemini-tts`, `none` |
+| `Providers:Chat:Use` | `gemini`, `claude`. Sans ce réglage, l'ancien `Ai:Provider` s'applique. |
+
+- **En développement**, `appsettings.Development.json` déclare `gemini` et `whisper` en `free`.
+- **En production :**
+  - un compte sollicité déclaré `free` **empêche le démarrage** ;
+  - un compte non déclaré donne seulement un avertissement dans les journaux.
+- **Une fois la facturation activée**, ajouter sur Render : `Providers__Accounts__gemini__Tier=paid` et `Providers__Accounts__whisper__Tier=paid`.
+- **`IChatModel`, en réponses diffusées en continu**, viendra avec le pipeline d'appel (étape 3). Aujourd'hui, `ICoachAiService` joue déjà ce rôle.
