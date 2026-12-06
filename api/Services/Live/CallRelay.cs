@@ -102,6 +102,9 @@ public class CallRelay(
                             partner.Append(said.Text);
                             await sender.JsonAsync(new { type = "caption", who = "partner", text = partner.ToString().Trim() });
                             break;
+                        case LiveSay say:
+                            await sender.JsonAsync(new { type = "say", text = say.Text, lang = say.Language });
+                            break;
                         case LiveInterrupted:
                             await sender.JsonAsync(new { type = "interrupted" });
                             break;

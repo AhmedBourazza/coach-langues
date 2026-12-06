@@ -103,6 +103,8 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         public string Heard { get; set; } = "I want eat a pizza";
         public string Reply { get; set; } = "Sure, one pizza coming right up! Anything to drink with that?";
         public Exception? ReplyError { get; set; }
+        /// <summary>Aucune voix du serveur disponible (quota, panne).</summary>
+        public bool Mute { get; set; }
         public TaskCompletionSource? HearGate { get; set; }
         public TaskCompletionSource? SecondSentenceGate { get; set; }
         public List<int> HeardBytes { get; } = [];
@@ -128,7 +130,7 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         {
             if (!text.StartsWith("Sure") && SecondSentenceGate is { } gate) await gate.Task.WaitAsync(ct);
             Interlocked.Increment(ref Spoken);
-            return Pcm.Wav(new byte[4800], 24000);
+            return Mute ? null : Pcm.Wav(new byte[4800], 24000);
         }
     }
 
@@ -260,6 +262,26 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Sans_voix_du_serveur_le_navigateur_lit_chaque_phrase()
+    {
+        var engines = new FakeEngines { Mute = true };
+        var (call, events) = await OpenAsync(engines);
+
+        await FeedAsync(call, Voice(600), Silence(1000));
+        var seen = await WaitForAsync(events, e => Count<LiveTurnComplete>(e) == 1);
+
+        Assert.Empty(seen.OfType<LiveAudio>());
+        var said = seen.OfType<LiveSay>().ToList();
+        Assert.Equal(["Sure, one pizza coming right up!", "Anything to drink with that?"], said.Select(s => s.Text));
+        Assert.All(said, s => Assert.Equal("en", s.Language));
+
+        // Pendant la lecture par le navigateur, reprendre la parole arrête aussi cette voix.
+        await FeedAsync(call, Voice(400));
+        await WaitForAsync(events, e => Count<LiveInterrupted>(e) == 1);
+        await call.DisposeAsync();
+    }
+
+    [Fact]
     public async Task Un_silence_transcrit_sans_mots_ne_cree_pas_de_tour()
     {
         var engines = new FakeEngines { Heard = " … " };
@@ -308,6 +330,15 @@ public class CallPipelineTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal(FakeCoachAiService.FixedFragment,
             received.Last().Json!.Value.GetProperty("corrections")[0].GetProperty("corrected").GetString());
         Assert.Contains("LEARNER LEVEL: A2", engines.LastSystem);
+
+        // Sans voix du serveur, le navigateur reçoit les phrases à lire lui-même.
+        engines.Mute = true;
+        for (var i = 0; i < mic.Length; i += 3200)
+            await ws.SendAsync(mic.AsMemory(i, 3200), WebSocketMessageType.Binary, true, CancellationToken.None);
+        var muted = await ReceiveUntilAsync(ws, "turn");
+        var say = muted.First(f => f.Json?.GetProperty("type").GetString() == "say").Json!.Value;
+        Assert.Equal("Sure, one pizza coming right up!", say.GetProperty("text").GetString());
+        Assert.Equal("en", say.GetProperty("lang").GetString());
 
         await ws.SendAsync(Encoding.UTF8.GetBytes("{\"type\":\"hangup\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
         await ReceiveUntilAsync(ws, "ended");

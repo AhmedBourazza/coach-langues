@@ -7,7 +7,7 @@ import { CefrLevel, apiError } from './models';
 import { toWav16kMono } from './wav';
 
 /** Code de langue de l'app → langue BCP 47 pour le navigateur. */
-const LOCALES: Record<string, string> = {
+export const LOCALES: Record<string, string> = {
   en: 'en-US',
   fr: 'fr-FR',
   es: 'es-ES',
@@ -293,7 +293,7 @@ function fileName(type: string) {
 class UserFacingError extends Error {}
 
 /** Préfère une voix de la bonne langue et de la bonne région, puis une voix « naturelle » si le navigateur en propose. */
-function pickVoice(voices: SpeechSynthesisVoice[], locale: string): SpeechSynthesisVoice | null {
+export function pickVoice(voices: SpeechSynthesisVoice[], locale: string): SpeechSynthesisVoice | null {
   const lang = locale.split('-')[0];
   const candidates = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
   if (!candidates.length) return null;

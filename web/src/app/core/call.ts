@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { Correction, apiError } from './models';
 import { floatToPcm16, pcm16ToFloat, resample, rms } from './pcm';
 import { I18n } from './i18n';
+import { LOCALES, pickVoice } from './speech.service';
 
 /** Bilan oral d'un appel. */
 export interface CallReport {
@@ -30,6 +31,7 @@ type ServerMessage =
   | { type: 'ready'; maxSeconds: number }
   | { type: 'caption'; who: 'learner' | 'partner'; text: string }
   | { type: 'interrupted' }
+  | { type: 'say'; text: string; lang: string }
   | { type: 'turn'; learner: string; partner: string; learnerMessageId: string | null }
   | { type: 'correction'; messageId: string; corrections: Correction[]; natural?: string | null }
   | { type: 'ended'; reason: 'hangup' | 'time' | 'service' | 'credits'; seconds: number }
@@ -114,6 +116,9 @@ export class CallService {
   private pendingLength = 0;
   private playHead = 0;
   private sources: AudioBufferSourceNode[] = [];
+  /** Phrases lues par la voix du navigateur (aucune voix du serveur disponible) : en attente ou en cours. */
+  private spoken = 0;
+  private sayTimers: ReturnType<typeof setTimeout>[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
 
   hasConsent() {
@@ -224,6 +229,9 @@ export class CallService {
       case 'interrupted':
         this.stopPlayback();
         break;
+      case 'say':
+        this.say(msg.text, msg.lang);
+        break;
       case 'turn':
         this.turns.update(t => [...t, { learner: msg.learner, partner: msg.partner, id: msg.learnerMessageId }]);
         this.onTurn(msg);
@@ -263,8 +271,28 @@ export class CallService {
     this.partnerSpeaking.set(true);
     src.onended = () => this.zone.run(() => {
       this.sources = this.sources.filter(s => s !== src);
-      if (!this.sources.length) this.partnerSpeaking.set(false);
+      if (!this.sources.length && !this.spoken) this.partnerSpeaking.set(false);
     });
+  }
+
+  /** Phrase sans voix du serveur : lue par la voix du navigateur, après ce qui est déjà en train d'être joué. */
+  private say(text: string, lang: string) {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) return; // sous-titre seul
+    const utterance = new SpeechSynthesisUtterance(text);
+    const locale = LOCALES[lang] ?? lang;
+    utterance.lang = locale;
+    const voice = pickVoice(synth.getVoices(), locale);
+    if (voice) utterance.voice = voice;
+    this.spoken++;
+    this.partnerSpeaking.set(true);
+    utterance.onend = utterance.onerror = () => this.zone.run(() => {
+      this.spoken = Math.max(0, this.spoken - 1);
+      if (!this.sources.length && !this.spoken) this.partnerSpeaking.set(false);
+    });
+    const wait = this.outCtx ? Math.max(0, this.playHead - this.outCtx.currentTime) * 1000 : 0;
+    if (wait > 0) this.sayTimers.push(setTimeout(() => synth.speak(utterance), wait));
+    else synth.speak(utterance);
   }
 
   /** L'apprenant coupe la parole : la voix en cours s'arrête immédiatement. */
@@ -272,6 +300,10 @@ export class CallService {
     this.sources.forEach(s => { try { s.stop(); } catch { /* déjà arrêté */ } });
     this.sources = [];
     this.playHead = 0;
+    this.sayTimers.forEach(clearTimeout);
+    this.sayTimers = [];
+    if (this.spoken) globalThis.speechSynthesis?.cancel();
+    this.spoken = 0;
     this.partnerSpeaking.set(false);
   }
 

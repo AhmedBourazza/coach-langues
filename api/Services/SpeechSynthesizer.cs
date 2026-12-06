@@ -25,6 +25,10 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
     private List<ITextToSpeech> Chain =>
         providers.TtsChain.Select(name => engines.FirstOrDefault(e => e.Name == name)).OfType<ITextToSpeech>().ToList();
 
+    /// <summary>Moteurs configurés, activés, et pas en pause après un refus « trop de requêtes ».</summary>
+    private IEnumerable<ITextToSpeech> Usable() =>
+        Chain.Where(e => e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled && !quotas.IsPaused(e.Name));
+
     /// <summary>Audio déjà prêt (mémoire puis base), sans rien générer ; null s'il faut le générer.</summary>
     public async Task<byte[]?> CachedAsync(string text, string language, CancellationToken ct)
     {
@@ -65,7 +69,7 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
     {
         text = text.Trim();
         if (text.Length == 0 || text.Length > MaxChars) return null;
-        var usable = Chain.Where(e => e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled);
+        var usable = Usable();
         var ordered = await quotas.OrderAsync(usable, e => providers.AccountOf(e.Name), ct);
         if (ordered.Count == 0) return null;
         var key = Key(ordered[0], text, language); // demandes simultanées regroupées sur la voix du premier moteur
@@ -108,7 +112,7 @@ public class SpeechSynthesizer(IEnumerable<ITextToSpeech> engines, ProviderSetti
     {
         text = text.Trim();
         if (text.Length == 0 || text.Length > MaxChars) return null;
-        var usable = Chain.Where(e => e.IsConfigured && providers.Account(providers.AccountOf(e.Name)).Enabled);
+        var usable = Usable();
         foreach (var engine in await quotas.OrderAsync(usable, e => providers.AccountOf(e.Name), ct))
         {
             if (await engine.SynthesizeAsync(text, language, ct) is { } wav) return wav;

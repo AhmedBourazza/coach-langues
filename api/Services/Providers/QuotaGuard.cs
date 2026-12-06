@@ -36,6 +36,9 @@ public class QuotaGuard(IServiceScopeFactory scopes, IConfiguration config, ILog
         logger.LogWarning("Compte « {Account} » saturé (trop de requêtes) : relais pendant {Seconds} s", account, RateLimitPause.TotalSeconds);
     }
 
+    /// <summary>Compte ou moteur en pause après un refus « trop de requêtes » (voir <see cref="MarkRateLimited"/>).</summary>
+    public bool IsPaused(string key) => _rateLimitedUntil.TryGetValue(key, out var until) && until > Now;
+
     public async Task<QuotaLevel> LevelAsync(string account, CancellationToken ct = default)
     {
         if (_rateLimitedUntil.TryGetValue(account, out var until) && until > Now) return QuotaLevel.Exhausted;

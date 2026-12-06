@@ -23,6 +23,8 @@ public sealed record LiveAudio(byte[] Pcm24k) : LiveEvent;
 public sealed record LiveInputTranscript(string Text) : LiveEvent;
 /// <summary>Transcription (partielle) de ce que dit le partenaire.</summary>
 public sealed record LiveOutputTranscript(string Text) : LiveEvent;
+/// <summary>Phrase du partenaire sans voix du serveur (aucune voix disponible) : le navigateur la lit lui-même.</summary>
+public sealed record LiveSay(string Text, string Language) : LiveEvent;
 /// <summary>Le partenaire a fini sa réplique.</summary>
 public sealed record LiveTurnComplete : LiveEvent;
 /// <summary>L'apprenant a coupé la parole : la voix en cours doit s'arrêter.</summary>

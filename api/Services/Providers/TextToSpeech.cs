@@ -28,7 +28,9 @@ public interface ITextToSpeech
 }
 
 /// <summary>Voix Gemini (modèle TTS de l'API Gemini).</summary>
-public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GeminiTextToSpeech> logger) : ITextToSpeech
+/// <remarks>Un refus « trop de requêtes » met ce moteur en pause une minute (pas le compte Gemini : la conversation a
+/// ses propres limites).</remarks>
+public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GeminiTextToSpeech> logger, QuotaGuard? quotas = null) : ITextToSpeech
 {
     public const string HttpClientName = "tts";
     private const int SampleRate = 24000; // PCM 16 bits mono renvoyé par le modèle
@@ -94,6 +96,7 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
             if (!res.IsSuccessStatusCode)
             {
                 logger.LogWarning("Synthèse vocale indisponible (statut {Status})", (int)res.StatusCode);
+                if (res.StatusCode == System.Net.HttpStatusCode.TooManyRequests) quotas?.MarkRateLimited(Name);
                 return null;
             }
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
@@ -158,7 +161,7 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
 /// WaveNet ou Standard, 1 M Neural2 ou Chirp 3 HD), puis facturation au caractère. Voix par langue dans
 /// « GoogleTts:Voices:{langue} » (nom complet, ex. « fr-FR-Wavenet-F » ou « fr-FR-Chirp3-HD-Kore »).
 /// </summary>
-public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GoogleCloudTextToSpeech> logger) : ITextToSpeech
+public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IConfiguration config, ILogger<GoogleCloudTextToSpeech> logger, QuotaGuard? quotas = null) : ITextToSpeech
 {
     public const string HttpClientName = "google-tts";
     private const int SampleRate = 24000;
@@ -217,6 +220,7 @@ public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLo
             if (!res.IsSuccessStatusCode)
             {
                 logger.LogWarning("Voix Google Cloud indisponible (statut {Status}, voix {Voice})", (int)res.StatusCode, voice ?? locale);
+                if (res.StatusCode == System.Net.HttpStatusCode.TooManyRequests) quotas?.MarkRateLimited(Name);
                 return null;
             }
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);

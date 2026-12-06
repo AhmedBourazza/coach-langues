@@ -134,7 +134,7 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
         }
     }
 
-    private async Task<(ApiFactory Factory, HttpClient Http, FakeTts Gemini, FakeGoogle Google)> StartGoogleAsync(
+    private async Task<(ApiFactory Factory, HttpClient Http, FakeTts Gemini, FakeGoogle Google, IServiceProvider Services)> StartGoogleAsync(
         HttpStatusCode googleStatus, params (string Key, string Value)[] extra)
     {
         var gemini = new FakeTts();
@@ -155,13 +155,13 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
         var http = app.CreateClient();
         http.DefaultRequestHeaders.Authorization = user.Http.DefaultRequestHeaders.Authorization;
         gemini.Release();
-        return (factory, http, gemini, google);
+        return (factory, http, gemini, google, app.Services);
     }
 
     [Fact]
     public async Task La_voix_google_lit_d_abord_quand_elle_est_choisie()
     {
-        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.OK);
+        var (factory, http, gemini, google, _) = await StartGoogleAsync(HttpStatusCode.OK);
         await using var _ = factory;
 
         var res = await Speak(http, $"Table for two, please ({Guid.NewGuid():N}).");
@@ -174,7 +174,7 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
     [Fact]
     public async Task Si_la_voix_google_echoue_la_voix_gemini_prend_le_relais()
     {
-        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.Forbidden);
+        var (factory, http, gemini, google, _) = await StartGoogleAsync(HttpStatusCode.Forbidden);
         await using var _ = factory;
 
         var res = await Speak(http, $"The bill, please ({Guid.NewGuid():N}).");
@@ -187,7 +187,7 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
     [Fact]
     public async Task Quand_le_quota_google_est_atteint_la_voix_gemini_lit_sans_appeler_google()
     {
-        var (factory, http, gemini, google) = await StartGoogleAsync(HttpStatusCode.OK,
+        var (factory, http, gemini, google, _) = await StartGoogleAsync(HttpStatusCode.OK,
             ("Providers:Accounts:google-tts:Limits:Monthly:Characters", "1000"));
         await using var _ = factory;
         using (var scope = factory.Services.CreateScope())
@@ -202,6 +202,25 @@ public class SpeechSynthesisTests(PostgresFixture postgres) : ApiTestBase(postgr
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Equal(0, google.Calls);
         Assert.Equal(1, gemini.Calls);
+    }
+
+    [Fact]
+    public async Task Une_voix_saturee_est_mise_en_pause_sans_couper_les_autres()
+    {
+        var (factory, http, gemini, google, services) = await StartGoogleAsync(System.Net.HttpStatusCode.TooManyRequests);
+        await using var _ = factory;
+
+        var first = await Speak(http, $"Two tickets, please ({Guid.NewGuid():N}).");
+        var second = await Speak(http, $"Which platform is it ({Guid.NewGuid():N})?");
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal(1, google.Calls);   // refusée une fois, puis laissée tranquille pendant la pause
+        Assert.Equal(2, gemini.Calls);
+        // Seul le moteur de voix est en pause, pas le compte Gemini (la conversation a ses propres limites).
+        var quotas = services.GetRequiredService<QuotaGuard>();
+        Assert.True(quotas.IsPaused("google-tts"));
+        Assert.Equal(QuotaLevel.Ok, await quotas.LevelAsync("gemini"));
     }
 
     private static async Task WaitUntil(Func<bool> condition)

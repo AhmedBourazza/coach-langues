@@ -83,6 +83,9 @@ public class PipelineVoiceClient(ICallEngines engines, IConfiguration config, IL
         recognition and may contain recognition errors: if a line makes no sense, ask them to repeat.
         """;
 
+    /// <summary>Débit estimé de la voix du navigateur, pour savoir quand le partenaire a fini de parler.</summary>
+    private const double BrowserCharsPerSecond = 14;
+
     private sealed class Reply(byte[]? pcm)
     {
         public readonly CancellationTokenSource Cts = new();
@@ -196,24 +199,30 @@ public class PipelineVoiceClient(ICallEngines engines, IConfiguration config, IL
                 var text = await engines.ReplyAsync(setup.SystemInstruction + "\n\n" + SpeechNote, Request(note), ct);
                 repliedMs = clock.ElapsedMilliseconds;
                 var sentences = Sentences(text);
-                // Toutes les phrases sont demandées tout de suite ; elles sont lues dans l'ordre, dès que chacune est prête.
-                var voices = sentences.Select(s => engines.SpeakAsync(s, setup.Language, ct)).ToList();
+                // Une phrase à la fois, la suivante pendant que la précédente est lue : moins de requêtes simultanées
+                // (les offres gratuites refusent les rafales) sans retarder la première voix.
+                var next = sentences.Count > 0 ? engines.SpeakAsync(sentences[0], setup.Language, ct) : null;
+                var voiced = 0;
                 for (var i = 0; i < sentences.Count; i++)
                 {
-                    var wav = await voices[i];
+                    var wav = await next!;
+                    next = i + 1 < sentences.Count ? engines.SpeakAsync(sentences[i + 1], setup.Language, ct) : null;
                     var sentence = sentences[i];
                     var audio = wav is null ? null : Pcm.To24k(wav);
+                    var hasVoice = audio is { Length: > 0 };
                     var events = new List<LiveEvent> { new LiveOutputTranscript((i > 0 ? " " : "") + sentence) };
-                    if (audio is { Length: > 0 }) events.Add(new LiveAudio(audio));
+                    // Sans voix du serveur, le navigateur lit la phrase : le partenaire n'est jamais muet.
+                    events.Add(hasVoice ? new LiveAudio(audio!) : new LiveSay(sentence, setup.Language));
+                    var seconds = hasVoice ? audio!.Length / 2.0 / 24000 : sentence.Length / BrowserCharsPerSecond;
                     if (!Emit(reply, r =>
                         {
                             r.Said.Append(i > 0 ? " " : "").Append(sentence);
-                            if (audio is not { Length: > 0 }) return;
                             r.Spoke = true;
                             var start = _playbackEnds > DateTime.UtcNow ? _playbackEnds : DateTime.UtcNow;
-                            _playbackEnds = start + TimeSpan.FromSeconds(audio.Length / 2.0 / 24000);
+                            _playbackEnds = start + TimeSpan.FromSeconds(seconds);
                         }, [.. events])) return;
                     if (firstVoiceMs < 0) firstVoiceMs = clock.ElapsedMilliseconds;
+                    if (hasVoice) voiced++;
                 }
 
                 var said = reply.Said.ToString();
@@ -223,8 +232,10 @@ public class PipelineVoiceClient(ICallEngines engines, IConfiguration config, IL
                         if (said.Length > 0) { _lines.Add((false, said)); _lastPartner = said; }
                     }, new LiveTurnComplete())) return;
                 logger.LogInformation(
-                    "Appel (pipeline) : première voix {First} ms après la fin de parole (transcription {Heard} ms, réplique {Replied} ms, voix {Voice} ms), {Sentences} phrase(s)",
-                    firstVoiceMs, heardMs, repliedMs - heardMs, firstVoiceMs < 0 ? 0 : firstVoiceMs - repliedMs, sentences.Count);
+                    "Appel (pipeline) : première voix {First} ms après la fin de parole (transcription {Heard} ms, réplique {Replied} ms, voix {Voice} ms), " +
+                    "{Voiced}/{Sentences} phrase(s) avec la voix du serveur{Browser}",
+                    firstVoiceMs, heardMs, repliedMs - heardMs, firstVoiceMs < 0 ? 0 : firstVoiceMs - repliedMs, voiced, sentences.Count,
+                    voiced < sentences.Count ? ", les autres lues par le navigateur" : "");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             catch (Exception ex)
