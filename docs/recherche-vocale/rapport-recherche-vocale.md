@@ -7,6 +7,7 @@
 - [`comparaison-modeles.md`](comparaison-modeles.md) : les tarifs, avec leurs sources ;
 - [`simulations-financieres.md`](simulations-financieres.md) : les chiffres, générés par le script ;
 - [`architecture-recommandee.md`](architecture-recommandee.md) : les trois architectures finalistes et la recommandation ;
+- [`strategie-gratuit-production.md`](strategie-gratuit-production.md) : les fournisseurs gratuits pour les tests, les fournisseurs payants et leur confidentialité pour la production, la couche d'abstraction et le plan de bascule ;
 - [`simulation_vocale.py`](simulation_vocale.py) : le script, pour changer une hypothèse et recalculer (`python simulation_vocale.py > simulations-financieres.md`).
 
 **Ce que veut dire chaque marque :**
