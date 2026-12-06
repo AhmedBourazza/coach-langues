@@ -246,8 +246,9 @@ public static class CoachPrompt
     }
 
     public static string TranscriptionInstruction(string language) => $"""
-        Transcribe this recording of a language learner speaking {LanguageName(language)}.
-        Write exactly what is said, word for word, in {LanguageName(language)}.
+        Transcribe this recording of a language learner who is practising {LanguageName(language)}.
+        Write exactly what is said, word for word, in the language actually spoken. If the learner speaks another
+        language (or mixes languages), write those words as they were said, in that language: NEVER translate them.
         Keep the learner's grammar and vocabulary mistakes: do NOT correct, rephrase, translate or complete anything.
         Add normal punctuation. If there is no intelligible speech, return an empty text.
         """;

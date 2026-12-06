@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
 
-public record TranscriptionDto(string Text);
+/// <param name="OtherLanguage">L'apprenant a parlé dans une autre langue que celle qu'il apprend (texte gardé tel quel).</param>
+public record TranscriptionDto(string Text, bool OtherLanguage = false);
 public record SpeakRequest(string Text);
 
 /// <summary>Transcription de la voix de l'apprenant, côté serveur : identique dans tous les navigateurs.</summary>
@@ -94,7 +95,8 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
         try
         {
             var hint = context is { Length: > 0 } ? context[..Math.Min(context.Length, 300)] : null;
-            return new TranscriptionDto(await transcriber.TranscribeAsync(bytes, realType, language, hint, ct));
+            var text = await transcriber.TranscribeAsync(bytes, realType, language, hint, ct);
+            return new TranscriptionDto(text, text.Length > 0 && LanguageGuard.Check(text, language).Rejected);
         }
         catch (UnsupportedAudioFormatException)
         {

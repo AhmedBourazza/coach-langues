@@ -327,6 +327,7 @@ export const EN = {
   'say.great': 'Great, that was clear!',
   'say.almost': 'Almost. Words in red were not understood: listen to them and try again.',
   'say.retry': 'Not quite. Listen to the sentence, then try again.',
+  'say.otherLanguage': 'You spoke another language. Repeat the sentence just as you hear it.',
   'natural.listen': 'Listen',
   'natural.use': 'Use it',
   'review.wordsTitle': 'Words noted',

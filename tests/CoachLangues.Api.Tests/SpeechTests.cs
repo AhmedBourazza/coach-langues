@@ -27,18 +27,47 @@ public class SpeechTests(PostgresFixture postgres) : ApiTestBase(postgres)
         }
     }
 
-    private static MultipartFormDataContent Wav()
+    /// <summary>Faux Whisper qui répond selon la requête (avec ou sans contexte, langue imposée ou non) ; garde toutes les requêtes.</summary>
+    private sealed class ScriptedWhisper(Func<string, object> respond) : HttpMessageHandler
+    {
+        public List<string> Forms { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var form = await request.Content!.ReadAsStringAsync(ct);
+            lock (Forms) Forms.Add(form);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(respond(form)) };
+        }
+    }
+
+    private static bool HasField(string form, string name) => form.Contains($"name={name}\r\n") || form.Contains($"name=\"{name}\"");
+
+    private static MultipartFormDataContent Wav(string? context = null)
     {
         var wav = new byte[2000];
         "RIFF"u8.CopyTo(wav);
         "WAVE"u8.CopyTo(wav.AsSpan(8));
         var file = new ByteArrayContent(wav);
         file.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
-        return new MultipartFormDataContent { { file, "audio", "dictee.wav" } };
+        var form = new MultipartFormDataContent { { file, "audio", "dictee.wav" } };
+        if (context is not null) form.Add(new StringContent(context), "context");
+        return form;
+    }
+
+    private async Task<JsonElement> TranscribeWith(HttpMessageHandler whisper, string? context = null)
+    {
+        await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Speech:WhisperApiKey"] = "cle-de-test" });
+        await using var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.AddHttpClient(SpeechTranscriber.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => whisper)));
+        var user = await ApiClient.NewUserAsync(factory);
+        var http = app.CreateClient();
+        http.DefaultRequestHeaders.Authorization = user.Http.DefaultRequestHeaders.Authorization;
+        var res = await http.PostAsync("/api/speech/transcribe", Wav(context));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        return await res.Content.ReadFromJsonAsync<JsonElement>();
     }
 
     [Fact]
-    public async Task Whisper_transcrit_dans_la_langue_apprise()
+    public async Task Whisper_transcrit_la_langue_apprise_sans_l_imposer()
     {
         var whisper = new FakeWhisper(HttpStatusCode.OK, " I would like a coffee. ");
         await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Speech:WhisperApiKey"] = "cle-de-test" });
@@ -54,7 +83,41 @@ public class SpeechTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal("I would like a coffee.", text);
         Assert.Equal("Bearer cle-de-test", whisper.LastAuth);
         Assert.Contains("whisper-large-v3-turbo", whisper.LastForm);
-        Assert.Contains("\r\nen\r\n", whisper.LastForm); // langue apprise par défaut des tests
+        // Langue détectée, jamais imposée : imposée, Whisper traduit une phrase dite dans une autre langue.
+        Assert.False(HasField(whisper.LastForm!, "language"));
+    }
+
+    [Fact]
+    public async Task Une_phrase_dite_dans_une_autre_langue_est_ecrite_telle_quelle_jamais_traduite()
+    {
+        // Comportement réel observé : avec la langue imposée, ou avec un contexte en anglais, Whisper traduit.
+        var whisper = new ScriptedWhisper(form =>
+            HasField(form, "language") || HasField(form, "prompt")
+                ? new { text = "I would like a coffee and a croissant, please.", language = "French", segments = new[] { new { avg_logprob = -0.4 } } }
+                : new { text = "Je voudrais un café et un croissant, s'il vous plaît.", language = "French", segments = new[] { new { avg_logprob = -0.08 } } });
+
+        var result = await TranscribeWith(whisper, context: "Hello! What would you like to drink?");
+
+        Assert.Equal("Je voudrais un café et un croissant, s'il vous plaît.", result.GetProperty("text").GetString());
+        Assert.True(result.GetProperty("otherLanguage").GetBoolean()); // le navigateur peut le dire à l'apprenant
+        Assert.Equal(2, whisper.Forms.Count);                          // réécoutée une fois, sans contexte
+        Assert.DoesNotContain(whisper.Forms, f => HasField(f, "language"));
+    }
+
+    [Fact]
+    public async Task Un_accent_qui_trompe_la_detection_reste_transcrit_dans_la_langue_apprise()
+    {
+        // Anglais prononcé avec un fort accent, pris pour du français : sans contexte, un charabia peu sûr.
+        var whisper = new ScriptedWhisper(form =>
+            HasField(form, "language")
+                ? new { text = "I would like a coffee please.", language = "English", segments = new[] { new { avg_logprob = -0.3 } } }
+                : new { text = "Aïe woude laïque à coffee plise.", language = "French", segments = new[] { new { avg_logprob = -1.2 } } });
+
+        var result = await TranscribeWith(whisper, context: "Hello! What would you like to drink?");
+
+        Assert.Equal("I would like a coffee please.", result.GetProperty("text").GetString());
+        Assert.False(result.GetProperty("otherLanguage").GetBoolean());
+        Assert.Contains(whisper.Forms, f => HasField(f, "language") && f.Contains("\r\nen\r\n"));
     }
 
     [Theory]

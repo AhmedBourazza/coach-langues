@@ -61,7 +61,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
         </p>
         <p class="say-verdict" [class.good]="r.score >= 90">
           <strong>{{ r.score }}%</strong>
-          {{ r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}
+          {{ r.other ? i18n.t('say.otherLanguage') : r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}
         </p>
       } @else if (!compact()) {
         <p class="say-target" dir="auto"><span class="say-label">{{ i18n.t('say.label') }}</span> {{ target() }}</p>
@@ -90,7 +90,7 @@ export class SayAgainComponent {
   speech = inject(SpeechService);
   i18n = inject(I18n);
   private auth = inject(AuthService);
-  result = signal<{ words: SaidWord[]; score: number } | null>(null);
+  result = signal<{ words: SaidWord[]; score: number; other?: boolean } | null>(null);
   error = signal<string | null>(null);
   /** Cette phrase attend sa transcription (le bouton le montre, pas celui des autres phrases). */
   asking = signal(false);
@@ -106,7 +106,9 @@ export class SayAgainComponent {
     this.asking.set(true);
     try {
       // Pas de contexte ici : la transcription ne doit pas « deviner » la phrase attendue.
-      await this.speech.listen(this.language(), heard => this.result.set(compareSpoken(this.target(), heard)));
+      // Dite dans une autre langue : ce n'est pas la phrase à redire, elle ne compte pas.
+      await this.speech.listen(this.language(), (heard, other) =>
+        this.result.set(other ? { ...compareSpoken(this.target(), heard), score: 0, other } : compareSpoken(this.target(), heard)));
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

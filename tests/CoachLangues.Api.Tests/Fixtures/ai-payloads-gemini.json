@@ -389,7 +389,7 @@
             }
           },
           {
-            "text": "Transcribe this recording of a language learner speaking English.\nWrite exactly what is said, word for word, in English.\nKeep the learner\u0027s grammar and vocabulary mistakes: do NOT correct, rephrase, translate or complete anything.\nAdd normal punctuation. If there is no intelligible speech, return an empty text."
+            "text": "Transcribe this recording of a language learner who is practising English.\nWrite exactly what is said, word for word, in the language actually spoken. If the learner speaks another\nlanguage (or mixes languages), write those words as they were said, in that language: NEVER translate them.\nKeep the learner\u0027s grammar and vocabulary mistakes: do NOT correct, rephrase, translate or complete anything.\nAdd normal punctuation. If there is no intelligible speech, return an empty text."
           }
         ]
       }

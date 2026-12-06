@@ -130,7 +130,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
         </div>
 
         @if (result(); as r) {
-          <p class="st-verdict">{{ r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}</p>
+          <p class="st-verdict">{{ r.other ? i18n.t('say.otherLanguage') : r.score >= 90 ? i18n.t('say.great') : r.score >= 60 ? i18n.t('say.almost') : i18n.t('say.retry') }}</p>
           <div class="st-foot">
             <button type="button" class="primary" (click)="next()">{{ index() + 1 < rd.lines.length ? i18n.t('shadow.next') : i18n.t('shadow.finish') }}</button>
           </div>
@@ -148,7 +148,7 @@ export class GameShadowingPage implements OnDestroy {
   round = signal<ShadowingRound | null>(null);
   loading = signal(false);
   index = signal(0);
-  result = signal<{ words: SaidWord[]; score: number } | null>(null);
+  result = signal<{ words: SaidWord[]; score: number; other?: boolean } | null>(null);
   /** Meilleur score de chaque phrase (on peut réessayer). */
   best = signal<(number | undefined)[]>([]);
   end = signal<FinishResult | null>(null);
@@ -184,8 +184,9 @@ export class GameShadowingPage implements OnDestroy {
     this.speech.stopSpeaking();
     const i = this.index();
     try {
-      await this.speech.listen(this.round()?.language ?? 'en', heard => {
-        const r = compareSpoken(target, heard);
+      await this.speech.listen(this.round()?.language ?? 'en', (heard, other) => {
+        // Dite dans une autre langue (sa traduction, par exemple) : ce n'est pas une répétition, elle ne compte pas.
+        const r = other ? { ...compareSpoken(target, heard), score: 0, other } : compareSpoken(target, heard);
         this.result.set(r);
         this.best.update(b => { const n = [...b]; n[i] = Math.max(n[i] ?? 0, r.score); return n; });
       });

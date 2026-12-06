@@ -44,18 +44,60 @@ public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config,
         "sous-titres réalisés par la communauté d'amara.org",
     ];
 
+    /// <summary>Nom que Whisper donne à chaque langue du site (« English », parfois « english » ou « en »).</summary>
+    private static readonly Dictionary<string, string> LanguageNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = "english", ["fr"] = "french", ["es"] = "spanish", ["de"] = "german", ["it"] = "italian",
+        ["pt"] = "portuguese", ["nl"] = "dutch", ["ar"] = "arabic",
+    };
+
+    /// <summary>Confiance moyenne (log-probabilité) sous laquelle une écoute sans contexte est jugée douteuse (bruit, accent).</summary>
+    private const double MinConfidence = -0.7;
+
+    /// <summary>
+    /// Transcrit mot pour mot ce que l'apprenant a dit, dans la langue où il l'a dit. La langue apprise n'est jamais
+    /// imposée : Whisper TRADUIT alors une phrase dite dans une autre langue (« Je voudrais un café » devenait
+    /// « I would like a coffee », et une réponse en français passait pour de l'anglais). Il détecte donc la langue :
+    /// - langue apprise (le cas courant) : une seule demande, avec le contexte pour l'orthographe des mots attendus ;
+    /// - autre langue : le contexte, écrit dans la langue apprise, pousse aussi à traduire ; on réécoute sans lui.
+    ///   Si c'est vraiment une autre langue (mots-outils, alphabet) et que l'écoute est sûre, on garde ces mots-là ;
+    ///   sinon c'est la langue apprise mal reconnue (accent) : on la transcrit dans la langue apprise, comme avant.
+    /// </summary>
     public async Task<string> TranscribeAsync(byte[] audio, string mimeType, string language, string? context, CancellationToken ct)
+    {
+        context = string.IsNullOrWhiteSpace(context) ? null : context.Trim();
+        var heard = await RequestAsync(audio, mimeType, null, context, ct);
+        if (heard.Language is null || SameLanguage(heard.Language, language)) return Clean(heard.Text);
+
+        var asSaid = context is null ? heard : await RequestAsync(audio, mimeType, null, null, ct);
+        var check = LanguageGuard.Check(asSaid.Text, language);
+        if (check.Verdict == LanguageVerdict.Target || (check.Rejected && asSaid.Confidence >= MinConfidence))
+            return Clean(asSaid.Text);
+        return Clean((await RequestAsync(audio, mimeType, language, context, ct)).Text);
+    }
+
+    private static bool SameLanguage(string detected, string code) =>
+        detected.Equals(code, StringComparison.OrdinalIgnoreCase)
+        || (LanguageNames.TryGetValue(code, out var name) && detected.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    private static string Clean(string text) => SilenceArtifacts.Contains(text.ToLowerInvariant()) ? "" : text;
+
+    /// <summary>Ce que Whisper a entendu : texte, langue détectée (null si non renvoyée) et confiance moyenne.</summary>
+    private sealed record Heard(string Text, string? Language, double Confidence);
+
+    /// <param name="language">Langue imposée (null : détectée par Whisper).</param>
+    /// <param name="prompt">Contexte de la conversation (null : aucun).</param>
+    private async Task<Heard> RequestAsync(byte[] audio, string mimeType, string? language, string? prompt, CancellationToken ct)
     {
         using var form = new MultipartFormDataContent();
         var file = new ByteArrayContent(audio);
         file.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
         form.Add(file, "file", "audio" + Extension(mimeType));
         form.Add(new StringContent(Model), "model");
-        form.Add(new StringContent(language), "language");      // langue apprise : meilleure précision
-        form.Add(new StringContent("verbose_json"), "response_format"); // donne aussi la durée de l'audio (quotas, coût)
+        if (language is not null) form.Add(new StringContent(language), "language");
+        form.Add(new StringContent("verbose_json"), "response_format"); // langue détectée, confiance et durée (quotas, coût)
         form.Add(new StringContent("0"), "temperature");
-        // Contexte de la conversation, pour l'orthographe des mots attendus ; ce que dit l'apprenant reste mot pour mot.
-        if (!string.IsNullOrWhiteSpace(context)) form.Add(new StringContent(context.Trim()), "prompt");
+        if (prompt is not null) form.Add(new StringContent(prompt), "prompt");
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "audio/transcriptions") { Content = form };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey);
@@ -64,14 +106,19 @@ public class WhisperSpeechToText(IHttpClientFactory http, IConfiguration config,
             throw new HttpRequestException($"statut {(int)res.StatusCode}", null, res.StatusCode);
 
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        var text = doc.RootElement.TryGetProperty("text", out var t) ? (t.GetString() ?? "").Trim() : "";
-        var seconds = doc.RootElement.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0;
+        var root = doc.RootElement;
+        var text = root.TryGetProperty("text", out var t) ? (t.GetString() ?? "").Trim() : "";
+        var seconds = root.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0;
+        var detected = root.TryGetProperty("language", out var l) && l.ValueKind == JsonValueKind.String ? l.GetString() : null;
+        var confidences = root.TryGetProperty("segments", out var segs) && segs.ValueKind == JsonValueKind.Array
+            ? segs.EnumerateArray().Select(x => x.TryGetProperty("avg_logprob", out var p) && p.TryGetDouble(out var v) ? v : 0).ToList()
+            : [];
         usageLog.Record(new AiUsage
         {
             Action = "transcription", Model = Model, Provider = ProviderSettings.WhisperAccount,
             AudioSeconds = seconds, CostUsd = usageLog.WhisperCost(seconds),
         });
-        return SilenceArtifacts.Contains(text.ToLowerInvariant()) ? "" : text;
+        return new Heard(text, string.IsNullOrWhiteSpace(detected) ? null : detected, confidences.Count > 0 ? confidences.Average() : 0);
     }
 
     private static string Extension(string mimeType) => mimeType switch

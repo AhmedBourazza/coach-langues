@@ -37,13 +37,15 @@ export class ApiService {
     return firstValueFrom(this.http.get<SessionSummary>(`/api/sessions/${sessionId}/summary`));
   }
 
-  /** Transcrit un enregistrement WAV de l'apprenant (dans sa langue apprise). */
-  /** Transcription d'une dictée ; le contexte (dernière réplique du partenaire) aide à reconnaître les mots attendus. */
+  /**
+   * Transcription d'une dictée, mot pour mot et dans la langue parlée (jamais traduite) ; le contexte (dernière réplique
+   * du partenaire) aide à reconnaître les mots attendus. otherLanguage : l'apprenant a parlé dans une autre langue.
+   */
   transcribe(audio: Blob, fileName = 'dictee.wav', context?: string) {
     const form = new FormData();
     form.append('audio', audio, fileName);
     if (context) form.append('context', context.slice(0, 300));
-    return firstValueFrom(this.http.post<{ text: string }>('/api/speech/transcribe', form));
+    return firstValueFrom(this.http.post<{ text: string; otherLanguage?: boolean }>('/api/speech/transcribe', form));
   }
 
   vocabulary() {

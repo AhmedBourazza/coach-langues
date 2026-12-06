@@ -319,6 +319,7 @@ export const AR: Record<TextKey, string> = {
   'say.great': 'ممتاز، كان واضحًا!',
   'say.almost': 'تقريبًا. الكلمات باللون الأحمر لم تُفهم: استمع إليها وحاول مجددًا.',
   'say.retry': 'ليس بعد. استمع إلى الجملة ثم حاول مجددًا.',
+  'say.otherLanguage': 'تحدثت بلغة أخرى. كرّر الجملة كما تسمعها.',
   'natural.listen': 'استمع',
   'natural.use': 'استخدمها',
   'review.wordsTitle': 'كلمات مدوّنة',

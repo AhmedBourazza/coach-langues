@@ -319,6 +319,7 @@ export const FR: Record<TextKey, string> = {
   'say.great': 'Parfait, c’était clair !',
   'say.almost': 'Presque. Les mots en rouge n’ont pas été compris : écoute-les et réessaie.',
   'say.retry': 'Pas encore. Écoute la phrase, puis réessaie.',
+  'say.otherLanguage': 'Tu as parlé dans une autre langue. Répète la phrase telle que tu l’entends.',
   'natural.listen': 'Écouter',
   'natural.use': 'Reprendre',
   'review.wordsTitle': 'Mots notés',

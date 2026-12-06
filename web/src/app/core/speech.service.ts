@@ -44,8 +44,10 @@ export class SpeechService {
   /** Voix en cours de téléchargement, par phrase : une seule requête même si on relance la lecture entre-temps. */
   private pendingAudio = new Map<string, Promise<Blob>>();
   private audio: HTMLAudioElement | null = null;
-  /** Le serveur n'a pas de voix (quota, panne) : on n'insiste pas pendant quelques minutes. */
+  /** La voix du serveur a échoué plusieurs fois de suite (panne, quota) : on n'insiste pas pendant un moment. */
   private serverVoiceOffUntil = 0;
+  /** Échecs de suite de la voix du serveur ; remis à zéro dès qu'une phrase passe. */
+  private serverVoiceFailures = 0;
 
   private recorder: MediaRecorder | null = null;
   private cancelled = false;
@@ -81,10 +83,11 @@ export class SpeechService {
   }
 
   /**
-   * Enregistre le micro ; <paramref name="onText"/> reçoit le texte transcrit par le serveur (dans la langue apprise).
+   * Enregistre le micro ; <paramref name="onText"/> reçoit le texte transcrit par le serveur, tel que dit (jamais
+   * traduit), et otherLanguage si l'apprenant a parlé dans une autre langue que celle qu'il apprend.
    * La promesse se termine après la transcription, ou échoue avec un message lisible.
    */
-  listen(_language: string, onText: (text: string) => void, context?: string): Promise<void> {
+  listen(_language: string, onText: (text: string, otherLanguage: boolean) => void, context?: string): Promise<void> {
     this.stopListening();
     this.stopSpeaking(); // ne pas enregistrer la voix du coach
     return this.record(onText, context);
@@ -127,6 +130,7 @@ export class SpeechService {
           request.then(() => this.pendingAudio.delete(text), () => this.pendingAudio.delete(text));
         }
         const blob = await request;
+        this.serverVoiceFailures = 0;
         url = this.audioCache.get(text); // déjà rangée par la première demande
         if (!url) {
           url = URL.createObjectURL(blob);
@@ -137,8 +141,12 @@ export class SpeechService {
           this.audioCache.set(text, url);
         }
       } catch (e) {
-        // Panne ou quota du service : voix du navigateur quelques minutes. Plus de crédits (402) : seulement pour cette phrase.
-        if (e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500)) this.serverVoiceOffUntil = Date.now() + 5 * 60_000;
+        // Un échec isolé (serveur qui redémarre, phrase refusée) ne fait lire QUE cette phrase par la voix du navigateur :
+        // la suivante redemande la voix naturelle. Auparavant, un seul échec la coupait 5 minutes. Plus de crédits (402)
+        // ou trop de demandes (429) : cette phrase seulement. Des échecs de suite (panne, quota du fournisseur) font
+        // patienter avant de réessayer : 30 s, puis 1 min, 2 min… jusqu'à 5 min.
+        if (e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500) && ++this.serverVoiceFailures >= 2)
+          this.serverVoiceOffUntil = Date.now() + Math.min(5 * 60_000, 30_000 * 2 ** (this.serverVoiceFailures - 2));
         return false;
       } finally {
         if (this.preparingText() === text) this.preparingText.set(null);
@@ -181,7 +189,7 @@ export class SpeechService {
    * Enregistre le micro et s'arrête tout seul après un court silence (ou au clic, ou au bout d'1 minute),
    * puis envoie l'audio compressé au serveur pour transcription.
    */
-  private async record(onText: (text: string) => void, context?: string): Promise<void> {
+  private async record(onText: (text: string, otherLanguage: boolean) => void, context?: string): Promise<void> {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -217,17 +225,18 @@ export class SpeechService {
 
     this.zone.run(() => this.transcribing.set(true));
     try {
-      let text: string;
+      let heard: { text: string; otherLanguage?: boolean };
       try {
         // Format compressé du navigateur (Opus, AAC) : jusqu'à 20 fois plus léger que le WAV.
-        ({ text } = await this.api.transcribe(recording, fileName(recording.type), context));
+        heard = await this.api.transcribe(recording, fileName(recording.type), context);
       } catch (e) {
         // Le moteur de secours n'accepte pas ce format : on renvoie en WAV.
         if (!(e instanceof HttpErrorResponse && e.status === 415)) throw e;
-        ({ text } = await this.api.transcribe(await toWav16kMono(recording), 'dictee.wav', context));
+        heard = await this.api.transcribe(await toWav16kMono(recording), 'dictee.wav', context);
       }
+      const text = heard.text;
       this.zone.run(() => {
-        if (text.trim()) onText(text.trim());
+        if (text.trim()) onText(text.trim(), !!heard.otherLanguage);
       });
       if (!text.trim()) throw new UserFacingError(this.i18n.t('speech.nothingHeard'));
     } catch (e) {
