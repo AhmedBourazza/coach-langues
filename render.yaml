@@ -34,6 +34,11 @@ services:
       # Transcription de la voix (Whisper) : clé à saisir dans Render, jamais dans le dépôt.
       - key: Speech__WhisperApiKey
         sync: false
+      # Voix naturelle (phrases lues, jeux) : Google Cloud Text-to-Speech, palier gratuit mensuel, plafond déclaré dans
+      # appsettings.json. Clé à saisir dans Render. Sans elle, la voix Gemini seule : en offre gratuite, Google la
+      # limite à 10 phrases par jour pour tout le site, puis le navigateur lit avec sa propre voix.
+      - key: GoogleTts__ApiKey
+        sync: false
       # Emails (vérification de l'adresse à l'inscription) : Brevo. Clé et expéditeur à saisir dans Render.
       - key: Brevo__ApiKey
         sync: false

@@ -72,8 +72,16 @@ public sealed class ProviderSettings(IConfiguration config)
     /// <summary>Moteurs de transcription, dans l'ordre d'essai (le suivant prend le relais si le précédent échoue).</summary>
     public IReadOnlyList<string> Stt => Chain("Providers:Stt", "whisper", ["chat-model"]);
 
-    /// <summary>Moteurs de voix naturelle, dans l'ordre d'essai ; vide avec « none » (le navigateur lit avec sa voix).</summary>
-    public IReadOnlyList<string> TtsChain => Chain("Providers:Tts", "gemini-tts", []).Where(e => e != "none").ToList();
+    /// <summary>Moteurs de voix naturelle, dans l'ordre d'essai ; vide avec « Use: none », même si des relais sont
+    /// déclarés (le navigateur lit alors avec sa propre voix).</summary>
+    public IReadOnlyList<string> TtsChain
+    {
+        get
+        {
+            var chain = Chain("Providers:Tts", "gemini-tts", []);
+            return chain.FirstOrDefault() == "none" ? [] : chain.Where(e => e != "none").ToList();
+        }
+    }
 
     /// <summary>Moteur de voix principal (« none » si aucun).</summary>
     public string Tts => TtsChain.FirstOrDefault() ?? "none";

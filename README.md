@@ -340,8 +340,10 @@ docs/               audit des coûts d'IA, étude financière, recherche sur les
 - `Dockerfile` : une seule image, l'API sert aussi le site Angular.
 - `render.yaml` : service web Render (offre gratuite, Francfort), vérification sur `/health`.
 - Base PostgreSQL hébergée (ex. Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
-- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Legal__ContactEmail`,
-  `Brevo__ApiKey` et `Email__From` (adresse d'expéditeur validée dans Brevo) ; `Jwt__Key` est générée par Render.
+- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Speech__WhisperApiKey`,
+  `GoogleTts__ApiKey` (voix naturelle ; sans elle, la voix Gemini gratuite s'arrête après 10 phrases par jour),
+  `Legal__ContactEmail`, `Brevo__ApiKey` et `Email__From` (adresse d'expéditeur validée dans Brevo) ; `Jwt__Key` est
+  générée par Render.
   `App__PublicUrl` (adresse publique du site) sert à construire les liens envoyés par email.
 - Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire avec `Credits__DemoDaily` crédits par jour, effacé
   après 24 h ; au plus `Demo__MaxPerIpPerDay` démos par connexion et par jour.
