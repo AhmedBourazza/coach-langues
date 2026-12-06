@@ -179,9 +179,14 @@ public class AiPayloadTests
         Assert.Equal(Unseeded(File.ReadAllText(file)).ReplaceLineEndings("\n"), Unseeded(text).ReplaceLineEndings("\n"));
     }
 
-    /// <summary>Les jeux tirent une graine au hasard à chaque partie (variété voulue) : elle est neutralisée ici.</summary>
+    /// <summary>
+    /// Neutralise ce qui varie sans changer le contenu : la graine tirée au hasard à chaque partie de jeu (variété
+    /// voulue), et les fins de ligne des consignes, qui suivent celles des fichiers sources sur la machine
+    /// (\r\n sous Windows, \n sous Linux, en intégration continue comme en production).
+    /// </summary>
     private static string Unseeded(string text) =>
-        System.Text.RegularExpressions.Regex.Replace(text, "random seed: [0-9a-f]{32}", "random seed: <graine>");
+        System.Text.RegularExpressions.Regex.Replace(text, "random seed: [0-9a-f]{32}", "random seed: <graine>")
+            .Replace("\\r\\n", "\\n");
 
     private static JsonNode? Normalize(string body, bool stripCacheControl)
     {
