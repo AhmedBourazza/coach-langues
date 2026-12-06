@@ -28,6 +28,8 @@ Tout le reste est **calculé** à partir de ces trois sources.
 
 ## Recommandation en bref
 
+> **Mise à jour du 6 décembre 2026 : voir la section J.** L'appel vocal passe en pipeline (transcription, réplique, voix Google Chirp 3 HD) au lieu de Gemini Live. Deux offres laissent **au moins 5 € de gain net par mois, même pour l'abonné qui épuise tous ses quotas** : **Premium à 9,99 €** (75 min d'appel par mois) et **Intensif à 14,99 €** (2 h 50). L'annuel passe à **114,99 €**. Les prix et quotas du tableau ci-dessous (première version, appel Gemini Live) sont remplacés par ceux de la section J.
+
 | Question | Réponse |
 |---|---|
 | **Prix Premium** | **9,99 € TTC par mois** et **99,99 € TTC par an** (2 mois offerts, −17 %). |
@@ -223,6 +225,8 @@ Les quotas des deux offres s'appuient sur des mécanismes qui existent déjà :
 
 ### Premium
 
+*Quotas de la première version, remplacés par la section J.*
+
 | Fonction | Limite (« usage raisonnable » affiché) |
 |---|---|
 | Scènes | 100 répliques/jour (8 scènes), bilans illimités dans cette limite |
@@ -275,6 +279,8 @@ Prix annuel :
 | 119,99 € (pour 12,99 €/mois) | 23 % | 65,82 € (65,8 %) | 57,44 € (57,4 %) |
 
 ### Pourquoi 9,99 € par mois et 99,99 € par an
+
+*Première version : l'annuel à 99,99 € ne garantit plus 5 € de gain (section J).*
 
 - **Le seuil des 60 % de marge.** 9,99 € est le premier prix sous 10 € qui atteint 60 % de marge brute dans le scénario nominal, et il reste au-dessus de 50 % dans le scénario prudent.
 - **8,99 € ne suffit pas.** La marge n'est que de 50 à 59 %, et le point mort à 5 % de conversion grimpe à 154 abonnés (nominal) et 1 408 (refacturé).
@@ -388,3 +394,65 @@ Le tableau complet (16 lignes) est dans `resultats.md`.
    - interrupteur par fonctionnalité (appels coupés) en plus de `Credits:GlobalDaily`.
 10. **Remises à zéro.** Garder minuit UTC pour les quotas du jour. Utiliser le début de période de l'abonnement Stripe (`current_period_start`) pour les quotas du mois. Les abonnés annuels ont aussi un quota mensuel.
 11. **Transparence.** Une page « Mon usage » affiche les quotas restants par fonctionnalité et la date de remise à zéro. Une limite atteinte n'est jamais silencieuse.
+
+---
+
+## J. Mise à jour du 6 décembre 2026 : offres à gain garanti
+
+**Objectif fixé : au moins 5 € de gain net par abonné et par mois, même pour celui qui épuise tous ses quotas chaque mois.** Gain net = prix HT − frais Stripe − coût de tous les modèles − 0,10 € d'infrastructure. Les chiffres viennent de la section 12 de `resultats.md` (fonction `offers_section` de `modele.py`).
+
+### Ce qui a changé
+
+- **L'appel vocal passe en pipeline** : transcription Groq Whisper, réplique et correction Gemini 3.5 Flash-Lite, voix Google Cloud **Chirp 3 HD** (choisie au test d'écoute : WaveNet et la voix du navigateur sonnent « robot »). Chaque réplique ne reprend que les 24 dernières lignes de l'appel : **une minute coûte le même prix au début et à la fin**, contrairement au risque de refacturation de Gemini Live (section H).
+- **Coût d'une heure d'appel**, hypothèses pessimistes (4 répliques par minute, 100 caractères par réplique, palier gratuit de la voix ignoré) : **0,93 € avec Chirp 3 HD**, 0,36 € avec WaveNet, 0,27 € avec une voix auto-hébergée. À comparer à 0,67 € à 5,10 € avec Gemini Live.
+- **Mesures** : 11 répliques d'appels de test du 6 décembre 2026, valeurs les plus hautes retenues. Tarifs : Chirp 3 HD 30 $ et WaveNet 4 $ par million de caractères (tarifs officiels Google Cloud).
+- **Hypothèses pessimistes sur le reste** : historique de scène toujours plein, dictées comptées au prix du secours Gemini, phrases lues de 80 caractères, aucun cache.
+
+### Les offres
+
+Les quotas sont **mensuels** : ce sont eux qui garantissent le gain. Une limite par jour peut rester plus haute, pour que l'abonné puisse beaucoup pratiquer un jour et peu le lendemain.
+
+| Par mois | **Premium** 9,99 € (ou 114,99 €/an) | **Intensif** 14,99 € |
+|---|---:|---:|
+| Répliques de scène (avec correction) | 450 (≈ 15/jour) | 1 500 (≈ 50/jour) |
+| Scènes (ouverture et bilan) | 45 | 150 |
+| Parties de jeux | 90 (≈ 3/jour) | 240 (≈ 8/jour) |
+| Dictées | 300 (≈ 10/jour) | 1 000 (≈ 33/jour) |
+| Phrases lues en voix Chirp 3 HD (réécoutes gratuites) | 230 | 450 |
+| **Appel vocal** | **75 min** (15 missions de 5 min) | **170 min** (≈ 1 mission de 6 min par jour) |
+| Coût IA, pire cas | 2,64 € | 6,71 € |
+| **Gain net minimum** | **5,11 €** (annuel : 5,01 €) | **5,11 €** |
+
+### L'annuel
+
+| Annuel TTC | Soit par mois | Remise | Gain net minimum / mois |
+|---:|---:|---:|---:|
+| 99,99 € | 8,33 € | 17 % | 4,00 € |
+| 109,99 € | 9,17 € | 8 % | 4,67 € |
+| **114,99 €** | **9,58 €** | **4 %** | **5,01 €** |
+
+L'annuel à 99,99 € ne tient pas l'objectif. À 114,99 €, la remise n'est que de 4 % : son intérêt pour l'abonné tient surtout au paiement unique. Accepter environ 4 € de gain minimum sur l'annuel, en échange de l'argent encaissé d'avance, reste une option.
+
+### L'essai gratuit de 7 jours
+
+| Appel par jour | Coût maximal d'un essai | Coût des essais par abonné (2 % / 5 % / 10 % de conversion) |
+|---:|---:|---:|
+| 10 min | 1,21 € | 59,47 € / 23,06 € / 10,92 € |
+| 5 min | 0,67 € | 32,80 € / 12,72 € / 6,02 € |
+
+C'est un coût d'acquisition, payé une fois par essai, pas chaque mois. En pire cas (chaque essayeur utilise tout), 10 min par jour ne se rembourse en quelques mois qu'au-dessus de 5 % de conversion. **5 min par jour** (une mission par jour) divise ce risque par deux.
+
+### Face à la concurrence (prix vérifiés le 6 décembre 2026)
+
+- **ChatGPT** (page d'aide officielle) : 3 h de voix par 24 h sur Go et Plus, 15 h sur Pro à 100 $, illimité sur Pro à 200 $. Impossible à suivre sur le temps de parole.
+- **Duolingo** (appel vidéo de l'abonnement Max) : appels illimités, mais **1 à 3 min par appel**.
+- **Speak** et **Praktika** : aucun prix ni limite sur leurs sites. D'après des sites d'avis (App Store américain, non officiel) : Speak environ 17,99 $/mois, Praktika environ 9,99 à 11,99 $/mois, Duolingo Max environ 29,99 $/mois.
+
+Conséquence : vendre des **missions** (objectif, appel court, bilan, révision des erreurs), pas des minutes. Le temps passé hors appel (scènes, jeux, dictées) coûte peu et peut être généreux.
+
+### Ce qui reste à faire
+
+1. **Mesurer de vrais appels longs** (plusieurs minutes). La borne de 0,93 €/h est prudente ; si le coût réel est plus bas, les minutes d'appel pourront augmenter.
+2. **Coder les quotas mensuels par offre** (section I, points 2 et 4) et un compteur de minutes visible.
+3. **Étape 7 (voix auto-hébergée)** : l'heure d'appel tomberait à environ 0,27 €, soit 4 à 5 h d'appel par mois possibles à 9,99 €.
+

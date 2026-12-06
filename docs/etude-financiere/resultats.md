@@ -208,3 +208,25 @@ Lecture : abonnés nécessaires (et utilisateurs actifs du mois correspondants) 
 | Gemini 3.5 Flash-Lite | 1,347 | 1 |
 | Claude Opus 5.5, sans cache | 14,692 | 10,9 |
 | Claude Opus 5.5, cache relu (si la partie stable dépasse 512 tokens) | 7,472 | 5,5 |
+
+## 12. Offres à gain garanti (appel en pipeline, voix Chirp 3 HD)
+
+Minute d'appel en pipeline (pessimiste : 4 répliques/min, 100 caractères par réplique) : 0,93 € de l'heure avec Chirp 3 HD, 0,36 € avec WaveNet, 0,27 € sans la voix (voix auto-hébergée). Phrase lue : 80 caractères.
+
+| Offre | Prix TTC | Quotas par mois | Scènes (texte) | Jeux | Dictées | Voix (TTS) | Appels vocaux | IA pire cas / mois | Gain net minimum / mois |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Premium mensuel | 9,99 € | 450 répliques, 45 scènes, 90 parties, 300 dictées, 230 phrases lues, 75 min d'appel | 0,65 | 0,23 | 0,08 | 0,51 | 1,17 | 2,64 € | 5,11 € |
+| Premium annuel | 114,99 € | 450 répliques, 45 scènes, 90 parties, 300 dictées, 230 phrases lues, 75 min d'appel | 0,65 | 0,23 | 0,08 | 0,51 | 1,17 | 2,64 € | 5,01 € |
+| Intensif mensuel | 14,99 € | 1500 répliques, 150 scènes, 240 parties, 1000 dictées, 450 phrases lues, 170 min d'appel | 2,18 | 0,61 | 0,28 | 1,00 | 2,64 | 6,71 € | 5,11 € |
+
+Gain net = HT − frais Stripe − IA − 0,10 € d'infrastructure, pour un abonné qui épuise tous ses quotas. Objectif : au moins 5,00 €.
+
+| Premium annuel TTC | Soit / mois | Remise sur 12 × 9,99 € | Gain net minimum / mois |
+|---|---:|---:|---:|
+| 99,99 € | 8,33 € | 17 % | 4,00 € |
+| 109,99 € | 9,17 € | 8 % | 4,67 € |
+| 114,99 € | 9,58 € | 4 % | 5,01 € |
+| 119,99 € | 10,00 € | 0 % | 5,35 € |
+
+- Essai gratuit de 7 jours, 10 min d'appel par jour (Chirp 3 HD) : 1,21 € au plus par essai, payé une seule fois. Coût des essais par abonné : 59,47 € à 2 % de conversion, 23,06 € à 5 % de conversion, 10,92 € à 10 % de conversion.
+- Essai gratuit de 7 jours, 5 min d'appel par jour (Chirp 3 HD) : 0,67 € au plus par essai, payé une seule fois. Coût des essais par abonné : 32,80 € à 2 % de conversion, 12,72 € à 5 % de conversion, 6,02 € à 10 % de conversion.

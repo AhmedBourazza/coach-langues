@@ -385,6 +385,87 @@ def main():
         ["Claude Opus 5.5, cache relu (si la partie stable dépasse 512 tokens)", fmt(c_cache * 1e3, 3), fmt(c_cache / g, 1)],
     ]))
 
+    offers_section()
+
+# ============================================================================
+# APPEL EN PIPELINE ET OFFRES À GAIN GARANTI (ajout du 6 décembre 2026)
+# ============================================================================
+# Appel en pipeline : transcription Groq, réplique et correction Gemini Flash-Lite, voix Google Cloud.
+GOOGLE_TTS_CHIRP3HD = 30.0  # USD par million de caractères au-delà du palier gratuit (Chirp 3 HD, tarif officiel)
+GOOGLE_TTS_WAVENET = 4.0    # idem, WaveNet
+# Mesures des appels du 6 décembre 2026 (journaux de l'API, 11 répliques) : valeurs les plus hautes observées.
+M_CALL_TURN = dict(inp=941, out=56)          # réplique du partenaire (historique plafonné à 24 lignes)
+M_CALL_CORRECTION = dict(inp=1212, out=121)  # correction de la phrase de l'apprenant
+# Hypothèses pessimistes : le gain doit tenir pour l'abonné qui épuise tous ses quotas.
+G = dict(call_turns_per_min=4, call_chars_per_reply=100, tts_chars_per_phrase=80,
+         infra_per_sub_eur=0.10, min_gain_eur=5.0)
+CALL_TURN = (text_cost(**M_CALL_TURN) + text_cost(**M_CALL_CORRECTION)
+             + WHISPER_PER_HOUR * WHISPER_MIN_SECONDS / 3600)
+
+def pipeline_minute(voice_per_million):
+    """Coût (USD) d'une minute d'appel en pipeline, palier gratuit de la voix ignoré."""
+    return G["call_turns_per_min"] * (CALL_TURN + G["call_chars_per_reply"] * voice_per_million / 1e6)
+
+# Quotas mensuels : ce sont eux qui garantissent le gain (une limite par jour peut être plus haute).
+OFFRES = {
+    "Premium mensuel": dict(price=9.99, months=1, repliques=450, scenes=45, parties=90, dictees=300, phrases=230, appel_min=75),
+    "Premium annuel": dict(price=114.99, months=12, repliques=450, scenes=45, parties=90, dictees=300, phrases=230, appel_min=75),
+    "Intensif mensuel": dict(price=14.99, months=1, repliques=1500, scenes=150, parties=240, dictees=1000, phrases=450, appel_min=170),
+}
+ESSAI = dict(days=7, repliques=8, scenes=1, parties=2, dictees=10, appel_min=10)  # par jour, voix du navigateur hors appel
+
+def worst_case_offer(q, voice=GOOGLE_TTS_CHIRP3HD):
+    """Coût IA (EUR) d'un abonné qui épuise chaque quota mensuel, par fonctionnalité."""
+    replique = text_cost(partner_in(99), H["partner_out"]) + CORRECTION
+    # Bilans : l'entrée grossit de 2 messages par réplique, quelle que soit la répartition entre scènes.
+    bilans = text_cost(q["scenes"] * H["summary_base_in"] + 2 * H["tokens_per_history_msg"] * q["repliques"],
+                       q["scenes"] * H["summary_out"])
+    usd = {
+        "Scènes (texte)": q["repliques"] * replique + q["scenes"] * text_cost(M_SCENE_TURN["inp"], M_SCENE_TURN["out"]) + bilans,
+        "Jeux": q["parties"] * GAME,
+        "Dictées": q["dictees"] * max(DICTATION_GROQ, DICTATION_GEMINI),
+        "Voix (TTS)": q.get("phrases", 0) * G["tts_chars_per_phrase"] * voice / 1e6,
+        "Appels vocaux": q["appel_min"] * pipeline_minute(voice),
+    }
+    return {k: eur(v) for k, v in usd.items()}
+
+def offers_section():
+    print("\n## 12. Offres à gain garanti (appel en pipeline, voix Chirp 3 HD)\n")
+    print(f"Minute d'appel en pipeline (pessimiste : {G['call_turns_per_min']} répliques/min, {G['call_chars_per_reply']} caractères "
+          f"par réplique) : {e2(eur(pipeline_minute(GOOGLE_TTS_CHIRP3HD)) * 60)} de l'heure avec Chirp 3 HD, "
+          f"{e2(eur(pipeline_minute(GOOGLE_TTS_WAVENET)) * 60)} avec WaveNet, {e2(eur(pipeline_minute(0)) * 60)} sans la voix "
+          f"(voix auto-hébergée). Phrase lue : {G['tts_chars_per_phrase']} caractères.\n")
+    rows = []
+    for name, q in OFFRES.items():
+        cost = worst_case_offer(q)
+        r = pricing(q["price"], sum(cost.values()), q["months"])
+        gain = r["margin"] / q["months"] - G["infra_per_sub_eur"]
+        quotas = (f"{q['repliques']} répliques, {q['scenes']} scènes, {q['parties']} parties, {q['dictees']} dictées, "
+                  f"{q['phrases']} phrases lues, {q['appel_min']} min d'appel")
+        rows.append([name, e2(q["price"]), quotas] + [fmt(cost[k], 2) for k in FEATURES] + [e2(sum(cost.values())), e2(gain)])
+    print(table(["Offre", "Prix TTC", "Quotas par mois"] + FEATURES + ["IA pire cas / mois", "Gain net minimum / mois"], rows))
+    print(f"\nGain net = HT − frais Stripe − IA − {e2(G['infra_per_sub_eur'])} d'infrastructure, pour un abonné qui épuise tous ses quotas. "
+          f"Objectif : au moins {e2(G['min_gain_eur'])}.\n")
+
+    rows = []
+    for price in (99.99, 109.99, 114.99, 119.99):
+        q = dict(OFFRES["Premium annuel"], price=price)
+        cost = sum(worst_case_offer(q).values())
+        gain = pricing(price, cost, 12)["margin"] / 12 - G["infra_per_sub_eur"]
+        rows.append([e2(price), e2(price / 12), fmt(max(0.0, 1 - price / (12 * 9.99)) * 100, 0) + " %", e2(gain)])
+    print(table(["Premium annuel TTC", "Soit / mois", "Remise sur 12 × 9,99 €", "Gain net minimum / mois"], rows))
+
+    print()
+    for minutes in (10, 5):
+        e = dict(ESSAI, appel_min=minutes)
+        trial = eur(e["days"] * (e["repliques"] * (text_cost(partner_in(99), H["partner_out"]) + CORRECTION)
+                                 + e["scenes"] * text_cost(H["summary_base_in"] + 2 * H["tokens_per_history_msg"] * e["repliques"], H["summary_out"])
+                                 + e["parties"] * GAME + e["dictees"] * DICTATION_GROQ
+                                 + e["appel_min"] * pipeline_minute(GOOGLE_TTS_CHIRP3HD)))
+        print(f"- Essai gratuit de {e['days']} jours, {minutes} min d'appel par jour (Chirp 3 HD) : {e2(trial)} au plus par essai, payé une "
+              "seule fois. Coût des essais par abonné : " + ", ".join(f"{e2(trial * (1 - c) / c)} à {int(c * 100)} % de conversion"
+                                                                     for c in (0.02, 0.05, 0.10)) + ".")
+
 def break_even(price, ai, conv, free_cost):
     r = pricing(price, ai)
     unit = r['margin'] - free_cost * (1 - conv) / conv  # chaque abonné porte (1-c)/c gratuits
