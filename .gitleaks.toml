@@ -5,7 +5,12 @@ useDefault = true
 # Valeurs factices des tests d'intégration de l'API (mots de passe des comptes @example.test, clé JWT réservée aux
 # tests) : ce ne sont pas des secrets. L'exception exige les DEUX conditions (dossier des tests ET valeur connue) :
 # un vrai secret, dans les tests ou ailleurs, reste détecté.
-[[allowlists]]
+# Elle est attachée à la règle par défaut « generic-api-key » (fusionnée avec elle) : gitleaks 8.24, la version de
+# gitleaks-action@v2, ignore sans prévenir un bloc [[allowlists]] global et ne connaît la condition ET que par règle.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "Valeurs factices des tests"
 condition = "AND"
 paths = ['''^tests/CoachLangues\.Api\.Tests/''']

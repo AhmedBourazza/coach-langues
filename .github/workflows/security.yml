@@ -8,6 +8,8 @@ on:
   pull_request:
   schedule:
     - cron: "17 5 * * 1"
+  # Lancement à la main (onglet Actions) : balayage complet de l'historique par gitleaks, pas seulement du dernier push.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
         if: matrix.language == 'csharp'
         with:
           dotnet-version: 9.0.x
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'csharp' && 'manual' || 'none' }}
@@ -38,7 +40,7 @@ jobs:
       - name: Compilation (C#)
         if: matrix.language == 'csharp'
         run: dotnet build api --configuration Release
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
 
   dependencies:
     name: Dépendances vulnérables
