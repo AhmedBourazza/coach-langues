@@ -77,6 +77,40 @@ public class SessionTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Une_phrase_dans_une_autre_langue_n_est_jamais_parfaite_et_recoit_sa_version_dans_la_langue_apprise()
+    {
+        var user = await NewUserAsync();
+        var session = await user.StartSessionAsync(); // anglais
+
+        var turn = await user.SendAsync(session.Id, "Je me sens très très fatigué.");
+
+        // Correcte en français, mais pas en anglais : toute la phrase → sa version anglaise, à redire.
+        var fix = Assert.Single(turn.UserMessage.Corrections);
+        Assert.Equal(Corrections.OtherLanguage, fix.Category);
+        Assert.Equal("Je me sens très très fatigué.", fix.Original);
+        Assert.Equal(FakeCoachAiService.OtherLanguageNatural, fix.Corrected);
+        Assert.False(turn.UserMessage.Unchecked);
+        // Une phrase en anglais garde la relecture habituelle.
+        var english = await user.SendAsync(session.Id, "I feel very tired today.");
+        Assert.Empty(english.UserMessage.Corrections);
+    }
+
+    [Fact]
+    public async Task Meme_sans_relecture_une_phrase_dans_une_autre_langue_est_signalee()
+    {
+        await using var factory = new ApiFactory(postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Fake:CheckLineError"] = "true" });
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync();
+
+        var turn = await user.SendAsync(session.Id, "نعم، أشعر بالغثيان.");
+
+        var fix = Assert.Single(turn.UserMessage.Corrections);
+        Assert.Equal(Corrections.OtherLanguage, fix.Category);
+        Assert.Equal("", fix.Corrected); // pas de version anglaise sans correcteur, mais jamais « Parfait »
+        Assert.False(turn.UserMessage.Unchecked);
+    }
+
+    [Fact]
     public async Task Changer_de_scene_termine_la_precedente()
     {
         var user = await NewUserAsync();

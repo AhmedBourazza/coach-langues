@@ -72,6 +72,8 @@ public sealed class FakeCoachAiService(IConfiguration config) : ICoachAiService
     }
 
     public const string NaturalLine = "I'd like to eat a pizza, please.";
+    /// <summary>Version dans la langue apprise d'une phrase dite dans une autre langue (consigne « LANGUAGE SWITCH »).</summary>
+    public const string OtherLanguageNatural = "I feel very, very tired.";
 
     /// <summary>
     /// « Fake:CheckLineDelayMs » : un correcteur lent, pour tester ce qui l'attend ;
@@ -82,6 +84,9 @@ public sealed class FakeCoachAiService(IConfiguration config) : ICoachAiService
         var delay = config.GetValue("Fake:CheckLineDelayMs", 0);
         if (delay > 0) await Task.Delay(delay, ct);
         if (config.GetValue("Fake:CheckLineError", false)) throw new CoachAiException("Correcteur indisponible (test).");
+        // Le vrai correcteur reçoit la consigne de changement de langue : il donne la phrase dans la langue apprise.
+        if (Corrections.Request(session, user, partnerLine, line, spoken).Contains("LANGUAGE SWITCH"))
+            return new LineCheck([], OtherLanguageNatural);
         return line.Contains(WrongFragment, StringComparison.OrdinalIgnoreCase)
             ? new LineCheck([new(WrongFragment, FixedFragment, "Ajoute « to » après « want ».")], NaturalLine)
             : new LineCheck([], null);

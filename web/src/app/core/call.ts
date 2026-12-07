@@ -178,7 +178,7 @@ export class CallService {
     const allMistakes = turns.flatMap(t => {
       const fix = t.id ? this.fixes()[t.id] : undefined;
       if (!fix) return [];
-      const better = fix.natural || fix.corrections.reduce((l, c) => (c.original && l.includes(c.original) ? l.replace(c.original, c.corrected) : l), t.learner);
+      const better = fix.natural || fix.corrections.reduce((l, c) => (c.original && c.corrected && l.includes(c.original) ? l.replace(c.original, c.corrected) : l), t.learner);
       return fix.corrections.filter(c => c.kind !== 'suggestion').map(correction => ({ said: t.learner, better, correction }));
     });
     return {

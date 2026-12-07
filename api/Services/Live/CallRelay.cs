@@ -300,13 +300,16 @@ public class CallRelay(
             var creditService = scope.ServiceProvider.GetRequiredService<CreditService>();
             var spend = await creditService.TrySpendAsync(session.User, CreditActions.CallCorrection, CancellationToken.None);
             if (spend.Error is not null) return;
-            LineCheck check;
+            LineCheck? check;
             try { check = await ai.CheckLineAsync(session, session.User, partnerLine, line, spoken: true); }
             catch
             {
                 await creditService.RefundAsync(spend.SpendId);
-                throw;
+                // Une phrase dans une autre langue est signalée même sans relecture du modèle.
+                if (!LanguageGuard.Check(line, session.TargetLanguage).Rejected) throw;
+                check = null;
             }
+            check = Corrections.WithLanguageCheck(check, line, session.TargetLanguage)!;
             var correctionsJson = JsonSerializer.Serialize(check.Corrections);
             await scopedDb.Messages.Where(m => m.Id == messageId)
                 .ExecuteUpdateAsync(u => u.SetProperty(m => m.CorrectionsJson, correctionsJson).SetProperty(m => m.NaturalText, check.Natural));

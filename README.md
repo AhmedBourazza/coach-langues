@@ -59,7 +59,8 @@ flowchart LR
 ```
 
 - **Comprendre ta voix.** Le son de ton micro est transformé en texte, fautes comprises : on ne « corrige » pas ce que
-  tu as dit avant de l'avoir compris.
+  tu as dit avant de l'avoir compris. Le texte reste dans la langue que tu as vraiment parlée : si tu passes au
+  français, il n'est jamais traduit en anglais à ta place.
 - **Répondre.** Un modèle de langage (une IA qui écrit du texte) joue le personnage. Il connaît la scène, ton niveau et
   ce qui a déjà été dit. Il ne te corrige jamais à voix haute, pour ne pas casser la conversation.
 - **Parler.** Une voix de synthèse lit la réponse **phrase par phrase, dès que chaque phrase est écrite**, sans
@@ -68,7 +69,9 @@ flowchart LR
   remplit autour de ton avatar : c'est le temps qu'attend le partenaire avant de répondre. Tu peux encore compléter ta
   phrase. Pendant qu'il parle, ton micro est en pause : pas de coupure, pas d'écho.
 - **Corriger.** Un deuxième « relecteur » vérifie chacune de tes phrases en arrière-plan, sans ralentir l'appel.
-  Quand tu raccroches, l'application attend la relecture de tes dernières phrases avant d'afficher le bilan.
+  Quand tu raccroches, l'application attend la relecture de tes dernières phrases avant d'afficher le bilan. Une phrase
+  dite dans une autre langue n'est jamais « sans faute » : le relecteur te donne sa version dans la langue que tu
+  apprends, pour la redire.
 - **Rester raisonnable.** Chaque action qui fait travailler l'IA coûte des **crédits**, rechargés chaque jour. Le coût
   est affiché sur chaque bouton avant de cliquer. Ça protège le budget du site et évite les surprises.
 - **Protéger tes données.** Seul le texte de la conversation est gardé, jamais l'enregistrement de ta voix. Tu peux
@@ -116,7 +119,8 @@ sous-titres, script, corrections) ne change pas selon le moteur.
   gardé.
 - **Relais et quotas** : chaque fournisseur a une chaîne de secours (`Providers:*:Fallback`) et des plafonds déclarés
   (`Providers:Accounts`). Un compte proche de son quota ou saturé (erreur 429) passe la main au suivant ; en dernier
-  recours, le navigateur lit la phrase avec sa propre voix.
+  recours, le navigateur lit la phrase avec sa propre voix, pour cette phrase seulement : la suivante redemande la voix
+  naturelle, et la pause (30 s, puis de plus en plus longue jusqu'à 5 min) ne vient qu'après des échecs de suite.
 - Mesure en développement : environ 0,8 s médiane entre la fin de parole et la première voix (détails dans
   `docs/recherche-vocale/`).
 
@@ -148,13 +152,29 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - **Sorties structurées** : le partenaire, le correcteur, le bilan et les jeux répondent en JSON validé, jamais en
   texte libre à interpréter.
 - **Garde de langue** (`LanguageGuard`) : un texte est vérifié dans la langue apprise **sans appel au modèle**
-  (alphabet, mots-outils propres à chaque langue) ; le modèle n'est consulté qu'en cas de doute.
+  (alphabet, mots-outils propres à chaque langue) ; le modèle n'est consulté qu'en cas de doute. Elle sert partout où
+  l'apprenant parle ou écrit :
+  - jeux : une réponse dans une autre langue est refusée ;
+  - scènes et appels : la phrase reçoit une seule correction de catégorie « autre langue » (toute la phrase → sa
+    version dans la langue apprise, que le correcteur écrit sur consigne `LANGUAGE SWITCH`), à redire ; jamais
+    « sans faute », même si la relecture du modèle échoue (`Corrections.WithLanguageCheck`) ;
+  - « Répète après moi » et « Redis-le » : la transcription signale l'autre langue (`otherLanguage`), et l'apprenant
+    est invité à répéter la phrase telle qu'il l'entend.
+- **Transcription fidèle** (`WhisperSpeechToText`) : la langue n'est jamais imposée à Whisper. Imposée, ou suggérée par
+  un contexte écrit dans la langue apprise, il **traduit** ce qui est dit dans une autre langue. Il détecte donc la
+  langue : langue apprise → une seule requête, avec le contexte pour l'orthographe des mots attendus ; autre langue →
+  nouvelle écoute sans contexte, gardée telle quelle si la garde de langue confirme et que l'écoute est sûre
+  (`avg_logprob` moyen des segments) ; sinon c'est un accent mal reconnu, transcrit dans la langue apprise.
 - **Contexte limité** : seuls les derniers messages sont renvoyés au modèle (`Scenes:HistoryMessages` 16,
   `Calls:HistoryMessages` 8). Avec Claude, la consigne et la conversation sont mises en cache chez le fournisseur.
 - **Résilience** : nouvelles tentatives avec attente sur les erreurs 429/5xx et disjoncteur (Polly) pour les requêtes
   ordinaires ; pas de nouvel essai pour les répliques d'appel (le relais prend la main tout de suite).
 - **Réserve de parties** : les parties de jeu générées sont réutilisées entre apprenants de même langue et de même
   niveau, jamais deux fois pour le même joueur (`Games:Pool*`).
+- **Voix naturelle** : Google Cloud Text-to-Speech (voix Chirp 3 HD par langue), puis la voix Gemini en relais, en
+  développement comme en production, avec un plafond mensuel de caractères aligné sur le palier gratuit de Google
+  (`Providers:Accounts:google-tts`). La voix Gemini seule ne suffit pas : en offre gratuite, Google la limite à
+  10 phrases par jour pour tout le site.
 - **Voix mise en cache** : une phrase lue à voix haute n'est générée qu'une fois (mémoire et base), même demandée
   plusieurs fois en même temps.
 
@@ -183,7 +203,8 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - **Niveaux CECRL** (A1 à C1) : longueur des phrases, vocabulaire, exigence des corrections et silence attendu avant la
   réponse s'adaptent au niveau.
 - **Répétition espacée** : le carnet de mots suit la méthode de Leitner (5 boîtes).
-- **Redire la bonne version** : chaque correction propose de répéter la phrase corrigée au micro, avec un score mot à mot.
+- **Redire la bonne version** : chaque correction propose de répéter la phrase corrigée au micro, avec un score mot à mot
+  (pour une phrase dite dans une autre langue : sa version dans la langue apprise).
 
 ### Interface
 
@@ -205,7 +226,8 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   tests (Testcontainers) et de **faux fournisseurs** à la place des vrais (faux coach, faux Gemini Live, faux moteurs
   du pipeline) : gratuits, sans clé, sans aucune requête sortante, réponses identiques à chaque fois.
 - **Front** (Karma, Jasmine, Chrome sans interface) : protections des pages, jeton, corrections surlignées, jeux,
-  conversion audio, **modèle de tour de parole de l'appel** (horloge simulée), bilan, pages légales.
+  conversion audio, **modèle de tour de parole de l'appel** (horloge simulée), relais de la voix du serveur, bilan,
+  pages légales.
 - **CI** (`.github/workflows/ci.yml`) : compilation et tests de l'API et du front à chaque push et pull request.
 
 ---
@@ -234,9 +256,10 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   réponses et prononciation des mots, à un débit adapté au niveau. La dictée utilise la reconnaissance vocale du
   navigateur quand elle existe (Chrome, Edge, Safari ; l'audio est alors transcrit par Google, Microsoft ou Apple) ;
   sinon, la voix est transcrite par l'API (`POST /api/speech/transcribe`) : Whisper via Groq en principal, Gemini en
-  secours. La lecture utilise une voix naturelle générée par l'API (`POST /api/speech/speak`) ; les phrases déjà lues
-  sont gratuites, les nouvelles coûtent 1 crédit toutes les 3 ; sans crédit ou en cas de panne, le navigateur lit avec
-  sa propre voix.
+  secours, dans la langue réellement parlée (`otherLanguage` vaut vrai quand ce n'est pas la langue apprise). La lecture
+  utilise une voix naturelle générée par l'API (`POST /api/speech/speak`) ; les phrases déjà lues sont gratuites, les
+  nouvelles coûtent 1 crédit toutes les 3 ; sans crédit ou en cas de panne, le navigateur lit cette phrase avec sa
+  propre voix.
 - **Offre gratuite** : tout passe par les crédits du jour ; une conversation compte au plus
   `Plans:MaxMessagesPerSession` messages (40).
 
@@ -267,8 +290,8 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 267 tests sur un PostgreSQL jetable (Docker doit être démarré)
-cd web; npm run test:ci              # Front : 56 tests dans Chrome sans interface
+dotnet test                          # API : 276 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 59 tests dans Chrome sans interface
 ```
 
 ## Structure
@@ -299,7 +322,8 @@ docs/               audit des coûts d'IA, étude financière, recherche sur les
   `Anthropic:Model` / `Anthropic:Effort`
 - `Providers:Call:Use` — `gemini-live` (production) ou `pipeline` (développement) ; `Providers:Stt`, `Providers:Tts`,
   `Providers:Chat` — moteur principal et relais (`Use`, `Fallback`) ; `Providers:Accounts:<compte>` — offre (`Tier`)
-  et plafonds (`Limits:Daily|Monthly:Requests|Tokens|AudioSeconds|Characters`)
+  et plafonds (`Limits:Daily|Monthly:Requests|Tokens|AudioSeconds|Characters`). Voix : `google-tts` puis `gemini-tts`
+  par défaut ; `Providers:Tts:Use = none` coupe toute voix du serveur (le navigateur lit avec la sienne)
 - `Calls:MaxSecondsPerCall` (600), `Calls:LeaseSeconds` (30), `Calls:HistoryMessages` (8), `Calls:MinWordsToCorrect` (3),
   `Calls:CorrectionWaitSeconds` (8) ; pipeline : `Calls:Pipeline:MinRms` (650), `MinSpeechMs` (250),
   `MaxUtteranceMs` (30 000), `EarlyMs` (400), `HearHedgeMs` (1 200), `TextHedgeMs` (1 000)

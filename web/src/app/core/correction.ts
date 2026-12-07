@@ -10,7 +10,7 @@ export interface Segment { text: string; changed: boolean }
 export function applyCorrections(text: string, corrections: readonly Correction[]): string {
   let result = text;
   for (const c of corrections) {
-    if (!c.original) continue;
+    if (!c.original || !c.corrected) continue;
     const i = result.toLocaleLowerCase().indexOf(c.original.toLocaleLowerCase());
     if (i >= 0) result = result.slice(0, i) + c.corrected + result.slice(i + c.original.length);
   }

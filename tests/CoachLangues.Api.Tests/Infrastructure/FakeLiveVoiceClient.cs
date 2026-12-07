@@ -14,15 +14,18 @@ public sealed class FakeLiveVoiceClient : ILiveVoiceClient
     internal object? LastSession { get; private set; }
     public IReadOnlyList<string> Kickoffs => (LastSession as Session)?.Kickoffs ?? [];
 
+    /// <summary>Ce que l'apprenant « dit » (morceaux de transcription) : par défaut, la phrase fautive.</summary>
+    public string[] LearnerSays { get; set; } = [$"Hello, {FakeCoachAiService.WrongFragment} ", "a pizza"];
+
     public Task<ILiveVoiceSession> ConnectAsync(LiveSetup setup, CancellationToken ct)
     {
         LastSetup = setup;
-        var session = new Session();
+        var session = new Session(LearnerSays);
         LastSession = session;
         return Task.FromResult<ILiveVoiceSession>(session);
     }
 
-    private sealed class Session : ILiveVoiceSession
+    private sealed class Session(string[] learnerSays) : ILiveVoiceSession
     {
         private readonly Channel<LiveEvent> _events = Channel.CreateUnbounded<LiveEvent>();
         private bool _answered;
@@ -47,10 +50,8 @@ public sealed class FakeLiveVoiceClient : ILiveVoiceClient
         {
             if (_answered) return Task.CompletedTask;
             _answered = true;
-            foreach (var ev in new LiveEvent[]
+            foreach (var ev in learnerSays.Select(part => (LiveEvent)new LiveInputTranscript(part)).Concat(new LiveEvent[]
             {
-                new LiveInputTranscript($"Hello, {FakeCoachAiService.WrongFragment} "),
-                new LiveInputTranscript("a pizza"),
                 new LiveThinking(),
                 new LiveOutputTranscript("Sure, "),
                 new LiveAudio(new byte[4800]),
@@ -58,7 +59,7 @@ public sealed class FakeLiveVoiceClient : ILiveVoiceClient
                 new LiveUsage(PromptTokens: 120, ResponseTokens: 60, AudioPromptTokens: 100, AudioResponseTokens: 50),
                 new LiveTurnComplete(),
                 new LiveListening(),
-            })
+            }))
                 _events.Writer.TryWrite(ev);
             return Task.CompletedTask;
         }

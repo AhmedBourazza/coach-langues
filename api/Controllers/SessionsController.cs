@@ -127,6 +127,7 @@ public class SessionsController(AppDbContext db, ICoachAiService ai, IConfigurat
             logger.LogWarning(ex, "Correction indisponible pour ce message");
             check = null;
         }
+        check = Corrections.WithLanguageCheck(check, userMsg.Content, session.TargetLanguage);
         turn = turn with { Corrections = check?.Corrections ?? [] };
         userMsg.NaturalText = check?.Natural;
         userMsg.CorrectionsJson = check is null ? null : JsonSerializer.Serialize(turn.Corrections);

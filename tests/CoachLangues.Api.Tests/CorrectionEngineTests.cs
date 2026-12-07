@@ -8,6 +8,35 @@ public class CorrectionEngineTests
 {
     private const string Line = "Yesterday I go to the cinema and I want eat a pizza.";
 
+    private static readonly User Learner = new() { Email = "a@b.test", NativeLanguage = "fr", TargetLanguage = "en", Level = CefrLevel.A2 };
+    private static readonly ConversationSession EnglishScene = new() { TargetLanguage = "en", User = Learner };
+
+    [Fact]
+    public void Le_correcteur_ne_recoit_la_consigne_de_changement_de_langue_que_pour_une_autre_langue()
+    {
+        Assert.Contains("LANGUAGE SWITCH", Corrections.Request(EnglishScene, Learner, null, "Je me sens très fatigué.", spoken: true));
+        Assert.Contains("LANGUAGE SWITCH", Corrections.Request(EnglishScene, Learner, null, "نعم، أشعر بالغثيان.", spoken: true));
+        Assert.DoesNotContain("LANGUAGE SWITCH", Corrections.Request(EnglishScene, Learner, null, "I want eat a pizza.", spoken: true));
+    }
+
+    [Fact]
+    public void Une_version_restee_dans_l_autre_langue_n_est_pas_proposee()
+    {
+        var check = Corrections.WithLanguageCheck(new LineCheck([], "Je me sens très fatigué."), "Je me sens très fatigué.", "en");
+        var fix = Assert.Single(check!.Corrections);
+        Assert.Equal(Corrections.OtherLanguage, fix.Category);
+        Assert.Equal("", fix.Corrected);
+        Assert.Null(check.Natural);
+    }
+
+    [Fact]
+    public void Une_phrase_dans_la_langue_apprise_garde_sa_relecture()
+    {
+        var original = new LineCheck([new("want eat", "want to eat", "…")], null);
+        Assert.Same(original, Corrections.WithLanguageCheck(original, "I want eat a pizza.", "en"));
+        Assert.Null(Corrections.WithLanguageCheck(null, "I want eat a pizza.", "en")); // non relue reste non relue
+    }
+
     [Fact]
     public void Une_correction_qui_ne_change_rien_est_rejetee()
     {

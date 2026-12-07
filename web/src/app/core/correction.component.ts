@@ -58,15 +58,18 @@ export class DiffTextComponent {
             <ul class="sc-review-list">
               @for (c of corrections(); track $index) {
                 <li [class.suggestion]="c.kind === 'suggestion'">
-                  <span class="fx" dir="auto"><s>{{ c.original }}</s> <app-icon name="send" [size]="13" /> <strong>{{ c.corrected }}</strong>
+                  <span class="fx" dir="auto"><s>{{ c.original }}</s>
+                    @if (c.corrected) { <app-icon name="send" [size]="13" /> <strong>{{ c.corrected }}</strong> }
                     @if (c.category) { <em class="fx-cat">{{ category(c.category) }}</em> }
                   </span>
-                  @if (c.explanation) { <span class="why" dir="auto">{{ c.explanation }}</span> }
+                  @if (c.explanation || c.category === 'language') {
+                    <span class="why" dir="auto">{{ c.explanation || i18n.t('fix.otherLanguage') }}</span>
+                  }
                 </li>
               }
             </ul>
           }
-          @if (sayAgain()) {
+          @if (sayAgain() && canSayAgain()) {
             <app-say-again [target]="target()" [language]="lang()" [compact]="!natural() && changed()" />
           } @else if (natural(); as nat) {
             <div class="sc-natural">
@@ -112,6 +115,8 @@ export class CorrectionComponent {
   changed = computed(() => !sameText(this.fixed(), this.original()));
   hasFixes = computed(() => this.corrections().length > 0 || !!this.natural());
   target = computed(() => this.natural() || this.fixed());
+  /** Rien à redire quand la phrase, dite dans une autre langue, n'a pas reçu sa version dans la langue apprise. */
+  canSayAgain = computed(() => !this.corrections().some(c => c.category === 'language' && !c.corrected));
   lang = computed(() => this.language() || this.auth.profile()?.targetLanguage || 'en');
   category = (c: string) => this.i18n.t(`cat.${c}` as TextKey);
 

@@ -345,6 +345,22 @@ public class CallTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Une_phrase_dite_dans_une_autre_langue_pendant_l_appel_n_est_pas_sans_faute()
+    {
+        await using var factory = new ApiFactory(Postgres.NewDatabase());
+        factory.LiveVoice.LearnerSays = ["Je me sens très ", "très fatigué."];
+        var user = await ApiClient.NewUserAsync(factory);
+        var session = await user.StartSessionAsync(); // anglais
+
+        var frames = await OneTurnCallAsync(factory, user, session.Id, waitCorrection: true);
+
+        var fix = Assert.Single(frames, f => f.Json?.GetProperty("type").GetString() == "correction").Json!.Value;
+        var correction = Assert.Single(fix.GetProperty("corrections").EnumerateArray());
+        Assert.Equal(Corrections.OtherLanguage, correction.GetProperty("category").GetString());
+        Assert.Equal(FakeCoachAiService.OtherLanguageNatural, correction.GetProperty("corrected").GetString());
+    }
+
+    [Fact]
     public async Task En_raccrochant_les_dernieres_phrases_sont_corrigees_avant_la_fin_de_l_appel()
     {
         await using var factory = new ApiFactory(Postgres.NewDatabase(), settings: new Dictionary<string, string> { ["Fake:CheckLineDelayMs"] = "1500" });

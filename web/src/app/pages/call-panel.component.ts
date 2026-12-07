@@ -138,7 +138,12 @@ const CUES: Record<TurnPhase, { who: 'them' | 'me' | 'none'; icon: string; title
                       @case ('fixed') {
                         @if (line.review.state === 'fixed') {
                           <span class="cl-review fixed">
-                            <s>{{ line.review.first.original }}</s> → <strong>{{ line.review.first.corrected }}</strong>
+                            @if (line.review.first.category === 'language') {
+                              <em>{{ i18n.t('cat.language') }}</em>
+                              @if (line.review.first.corrected) { → <strong dir="auto">{{ line.review.first.corrected }}</strong> }
+                            } @else {
+                              <s>{{ line.review.first.original }}</s> → <strong>{{ line.review.first.corrected }}</strong>
+                            }
                             @if (line.review.count > 1) { <span class="cl-more">+{{ line.review.count - 1 }}</span> }
                           </span>
                         }
@@ -272,9 +277,14 @@ const CUES: Record<TurnPhase, { who: 'them' | 'me' | 'none'; icon: string; title
                       </div>
                       @for (k of [i]; track k) {
                         <div class="cd-mistake-body">
-                          <p class="cd-fix" dir="auto"><s>{{ m.correction.original }}</s> → <strong>{{ m.correction.corrected }}</strong></p>
-                          @if (m.correction.explanation) { <p class="cd-why" dir="auto">{{ m.correction.explanation }}</p> }
-                          <app-say-again [target]="m.better" [language]="language()" />
+                          <p class="cd-fix" dir="auto"><s>{{ m.correction.original }}</s>
+                            @if (m.correction.corrected) { → <strong>{{ m.correction.corrected }}</strong> }</p>
+                          @if (m.correction.explanation || m.correction.category === 'language') {
+                            <p class="cd-why" dir="auto">{{ m.correction.explanation || i18n.t('fix.otherLanguage') }}</p>
+                          }
+                          @if (m.correction.category !== 'language' || m.correction.corrected) {
+                            <app-say-again [target]="m.better" [language]="language()" />
+                          }
                         </div>
                       }
                     </div>

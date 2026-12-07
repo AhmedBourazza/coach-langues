@@ -13,6 +13,8 @@ public static partial class Corrections
 {
     public const string Error = "error";
     public const string Suggestion = "suggestion";
+    /// <summary>Catégorie d'une phrase dite (en partie) dans une autre langue que celle apprise (posée par le serveur, jamais par le modèle).</summary>
+    public const string OtherLanguage = "language";
 
     /// <summary>Types d'erreurs acceptés (liste fermée : limite les réécritures inutiles).</summary>
     public static readonly string[] Categories =
@@ -109,13 +111,36 @@ public static partial class Corrections
             CefrLevel.B2 => "Level B2: flag all errors; suggestions allowed for unnatural phrasing (at most 2).",
             _ => "Level C1: be demanding: subtle grammar, collocations, register; suggestions allowed (at most 3).",
         };
-        return $"""
+        var request = $"""
             Target language: {target}. Learner's native language (for explanations): {native}.
             {rules}
             {SpokenNote(spoken)}
             Partner's previous line: {(string.IsNullOrWhiteSpace(partnerLine) ? "(none)" : partnerLine)}
             LEARNER LINE: {line}
             """;
+        // Une phrase correcte en français reste « correcte » pour le modèle : on lui demande plutôt sa version dans la langue apprise.
+        return LanguageGuard.Check(line, session.TargetLanguage).Rejected ? request + "\n" + LanguageSwitchNote(target) : request;
+    }
+
+    /// <summary>Consigne ajoutée quand la garde de langue voit une autre langue dans la phrase de l'apprenant.</summary>
+    public static string LanguageSwitchNote(string target) =>
+        $"LANGUAGE SWITCH: the learner said this line (or part of it) in another language instead of {target}. " +
+        $"Do not correct it as {target}: return \"corrections\": []. In \"natural\", write the WHOLE line as a native speaker " +
+        $"would say it in {target}, keeping the learner's meaning, at the learner's level.";
+
+    /// <summary>
+    /// Garde de langue sur la relecture d'une phrase (scènes et appels) : une phrase dite, en tout ou en partie, dans une
+    /// autre langue que celle apprise n'est jamais « sans faute ». Elle reçoit une seule correction : toute la phrase,
+    /// remplacée par sa version dans la langue apprise (celle que le correcteur a écrite ; vide s'il n'en a pas donné,
+    /// ou si sa relecture a échoué). Toute autre phrase garde la relecture du modèle telle quelle (null : non relue).
+    /// </summary>
+    public static LineCheck? WithLanguageCheck(LineCheck? check, string line, string targetLanguage)
+    {
+        if (!LanguageGuard.Check(line, targetLanguage).Rejected) return check;
+        var inTarget = (check?.Natural ?? "").Trim();
+        // Une « version » restée dans l'autre langue n'en est pas une.
+        if (inTarget.Length > 0 && (LanguageGuard.Check(inTarget, targetLanguage).Rejected || Normalize(inTarget) == Normalize(line))) inTarget = "";
+        return new LineCheck([new Correction(line.Trim(), inTarget, "", Error, OtherLanguage)], null);
     }
 
     /// <summary>

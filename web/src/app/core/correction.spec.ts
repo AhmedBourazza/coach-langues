@@ -14,6 +14,12 @@ describe('correction', () => {
     expect(original).toBe("J'ai être choqué.");
   });
 
+  it('une phrase dite dans une autre langue devient sa version dans la langue apprise, ou reste telle quelle sans version', () => {
+    const said = 'Je me sens très fatigué.';
+    expect(applyCorrections(said, [{ ...fix(said, 'I feel very tired.'), category: 'language' }])).toBe('I feel very tired.');
+    expect(applyCorrections(said, [{ ...fix(said, ''), category: 'language' }])).toBe(said);
+  });
+
   it('une phrase sans faute reste identique', () => {
     expect(applyCorrections('I looked around.', [])).toBe('I looked around.');
     const d = diffSides('I looked around.', 'I looked around.');
