@@ -41,16 +41,89 @@ public class SpeechTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
     private static bool HasField(string form, string name) => form.Contains($"name={name}\r\n") || form.Contains($"name=\"{name}\"");
 
-    private static MultipartFormDataContent Wav(string? context = null)
+    private static MultipartFormDataContent Wav(string? context = null, string? purpose = null, int? spokenMs = null, int size = 2000)
     {
-        var wav = new byte[2000];
+        var wav = new byte[size];
         "RIFF"u8.CopyTo(wav);
         "WAVE"u8.CopyTo(wav.AsSpan(8));
         var file = new ByteArrayContent(wav);
         file.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
         var form = new MultipartFormDataContent { { file, "audio", "dictee.wav" } };
         if (context is not null) form.Add(new StringContent(context), "context");
+        if (purpose is not null) form.Add(new StringContent(purpose), "purpose");
+        if (spokenMs is not null) form.Add(new StringContent(spokenMs.Value.ToString()), "spokenMs");
         return form;
+    }
+
+    /// <summary>Faux Whisper dont la réponse change en cours de test.</summary>
+    private sealed class SwitchableWhisper : HttpMessageHandler
+    {
+        public string Text { get; set; } = "I would like a coffee.";
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { text = Text }) });
+    }
+
+    /// <summary>Un apprenant (anglais) et un client HTTP vers une API dont le Whisper est le faux donné.</summary>
+    private async Task<(ApiFactory Factory, HttpClient Http, ApiClient User)> WithWhisperAsync(HttpMessageHandler whisper,
+        Dictionary<string, string>? settings = null)
+    {
+        settings ??= [];
+        settings["Speech:WhisperApiKey"] = "cle-de-test";
+        var factory = new ApiFactory(Postgres.NewDatabase(), settings: settings);
+        var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.AddHttpClient(SpeechTranscriber.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => whisper)));
+        var user = await ApiClient.NewUserAsync(factory);
+        var http = app.CreateClient();
+        http.DefaultRequestHeaders.Authorization = user.Http.DefaultRequestHeaders.Authorization;
+        return (factory, http, user);
+    }
+
+    [Fact]
+    public async Task Redire_une_phrase_est_gratuit_dans_la_limite_du_jour()
+    {
+        var (factory, http, user) = await WithWhisperAsync(new SwitchableWhisper(),
+            new Dictionary<string, string> { ["Credits:FreeRepeatsDaily"] = "2", ["Credits:Costs:transcribe"] = "1" });
+        await using var _ = factory;
+        async Task<int> Used() => (await user.GetAsync<CreditsDto>("/api/credits")).Used;
+
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(HttpStatusCode.OK, (await http.PostAsync("/api/speech/transcribe", Wav(purpose: "repeat"))).StatusCode);
+        Assert.Equal(0, await Used()); // « Redis-le » : gratuit
+
+        await http.PostAsync("/api/speech/transcribe", Wav(purpose: "repeat"));
+        Assert.Equal(1, await Used()); // au-delà de la limite du jour : payé comme une dictée
+        await http.PostAsync("/api/speech/transcribe", Wav());
+        Assert.Equal(2, await Used()); // une dictée ordinaire reste payante
+    }
+
+    [Fact]
+    public async Task Un_long_enregistrement_n_est_pas_une_phrase_a_redire_et_reste_payant()
+    {
+        var (factory, http, user) = await WithWhisperAsync(new SwitchableWhisper(),
+            new Dictionary<string, string> { ["Credits:Costs:transcribe"] = "1" });
+        await using var _ = factory;
+
+        await http.PostAsync("/api/speech/transcribe", Wav(purpose: "repeat", size: 700 * 1024));
+
+        Assert.Equal(1, (await user.GetAsync<CreditsDto>("/api/credits")).Used);
+    }
+
+    [Fact]
+    public async Task La_parole_dans_la_langue_apprise_compte_pour_le_defi_du_jour()
+    {
+        var whisper = new SwitchableWhisper();
+        var (factory, http, user) = await WithWhisperAsync(whisper);
+        await using var _ = factory;
+
+        await http.PostAsync("/api/speech/transcribe", Wav(purpose: "repeat", spokenMs: 3400));
+        await http.PostAsync("/api/speech/transcribe", Wav(spokenMs: 999_999)); // borné à une minute
+        whisper.Text = "Je voudrais un café et un croissant, s'il vous plaît.";
+        await http.PostAsync("/api/speech/transcribe", Wav(spokenMs: 20_000));   // autre langue : ne compte pas
+
+        var speaking = await user.GetAsync<CoachLangues.Api.Controllers.SpeakingDto>("/api/speaking");
+        Assert.Equal(63, speaking.Challenge.SecondsToday);
+        Assert.True(speaking.Challenge.DoneToday); // une minute de parole
+        Assert.Equal(1, speaking.Challenge.Streak);
     }
 
     private async Task<JsonElement> TranscribeWith(HttpMessageHandler whisper, string? context = null)

@@ -52,6 +52,8 @@ export class SpeechService {
   private recorder: MediaRecorder | null = null;
   private cancelled = false;
   private heardSpeech = false;
+  /** Durée de la parole de la dernière dictée, du premier au dernier son de voix (compte pour le défi du jour). */
+  private spokenMs = 0;
   private recorderTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly canRecord =
@@ -85,12 +87,13 @@ export class SpeechService {
   /**
    * Enregistre le micro ; <paramref name="onText"/> reçoit le texte transcrit par le serveur, tel que dit (jamais
    * traduit), et otherLanguage si l'apprenant a parlé dans une autre langue que celle qu'il apprend.
+   * purpose « repeat » : l'apprenant redit une phrase donnée (« Redis-le », « Répète après moi ») ; c'est gratuit.
    * La promesse se termine après la transcription, ou échoue avec un message lisible.
    */
-  listen(_language: string, onText: (text: string, otherLanguage: boolean) => void, context?: string): Promise<void> {
+  listen(_language: string, onText: (text: string, otherLanguage: boolean) => void, context?: string, purpose?: 'repeat'): Promise<void> {
     this.stopListening();
     this.stopSpeaking(); // ne pas enregistrer la voix du coach
-    return this.record(onText, context);
+    return this.record(onText, context, purpose);
   }
 
   /** Annule la dictée en cours : rien n'est envoyé, aucun crédit dépensé. */
@@ -189,7 +192,7 @@ export class SpeechService {
    * Enregistre le micro et s'arrête tout seul après un court silence (ou au clic, ou au bout d'1 minute),
    * puis envoie l'audio compressé au serveur pour transcription.
    */
-  private async record(onText: (text: string, otherLanguage: boolean) => void, context?: string): Promise<void> {
+  private async record(onText: (text: string, otherLanguage: boolean) => void, context?: string, purpose?: 'repeat'): Promise<void> {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -228,11 +231,11 @@ export class SpeechService {
       let heard: { text: string; otherLanguage?: boolean };
       try {
         // Format compressé du navigateur (Opus, AAC) : jusqu'à 20 fois plus léger que le WAV.
-        heard = await this.api.transcribe(recording, fileName(recording.type), context);
+        heard = await this.api.transcribe(recording, fileName(recording.type), context, { purpose, spokenMs: this.spokenMs });
       } catch (e) {
         // Le moteur de secours n'accepte pas ce format : on renvoie en WAV.
         if (!(e instanceof HttpErrorResponse && e.status === 415)) throw e;
-        heard = await this.api.transcribe(await toWav16kMono(recording), 'dictee.wav', context);
+        heard = await this.api.transcribe(await toWav16kMono(recording), 'dictee.wav', context, { purpose, spokenMs: this.spokenMs });
       }
       const text = heard.text;
       this.zone.run(() => {
@@ -254,6 +257,7 @@ export class SpeechService {
    */
   private watchLevel(stream: MediaStream): () => void {
     this.heardSpeech = false;
+    this.spokenMs = 0;
     let ctx: AudioContext;
     try { ctx = new AudioContext(); } catch { return () => {}; }
     const analyser = ctx.createAnalyser();
@@ -262,6 +266,7 @@ export class SpeechService {
     const data = new Float32Array(analyser.fftSize);
     const started = performance.now();
     let lastVoice = started;
+    let firstVoice = 0;
     let noise = 0.01; // bruit de fond estimé au début
     let frame = 0;
 
@@ -273,7 +278,12 @@ export class SpeechService {
       const now = performance.now();
       if (now - started < 300) noise = Math.max(noise, rms); // calibrage sur les premières millisecondes
       const voice = rms > Math.max(0.02, noise * 2.5);
-      if (voice) { this.heardSpeech = true; lastVoice = now; }
+      if (voice) {
+        if (!this.heardSpeech) firstVoice = now;
+        this.heardSpeech = true;
+        lastVoice = now;
+        this.spokenMs = lastVoice - firstVoice;
+      }
 
       this.zone.run(() => {
         this.level.set(Math.min(1, rms * 8));

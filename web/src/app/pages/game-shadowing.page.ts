@@ -1,7 +1,6 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { CostComponent } from '../core/credits';
 import { FinishResult, GamesService, ShadowingRound } from '../core/games';
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
@@ -20,7 +19,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
  */
 @Component({
   selector: 'app-game-shadowing',
-  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent, CostComponent, VoicePrepComponent, TranscribingComponent],
+  imports: [RouterLink, IconComponent, GameEndComponent, GameIntroComponent, VoicePrepComponent, TranscribingComponent],
   styles: [`
     :host { display: block; max-width: 880px; margin: 0 auto; }
     .st { border-radius: 26px; padding: 18px; background: radial-gradient(ellipse at 50% 0%, #3a1020, #14090d 70%); color: #f7e9ee; box-shadow: var(--shadow-lg); }
@@ -121,7 +120,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
             <span class="st-round">
               @if (speech.transcribing()) { <app-transcribing [size]="36" /> } @else { <app-icon [name]="speech.listening() ? 'stop' : 'mic'" [size]="36" /> }
             </span>
-            <span>{{ speech.transcribing() ? i18n.t('dictation.transcribing') : speech.listening() ? i18n.t('st.stop') : i18n.t('shadow.repeat') }} <app-cost action="transcribe" /></span>
+            <span>{{ speech.transcribing() ? i18n.t('dictation.transcribing') : speech.listening() ? i18n.t('st.stop') : i18n.t('shadow.repeat') }}</span>
           </button>
           <div class="st-btn" aria-live="polite">
             <span class="st-ring" [style.--p]="result()?.score ?? 0" [style.--ring]="ringColor()"><span>{{ result() ? result()!.score : '–' }}</span></span>
@@ -189,7 +188,7 @@ export class GameShadowingPage implements OnDestroy {
         const r = other ? { ...compareSpoken(target, heard), score: 0, other } : compareSpoken(target, heard);
         this.result.set(r);
         this.best.update(b => { const n = [...b]; n[i] = Math.max(n[i] ?? 0, r.score); return n; });
-      });
+      }, undefined, 'repeat'); // répéter une phrase donnée : gratuit, comme « Redis-le »
     } catch (e) { this.error.set((e as Error).message); }
   }
 

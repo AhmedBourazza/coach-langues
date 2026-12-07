@@ -41,10 +41,16 @@ export class ApiService {
    * Transcription d'une dictée, mot pour mot et dans la langue parlée (jamais traduite) ; le contexte (dernière réplique
    * du partenaire) aide à reconnaître les mots attendus. otherLanguage : l'apprenant a parlé dans une autre langue.
    */
-  transcribe(audio: Blob, fileName = 'dictee.wav', context?: string) {
+  /**
+   * purpose « repeat » : l'apprenant redit une phrase donnée (gratuit dans la limite du jour).
+   * spokenMs : durée de sa parole, qui compte pour le défi du jour.
+   */
+  transcribe(audio: Blob, fileName = 'dictee.wav', context?: string, extra: { purpose?: 'repeat'; spokenMs?: number } = {}) {
     const form = new FormData();
     form.append('audio', audio, fileName);
     if (context) form.append('context', context.slice(0, 300));
+    if (extra.purpose) form.append('purpose', extra.purpose);
+    if (extra.spokenMs) form.append('spokenMs', String(Math.round(extra.spokenMs)));
     return firstValueFrom(this.http.post<{ text: string; otherLanguage?: boolean }>('/api/speech/transcribe', form));
   }
 

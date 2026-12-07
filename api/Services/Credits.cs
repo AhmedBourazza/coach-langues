@@ -16,6 +16,9 @@ public static class CreditActions
     public const string Call10s = "call_10s";
     public const string CallCorrection = "call_correction";
     public const string Tts = "tts";
+    /// <summary>Redire une phrase donnée (« Redis-le », « Répète après moi ») : gratuit jusqu'à Credits:FreeRepeatsDaily
+    /// essais par jour (inscrit au journal avec un montant nul), puis payé comme une dictée.</summary>
+    public const string Repeat = "repeat";
 
     /// <summary>Coûts par défaut, modifiables par configuration (Credits:Costs:scene_message = 2…).</summary>
     public static readonly IReadOnlyDictionary<string, int> Defaults = new Dictionary<string, int>
@@ -132,6 +135,24 @@ public class CreditService(AppDbContext db, IConfiguration config)
             await tx.CommitAsync(ct);
             return new CreditSpendResult(spend.Id, null);
         });
+    }
+
+    /// <summary>Essais gratuits par jour pour redire une phrase : l'exercice le plus utile ne coûte rien (0 = toujours payant).</summary>
+    private int FreeRepeatsDaily => config.GetValue("Credits:FreeRepeatsDaily", 60);
+
+    /// <summary>
+    /// Un essai gratuit pour redire une phrase, inscrit au journal avec un montant nul (il compte dans la limite du jour,
+    /// pas dans le solde). Null quand les essais gratuits du jour sont épuisés : l'essai est alors payé comme une dictée.
+    /// </summary>
+    public async Task<CreditSpendResult?> TryFreeRepeatAsync(User user, CancellationToken ct)
+    {
+        if (FreeRepeatsDaily <= 0 ||
+            await db.CreditSpends.CountAsync(s => s.UserId == user.Id && s.Action == CreditActions.Repeat && s.CreatedAt >= Today, ct) >= FreeRepeatsDaily)
+            return null;
+        var spend = new CreditSpend { UserId = user.Id, Action = CreditActions.Repeat, Amount = 0 };
+        db.CreditSpends.Add(spend);
+        await db.SaveChangesAsync(ct);
+        return new CreditSpendResult(spend.Id, null);
     }
 
     /// <summary>Rend les crédits d'une action qui a échoué (le modèle n'a pas répondu).</summary>

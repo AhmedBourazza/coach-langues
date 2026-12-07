@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<GameRound> GameRounds => Set<GameRound>();
     public DbSet<CreditSpend> CreditSpends => Set<CreditSpend>();
     public DbSet<CallStat> CallStats => Set<CallStat>();
+    public DbSet<SpeakingLog> SpeakingLogs => Set<SpeakingLog>();
     public DbSet<AiUsage> AiUsages => Set<AiUsage>();
     public DbSet<GameContent> GameContents => Set<GameContent>();
     public DbSet<TtsClip> TtsClips => Set<TtsClip>();
@@ -70,6 +71,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             c.Property(x => x.Language).HasMaxLength(8);
             c.HasIndex(x => new { x.UserId, x.CreatedAt });
             c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<SpeakingLog>(c =>
+        {
+            c.Property(x => x.Language).HasMaxLength(8);
+            c.HasIndex(x => new { x.UserId, x.CreatedAt });
+            c.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            c.ToTable(t => t.HasCheckConstraint("CK_SpeakingLogs_Seconds", "\"Seconds\" BETWEEN 1 AND 60"));
         });
         // Utilisateurs
         b.Entity<User>(u =>

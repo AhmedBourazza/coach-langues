@@ -64,11 +64,19 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
     }
 
     private const long MaxBytes = 4 * 1024 * 1024; // ~2 minutes de WAV 16 kHz mono
+    /// <summary>Une phrase à redire tient en moins de 20 s (WAV 16 kHz mono) ; au-delà, l'essai est payé comme une dictée.</summary>
+    private const long RepeatMaxBytes = 640 * 1024;
     private static readonly HashSet<string> AllowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/flac", "audio/webm", "video/webm", "audio/mp4", "audio/x-m4a"];
 
+    /// <summary>
+    /// Transcrit une dictée. purpose = « repeat » : l'apprenant redit une phrase donnée (« Redis-le », « Répète après
+    /// moi ») ; c'est gratuit dans la limite du jour. spokenMs : durée de sa parole mesurée par le navigateur ; une
+    /// phrase reconnue dans la langue apprise l'ajoute au temps de parole du défi du jour.
+    /// </summary>
     [HttpPost("transcribe")]
     [RequestSizeLimit(MaxBytes + 64 * 1024)]
-    public async Task<ActionResult<TranscriptionDto>> Transcribe(IFormFile audio, [FromForm] string? context, CancellationToken ct)
+    public async Task<ActionResult<TranscriptionDto>> Transcribe(IFormFile audio, [FromForm] string? context, [FromForm] string? purpose,
+        [FromForm] int? spokenMs, CancellationToken ct)
     {
         if (audio.Length == 0) return BadRequest(new { message = "Enregistrement vide." });
         if (audio.Length > MaxBytes) return BadRequest(new { message = "Enregistrement trop long : parle moins de 2 minutes." });
@@ -90,13 +98,21 @@ public class SpeechController(AppDbContext db, SpeechTranscriber transcriber, Cr
         if (DetectAudioType(bytes) is not { } realType)
             return BadRequest(new { message = "Ce fichier n'est pas un enregistrement audio valide." });
 
-        var spend = await credits.TrySpendAsync(user, CreditActions.Transcribe, ct);
+        var free = purpose == "repeat" && bytes.Length <= RepeatMaxBytes ? await credits.TryFreeRepeatAsync(user, ct) : null;
+        var spend = free ?? await credits.TrySpendAsync(user, CreditActions.Transcribe, ct);
         if (spend.Error is not null) return spend.Error;
         try
         {
             var hint = context is { Length: > 0 } ? context[..Math.Min(context.Length, 300)] : null;
             var text = await transcriber.TranscribeAsync(bytes, realType, language, hint, ct);
-            return new TranscriptionDto(text, text.Length > 0 && LanguageGuard.Check(text, language).Rejected);
+            var otherLanguage = text.Length > 0 && LanguageGuard.Check(text, language).Rejected;
+            // Temps de parole du défi du jour : seulement une phrase reconnue, dans la langue apprise.
+            if (text.Length > 0 && !otherLanguage && spokenMs is >= 500)
+            {
+                db.SpeakingLogs.Add(new SpeakingLog { UserId = user.Id, Language = language, Seconds = Math.Clamp((int)Math.Round(spokenMs.Value / 1000.0), 1, 60) });
+                await db.SaveChangesAsync(CancellationToken.None);
+            }
+            return new TranscriptionDto(text, otherLanguage);
         }
         catch (UnsupportedAudioFormatException)
         {

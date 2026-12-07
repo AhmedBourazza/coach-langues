@@ -149,6 +149,19 @@ public class CallStat
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>
+/// Temps de parole hors appel (dictée d'une scène, « Redis-le », jeux), mesuré dans le navigateur, du premier au dernier
+/// son de voix : avec la parole des appels, il compte pour le défi du jour.
+/// </summary>
+public class SpeakingLog
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Language { get; set; }
+    public int Seconds { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Journal des crédits dépensés (une ligne par action) : le solde du jour en est la somme.</summary>
 public class CreditSpend
 {

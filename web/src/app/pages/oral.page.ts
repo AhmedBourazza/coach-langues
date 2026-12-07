@@ -22,7 +22,10 @@ interface Speaking {
   history: CallStat[];
 }
 
-/** « Mon oral » : défi du jour (3 minutes d'appel), série de jours, progression mesurée appel après appel. */
+/**
+ * « Mon oral » : défi du jour (une minute de parole, toutes activités orales comprises : appel, scène à l'oral,
+ * « Redis-le », jeux), série de jours, progression mesurée appel après appel.
+ */
 @Component({
   selector: 'app-oral',
   imports: [RouterLink, IconComponent, BusyIconComponent],
@@ -40,12 +43,18 @@ interface Speaking {
         <div class="chill-body">
           @if (scene(); as sc) { <h2>{{ text(sc.slug, 'title') }}</h2> }
           <p>{{ d.challenge.doneToday ? i18n.t('oral.challengeDone') : i18n.t('oral.pitch') }}</p>
-          @if (d.challenge.secondsToday > 0 && !d.challenge.doneToday) { <div class="progress"><span [style.width.%]="todayPercent()"></span></div> }
           @if (!d.challenge.doneToday) {
-            <button type="button" class="chill-go" [disabled]="starting()" (click)="startChallenge()">
-              @if (starting()) { <app-busy-icon kind="phone" /> {{ i18n.t('oral.preparingCall') }} }
-              @else { <app-icon name="phone" [size]="18" /> {{ i18n.t('oral.challengeBtn') }} }
-            </button>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="todayPercent()"
+                 [attr.aria-label]="i18n.t('oral.challenge')"><span [style.width.%]="todayPercent()"></span></div>
+            <p class="chill-count">{{ i18n.t('oral.progressToday', { done: clock(d.challenge.secondsToday), goal: clock(d.challenge.goalSeconds) }) }}</p>
+            <div class="chill-actions">
+              <button type="button" class="chill-go" [disabled]="starting()" (click)="startChallenge()">
+                @if (starting()) { <app-busy-icon kind="phone" /> {{ i18n.t('oral.preparingCall') }} }
+                @else { <app-icon name="phone" [size]="18" /> {{ i18n.t('oral.challengeBtn') }} }
+              </button>
+              <!-- Sans appel : répéter des phrases, gratuit, compte aussi. -->
+              <a class="chill-alt" routerLink="/jeux/repete">{{ i18n.t('oral.shadowing') }}</a>
+            </div>
           }
         </div>
       </section>

@@ -1,6 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { CostComponent } from './credits';
 import { I18n } from './i18n';
 import { IconComponent } from './icon.component';
 import { TranscribingComponent, VoicePrepComponent } from './wait-icons.component';
@@ -48,7 +47,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
  */
 @Component({
   selector: 'app-say-again',
-  imports: [IconComponent, CostComponent, VoicePrepComponent, TranscribingComponent],
+  imports: [IconComponent, VoicePrepComponent, TranscribingComponent],
   template: `
     <div class="say-again">
       @if (result(); as r) {
@@ -69,7 +68,7 @@ export function compareSpoken(target: string, heard: string): { words: SaidWord[
       <div class="say-actions">
         @if (speech.canListen) {
           <button type="button" class="say-btn" [disabled]="speech.listening() || speech.transcribing()" (click)="tryIt()">
-            @if (asking() && speech.transcribing()) { <app-transcribing [size]="15" /> } @else { <app-icon name="mic" [size]="15" /> } {{ result() ? i18n.t('say.again') : i18n.t('say.try') }} <app-cost action="transcribe" />
+            @if (asking() && speech.transcribing()) { <app-transcribing [size]="15" /> } @else { <app-icon name="mic" [size]="15" /> } {{ result() ? i18n.t('say.again') : i18n.t('say.try') }}
           </button>
         }
         @if (speech.canSpeak) {
@@ -107,8 +106,10 @@ export class SayAgainComponent {
     try {
       // Pas de contexte ici : la transcription ne doit pas « deviner » la phrase attendue.
       // Dite dans une autre langue : ce n'est pas la phrase à redire, elle ne compte pas.
+      // Redire une phrase est gratuit (dans la limite du jour) : l'exercice le plus utile ne doit rien coûter.
       await this.speech.listen(this.language(), (heard, other) =>
-        this.result.set(other ? { ...compareSpoken(this.target(), heard), score: 0, other } : compareSpoken(this.target(), heard)));
+        this.result.set(other ? { ...compareSpoken(this.target(), heard), score: 0, other } : compareSpoken(this.target(), heard)),
+        undefined, 'repeat');
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

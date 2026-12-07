@@ -12,14 +12,17 @@ public record ChallengeDto(int ScenarioId, int GoalSeconds, int SecondsToday, bo
 public record SpeakingDto(ChallengeDto Challenge, int TotalSpeakingSeconds, int Calls, List<CallStatDto> History);
 
 /// <summary>
-/// L'oral de l'apprenant : mesures de chaque appel, défi du jour (3 minutes d'appel) et série de jours d'affilée.
+/// L'oral de l'apprenant : mesures de chaque appel, défi du jour et série de jours d'affilée.
+/// Défi du jour : parler une minute (Speaking:DailyGoalSeconds) dans la langue apprise, par n'importe quelle activité
+/// orale : la parole des appels, et celle des dictées, de « Redis-le » et des jeux. « Redis-le » étant gratuit, le défi
+/// est à la portée de tous les comptes, démo comprise.
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/speaking")]
-public class SpeakingController(AppDbContext db) : ControllerBase
+public class SpeakingController(AppDbContext db, IConfiguration config) : ControllerBase
 {
-    public const int GoalSeconds = 180;
+    private int GoalSeconds => Math.Max(1, config.GetValue("Speaking:DailyGoalSeconds", 60));
 
     /// <summary>Enregistre le bilan d'un appel (mesuré dans le navigateur, valeurs bornées).</summary>
     [HttpPost("calls")]
@@ -54,8 +57,14 @@ public class SpeakingController(AppDbContext db) : ControllerBase
             .Where(c => c.UserId == user.Id && c.Language == user.TargetLanguage)
             .OrderBy(c => c.CreatedAt).ToListAsync(ct);
 
+        // Parole par jour : celle des appels, plus celle des autres activités orales.
         var today = DateTime.UtcNow.Date;
-        var perDay = stats.GroupBy(c => c.CreatedAt.Date).ToDictionary(g => g.Key, g => g.Sum(c => c.Seconds));
+        var spoken = await db.SpeakingLogs.AsNoTracking()
+            .Where(l => l.UserId == user.Id && l.Language == user.TargetLanguage && l.CreatedAt >= today.AddDays(-366))
+            .Select(l => new { l.CreatedAt, l.Seconds })
+            .ToListAsync(ct);
+        var perDay = stats.GroupBy(c => c.CreatedAt.Date).ToDictionary(g => g.Key, g => g.Sum(c => c.SpeakingSeconds));
+        foreach (var g in spoken.GroupBy(l => l.CreatedAt.Date)) perDay[g.Key] = perDay.GetValueOrDefault(g.Key) + g.Sum(l => l.Seconds);
         var secondsToday = perDay.GetValueOrDefault(today);
         // Série : jours d'affilée avec le défi réussi, jusqu'à aujourd'hui (ou hier si pas encore fait aujourd'hui).
         var day = secondsToday >= GoalSeconds ? today : today.AddDays(-1);

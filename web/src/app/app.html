@@ -59,7 +59,8 @@
 
 @if (auth.profile()?.isDemo) {
   <div class="demo-banner" role="note">
-    <span>{{ i18n.t('demo.banner') }}</span>
+    <span class="db-long">{{ i18n.t('demo.banner') }}</span>
+    <span class="db-short">{{ i18n.t('demo.bannerShort') }}</span>
     <button type="button" class="link" (click)="logout()">{{ i18n.t('demo.signup') }}</button>
   </div>
 }

@@ -17,7 +17,7 @@ namespace CoachLangues.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.23")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -509,6 +509,36 @@ namespace CoachLangues.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoachLangues.Api.Data.SpeakingLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("SpeakingLogs", t =>
+                        {
+                            t.HasCheckConstraint("CK_SpeakingLogs_Seconds", "\"Seconds\" BETWEEN 1 AND 60");
+                        });
+                });
+
             modelBuilder.Entity("CoachLangues.Api.Data.TtsClip", b =>
                 {
                     b.Property<string>("Key")
@@ -726,6 +756,15 @@ namespace CoachLangues.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("CoachLangues.Api.Data.GameRound", b =>
+                {
+                    b.HasOne("CoachLangues.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoachLangues.Api.Data.SpeakingLog", b =>
                 {
                     b.HasOne("CoachLangues.Api.Data.User", null)
                         .WithMany()
