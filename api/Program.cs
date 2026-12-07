@@ -219,7 +219,7 @@ if (behindProxy)
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        o.KnownNetworks.Clear();
+        o.KnownIPNetworks.Clear();
         o.KnownProxies.Clear();
     });
 }
@@ -301,21 +301,26 @@ if (behindProxy) app.UseForwardedHeaders();
 // Erreur imprévue hors développement : réponse JSON neutre (ni trace ni détail interne), l'erreur complète reste
 // dans le journal du serveur. En développement, la page d'erreur détaillée d'ASP.NET Core reste active.
 // Une requête refusée par le serveur lui-même (corps au-delà de 1 Mo, requête mal formée) n'est pas une panne :
-// elle garde son propre code (413, 400…), comme en développement.
+// elle garde son propre code (413, 400…), comme en développement, et n'est pas inscrite comme erreur au journal :
+// seules les vraies pannes y restent.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler(error => error.Run(async http =>
+    app.UseExceptionHandler(new ExceptionHandlerOptions
     {
-        var refused = http.Features.Get<IExceptionHandlerFeature>()?.Error as BadHttpRequestException;
-        http.Response.StatusCode = refused?.StatusCode ?? StatusCodes.Status500InternalServerError;
-        var (message, code) = refused switch
+        ExceptionHandler = async http =>
         {
-            null => (UnexpectedErrorMessage, "server_error"),
-            { StatusCode: StatusCodes.Status413PayloadTooLarge } => (TooLargeMessage, "too_large"),
-            _ => (BadRequestMessage, "bad_request"),
-        };
-        await http.Response.WriteAsJsonAsync(new { message = http.T(message), code });
-    }));
+            var refused = http.Features.Get<IExceptionHandlerFeature>()?.Error as BadHttpRequestException;
+            http.Response.StatusCode = refused?.StatusCode ?? StatusCodes.Status500InternalServerError;
+            var (message, code) = refused switch
+            {
+                null => (UnexpectedErrorMessage, "server_error"),
+                { StatusCode: StatusCodes.Status413PayloadTooLarge } => (TooLargeMessage, "too_large"),
+                _ => (BadRequestMessage, "bad_request"),
+            };
+            await http.Response.WriteAsJsonAsync(new { message = http.T(message), code });
+        },
+        SuppressDiagnosticsCallback = e => e.Exception is BadHttpRequestException { StatusCode: < 500 },
+    });
 }
 
 // En-têtes de sécurité sur toutes les réponses (API et, en production, le site Angular servi par l'API).

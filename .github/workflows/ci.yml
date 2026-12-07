@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   api:
-    name: API (.NET 9, PostgreSQL)
+    name: API (.NET 10, PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       - name: Restauration
         run: dotnet restore
@@ -90,7 +90,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       - uses: actions/setup-node@v4
         with:

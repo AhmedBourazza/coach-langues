@@ -88,7 +88,7 @@ Cette partie s'adresse aux développeurs : comment les idées ci-dessus sont ré
 | Partie | Techno |
 |---|---|
 | Front | Angular 20 : composants autonomes (standalone), état en *signals*, Web Audio (AudioWorklet, AnalyserNode) |
-| API | ASP.NET Core 9 (C#), WebSocket pour les appels, EF Core avec migrations |
+| API | ASP.NET Core 10 (C#, .NET 10 LTS), WebSocket pour les appels, EF Core avec migrations |
 | Base | PostgreSQL 16 dans tous les environnements (développement, tests, production) |
 | IA | Google Gemini (texte, voix, Gemini Live), Groq (Whisper pour la transcription, modèle de relais), Google Cloud Text-to-Speech (voix Chirp 3 HD), Claude en option |
 | Hébergement | Une seule image Docker (l'API sert aussi le site), Render, base PostgreSQL hébergée |
@@ -205,8 +205,9 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - Démo : l'adresse IP n'est jamais stockée, seulement une empreinte HMAC purgée le lendemain.
 - En-têtes de sécurité HTTP sur **toutes** les réponses, erreurs comprises (`SecurityHeadersMiddleware` : CSP stricte,
   `frame-ancestors 'none'`, `nosniff`, CORP, HSTS un an) ; réponses de l'API jamais mises en cache (`no-store`) ;
-  erreur imprévue : réponse JSON neutre, sans détail interne ; corps de requête limité à 1 Mo ; expressions
-  régulières bornées dans le temps.
+  erreur imprévue : réponse JSON neutre, sans détail interne ; corps de requête limité à 1 Mo (une requête refusée
+  ainsi garde son code, 413 ou 400, et n'est pas journalisée comme une panne) ; expressions régulières bornées dans
+  le temps.
 - Vérifié par des tests : chaque route de l'API exige une session sauf une liste publique explicite, accès aux données
   d'un autre compte impossible, jetons falsifiés refusés, aucun fichier du serveur lisible (tests de bout en bout
   contre le vrai serveur). Workflow « Sécurité » : CodeQL, dépendances vulnérables, secrets dans l'historique.
@@ -292,6 +293,8 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 
 ## Lancer en local
 
+Prérequis : SDK .NET 10, Node.js 22 et Docker.
+
 1. **Clés API**, stockées hors du code (`dotnet user-secrets`, jamais dans le dépôt) :
    ```powershell
    cd api
@@ -317,7 +320,7 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 299 tests sur un PostgreSQL jetable (Docker doit être démarré)
+dotnet test                          # API : 302 tests sur un PostgreSQL jetable (Docker doit être démarré)
 cd web; npm run test:ci              # Front : 66 tests dans Chrome sans interface
 cd web; npm run e2e                  # Bout en bout : 114 tests sur 3 formats d’écran (API locale démarrée, voir docs/exploitation.md)
 ```

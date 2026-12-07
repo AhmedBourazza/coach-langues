@@ -9,7 +9,7 @@ COPY web/ ./
 RUN npx ng build --configuration production
 
 # 2) API
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS api
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api
 WORKDIR /src
 COPY api/CoachLangues.Api.csproj api/
 RUN dotnet restore api/CoachLangues.Api.csproj -r linux-x64 -p:PublishReadyToRun=true
@@ -19,7 +19,7 @@ COPY api/ api/
 RUN dotnet publish api/CoachLangues.Api.csproj -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o /app --no-restore
 
 # 3) Exécution
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=api /app ./
 COPY --from=web /web/dist/web/browser ./wwwroot
