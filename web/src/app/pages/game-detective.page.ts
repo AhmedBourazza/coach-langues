@@ -38,7 +38,7 @@ import { GameIntroComponent } from './game-intro.component';
     @keyframes dt-circle { from { outline-offset: 10px; outline-color: transparent; } }
     .dt-fix { position: absolute; bottom: 92%; inset-inline-start: -2px; white-space: nowrap; font-family: var(--hand); font-size: 1.6rem; font-weight: 700; line-height: 1; color: #d62b1f;
       transform: rotate(-4deg); pointer-events: none; animation: dt-write .5s ease both; }
-    .dt-w.shown .dt-fix { color: #b7791f; }
+    .dt-w.shown .dt-fix { color: var(--mustard-ink); }
     @keyframes dt-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     .dt-w.false { text-decoration: line-through wavy #d62b1f; animation: dt-shake .35s; opacity: .7; }
     @keyframes dt-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -51,15 +51,15 @@ import { GameIntroComponent } from './game-intro.component';
     .dt-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .dt-slot { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; font-size: .92rem; }
     .dt-slot > span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--rule); color: var(--ink-soft); }
-    .dt-slot.found > span { border: 0; background: var(--gd); color: #fff; animation: dt-stamp .4s ease; } .dt-slot.shown > span { border-color: #b7791f; color: #b7791f; }
+    .dt-slot.found > span { border: 0; background: var(--gd); color: var(--on-accent); animation: dt-stamp .4s ease; } .dt-slot.shown > span { border-color: #b7791f; color: var(--mustard-ink); }
     .dt-slot p { margin: 0; } .dt-slot .why { color: var(--ink-soft); font-size: .85rem; }
     .dt-false { display: flex; align-items: center; justify-content: space-between; font-size: .92rem; }
-    .dt-false b { color: #c62828; letter-spacing: 2px; }
+    .dt-false b { color: var(--danger-ink); letter-spacing: 2px; }
     .dt-help { margin: 0 0 12px; }
     .dt-end-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: 100%; }
     .dt-end-files div { padding: 12px; border-radius: 4px 12px 12px 12px; background: #e9d9b4; color: #3b2f1c; text-align: start; }
     .dt-end-files strong { display: block; font-family: var(--display); }
-    .dt-closed { display: inline-block; padding: 6px 18px; border: 4px solid #c62828; color: #c62828; font-family: var(--mono); font-weight: 800; font-size: 1.4rem;
+    .dt-closed { display: inline-block; padding: 6px 18px; border: 4px solid var(--danger); color: var(--danger-ink); font-family: var(--mono); font-weight: 800; font-size: 1.4rem;
       text-transform: uppercase; transform: rotate(-6deg); animation: dt-stamp .5s cubic-bezier(.2, 1.6, .4, 1) both; }
     @media (max-width: 800px) {
       .dt-desk { grid-template-columns: minmax(0, 1fr); } .dt-side { position: static; grid-template-columns: minmax(0, 1fr); }

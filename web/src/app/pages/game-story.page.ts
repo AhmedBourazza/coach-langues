@@ -32,7 +32,7 @@ interface Line {
     :host { display: block; max-width: 980px; margin: 0 auto; }
     .sb-covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 6px 0 4px; }
     .sb-cover { position: relative; min-height: 190px; padding: 18px 16px 18px 30px; border: 0; border-radius: 6px 14px 14px 6px; text-align: start; cursor: pointer;
-      color: #fff; font: inherit; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 6px 8px 0 rgba(0,0,0,.18);
+      color: var(--on-accent); font: inherit; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 6px 8px 0 rgba(0,0,0,.18);
       background: linear-gradient(90deg, rgba(0,0,0,.28) 0 14px, transparent 14px), var(--cv); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
     .sb-cover:hover:not(:disabled), .sb-cover:focus-visible { transform: translateY(-6px) rotate(-1.5deg); }
     .sb-cover:disabled { opacity: .6; cursor: wait; }

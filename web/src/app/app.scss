@@ -154,6 +154,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   max-width: 1120px;
   margin: 0 auto;
   padding: 24px 20px 40px;
+  /* Au moins la hauteur de l'écran : pendant le chargement de la page (à la demande), le pied de page reste sous le
+     pli au lieu d'apparaître puis d'être repoussé (décalage de mise en page, CLS). */
+  min-height: 100vh;
+  min-height: 100svh;
 }
 
 .sr-only {
@@ -179,7 +183,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
     background: var(--paper-2);
     border-top: 1.5px solid var(--ink);
     a { flex-direction: column; gap: 3px; padding: 6px 2px; font-size: .7rem; border-radius: 10px; justify-content: center; }
-    a.active { background: none; color: var(--vermilion); }
+    a.active { background: none; color: var(--vermilion-ink); font-weight: 700; app-icon { color: var(--vermilion); } }
   }
   .nav-text { display: none; }
   .lang-select svg { display: none; }

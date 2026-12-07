@@ -487,3 +487,7 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# Sauvegardes de la base (données personnelles) : jamais dans le dépôt.
+/backups/
+*.dump

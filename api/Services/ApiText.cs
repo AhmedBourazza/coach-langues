@@ -63,6 +63,14 @@ public static partial class ApiText
         ("Réponds dans la langue que tu apprends : cette réponse n'a pas été comptée.", "Answer in the language you're learning: this answer wasn't counted.", "أجب باللغة التي تتعلمها: لم تُحتسب هذه الإجابة."),
         ("Écris tout dans la langue que tu apprends, sans mélanger : cette réponse n'a pas été comptée.", "Write everything in the language you're learning, without mixing languages: this answer wasn't counted.", "اكتب كل شيء باللغة التي تتعلمها دون خلط اللغات: لم تُحتسب هذه الإجابة."),
         ("Conversation terminée, mais le bilan n'a pas pu être généré : {0}", "Conversation ended, but the review couldn't be generated: {0}", "انتهت المحادثة، لكن تعذّر إنشاء التقييم: {0}"),
+        ("Trop de requêtes. Patiente quelques secondes avant de réessayer.", "Too many requests. Wait a few seconds before trying again.", "طلبات كثيرة جدًا. انتظر بضع ثوانٍ قبل المحاولة مجددًا."),
+        ("Une erreur inattendue est survenue. Réessaie dans un instant.", "An unexpected error occurred. Try again in a moment.", "حدث خطأ غير متوقع. أعد المحاولة بعد قليل."),
+        ("Requête trop lourde.", "Request too large.", "الطلب كبير جدًا."),
+        ("Requête invalide.", "Invalid request.", "طلب غير صالح."),
+        ("Ce mot de passe est trop courant ou trop facile à deviner. Choisis-en un autre.", "This password is too common or too easy to guess. Choose another one.", "كلمة المرور هذه شائعة جدًا أو سهلة التخمين. اختر كلمة أخرى."),
+        ("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Il est valable 1 heure.", "If an account exists with this address, a link to choose a new password has just been sent. It is valid for 1 hour.", "إذا كان هناك حساب بهذا العنوان، فقد أُرسل للتو رابط لاختيار كلمة مرور جديدة. الرابط صالح لمدة ساعة واحدة."),
+        ("Lien invalide, expiré ou déjà utilisé. Demande un nouveau lien.", "Invalid, expired or already used link. Ask for a new link.", "رابط غير صالح أو منتهي الصلاحية أو مستخدم من قبل. اطلب رابطًا جديدًا."),
+        ("Ce compte n'a pas de mot de passe : utilise « Mot de passe oublié » pour en recevoir un par email.", "This account has no password: use “Forgot password” to get one by email.", "هذا الحساب ليس له كلمة مرور: استخدم «نسيت كلمة المرور» لتلقي واحدة عبر البريد الإلكتروني."),
     ];
 
     private static readonly (Regex Pattern, string En, string Ar)[] Compiled =

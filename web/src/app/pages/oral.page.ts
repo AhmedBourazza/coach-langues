@@ -9,7 +9,7 @@ import { TextKey } from '../core/i18n/en';
 import { IconComponent } from '../core/icon.component';
 import { BusyIconComponent } from '../core/wait-icons.component';
 import { Scenario, Session, apiError } from '../core/models';
-import { sceneImage, sceneText } from '../core/scenes';
+import { sceneImage, sceneSrcset, sceneText } from '../core/scenes';
 
 interface CallStat {
   date: string; seconds: number; speakingSeconds: number; wordsPerMinute: number | null;
@@ -36,7 +36,7 @@ interface Speaking {
     @if (data(); as d) {
       <section class="chill-card" [class.done]="d.challenge.doneToday">
         <span class="chill-sticker">{{ i18n.t('oral.challenge') }}</span>
-        @if (scene(); as sc) { <img [src]="img(sc.slug)" alt="" width="96" height="96" /> }
+        @if (scene(); as sc) { <img sizes="96px" [srcset]="srcset(sc.slug)" [src]="img(sc.slug)" alt="" width="96" height="96" /> }
         <div class="chill-body">
           @if (scene(); as sc) { <h2>{{ text(sc.slug, 'title') }}</h2> }
           <p>{{ d.challenge.doneToday ? i18n.t('oral.challengeDone') : i18n.t('oral.pitch') }}</p>
@@ -53,7 +53,7 @@ interface Speaking {
       <!-- Ensuite, au plus une suggestion : reprendre la scène en cours, sinon réviser. -->
       @if (current(); as c) {
         <a class="today-card" [routerLink]="['/scene', c.id]">
-          <img [src]="img(c.scenario.slug)" alt="" width="48" height="48" />
+          <img sizes="48px" [srcset]="srcset(c.scenario.slug)" [src]="img(c.scenario.slug)" alt="" width="48" height="48" />
           <span><span class="muted small">{{ i18n.t('scenes.inProgress') }}</span><strong>{{ text(c.scenario.slug, 'title') }}</strong></span>
           <span class="go">{{ i18n.t('scenes.resume') }}</span>
         </a>
@@ -113,6 +113,7 @@ export class OralPage implements OnInit {
   private auth = inject(AuthService);
   firstName = computed(() => (this.auth.profile()?.displayName ?? '').split(' ')[0]);
   img = sceneImage;
+  srcset = sceneSrcset;
   text = (slug: string, field: 'title') => sceneText(this.i18n, slug, field);
 
   data = signal<Speaking | null>(null);

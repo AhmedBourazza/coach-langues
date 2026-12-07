@@ -68,3 +68,60 @@ jobs:
 
       - name: Tests
         run: npm run test:ci
+
+  e2e:
+    name: Bout en bout (Playwright, Chrome)
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # Base jetable, mêmes identifiants que appsettings.Development.json (développement uniquement).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: replique
+          POSTGRES_USER: replique
+          POSTGRES_PASSWORD: replique-dev
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U replique -d replique" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Site (build de production)
+        working-directory: web
+        run: npm ci && npm run build
+
+      # L'API sert le site compilé, comme en production. Aucune clé d'IA : les tests coupent ou simulent ces appels.
+      - name: Démarrage de l'API
+        run: |
+          export Jwt__Key="$(openssl rand -base64 48)"
+          ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5049 \
+            nohup dotnet run --project api --no-launch-profile -- --webroot="$GITHUB_WORKSPACE/web/dist/web/browser" --Demo:Enabled=false > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:5049/health && exit 0; sleep 2; done
+          cat api.log; exit 1
+
+      - name: Tests de bout en bout (pages, accessibilité, parcours, sécurité)
+        working-directory: web
+        run: npm run e2e
+
+      - name: Rapport
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            web/e2e-report
+            web/test-results
+            api.log
+          if-no-files-found: ignore

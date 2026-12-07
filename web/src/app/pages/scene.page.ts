@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { Message, NewWord, Session, SessionSummary, apiError } from '../core/models';
-import { sceneImage, sceneText } from '../core/scenes';
+import { sceneImage, sceneSrcset, sceneText } from '../core/scenes';
 import { IconComponent, SCENE_ICON } from '../core/icon.component';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
@@ -27,7 +27,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
     @if (session(); as s) {
       <header class="sc-head">
         <a routerLink="/scenes" class="sc-back" [attr.aria-label]="i18n.t('scene.back')"><app-icon name="back" /></a>
-        <img class="sc-thumb" [src]="image()" alt="" width="64" height="64" />
+        <img class="sc-thumb" sizes="64px" [srcset]="imageSet()" [src]="image()" alt="" width="64" height="64" />
         <div class="sc-title">
           <h1>{{ sceneTitle() }}</h1>
           <p class="sc-meta">
@@ -222,6 +222,7 @@ export class ScenePage implements OnInit, OnDestroy {
   sceneTitle = computed(() => { const s = this.session()?.scenario; return s ? sceneText(this.i18n, s.slug, 'title', s.title) : ''; });
   sceneDesc = computed(() => { const s = this.session()?.scenario; return s ? sceneText(this.i18n, s.slug, 'desc', s.description) : ''; });
   image = computed(() => sceneImage(this.session()?.scenario.slug ?? ''));
+  imageSet = computed(() => sceneSrcset(this.session()?.scenario.slug ?? ''));
   partnerIcon = computed(() => SCENE_ICON[this.session()?.scenario.slug ?? ''] ?? 'user');
   initial = computed(() => (this.auth.profile()?.displayName.trim()[0] ?? '?').toUpperCase());
   hasLearnerMessages = computed(() => this.messages().some(m => m.role === 'User' && m.id !== 'pending'));

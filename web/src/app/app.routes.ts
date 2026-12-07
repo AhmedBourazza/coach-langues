@@ -28,5 +28,9 @@ export const routes: Routes = [
   { path: 'confidentialite', data: { doc: 'privacy' }, loadComponent: () => import('./pages/legal/privacy.page').then(m => m.LegalDocPage) },
   { path: 'conditions', data: { doc: 'terms' }, loadComponent: () => import('./pages/legal/privacy.page').then(m => m.LegalDocPage) },
   { path: 'mentions-legales', loadComponent: () => import('./pages/legal/notice.page').then(m => m.NoticePage) },
-  { path: '**', redirectTo: '' },
+  // Mot de passe oublié : accessibles sans connexion (le lien reçu par email ouvre une session).
+  { path: 'mot-de-passe-oublie', loadComponent: () => import('./pages/password.pages').then(m => m.ForgotPasswordPage) },
+  { path: 'nouveau-mot-de-passe', loadComponent: () => import('./pages/password.pages').then(m => m.ResetPasswordPage) },
+  // Adresse inconnue : vraie page 404 (le serveur renvoie toujours index.html, le routeur décide).
+  { path: '**', loadComponent: () => import('./pages/password.pages').then(m => m.NotFoundPage) },
 ];

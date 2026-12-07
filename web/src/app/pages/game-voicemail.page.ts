@@ -27,7 +27,7 @@ interface Answered { choice: number; result: VoicemailAnswer }
     :host { display: block; max-width: 980px; margin: 0 auto; }
     .vm { display: grid; grid-template-columns: 290px 1fr; gap: 20px; align-items: start; }
     .vm-inbox { border-radius: 26px; padding: 16px 12px; background: linear-gradient(160deg, var(--gd), color-mix(in srgb, var(--gd) 70%, #000));
-      color: #fff; box-shadow: var(--shadow-lg); display: grid; gap: 8px; position: sticky; top: 90px; }
+      color: var(--on-accent); box-shadow: var(--shadow-lg); display: grid; gap: 8px; position: sticky; top: 90px; }
     .vm-inbox h2 { margin: 2px 8px 6px; font-size: 1rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; }
     .vm-msg { display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center; text-align: start; padding: 10px; border-radius: 16px;
       border: 0; background: rgba(255,255,255,.08); color: inherit; font: inherit; cursor: pointer; transition: background .2s, transform .2s; }
@@ -40,7 +40,7 @@ interface Answered { choice: number; result: VoicemailAnswer }
     .vm-player { display: grid; gap: 16px; }
     .vm-call { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 20px; border-radius: 22px; border: 1.5px solid var(--ink);
       background: var(--paper-2); box-shadow: 5px 5px 0 var(--g2); }
-    .vm-play { width: 84px; height: 84px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff;
+    .vm-play { width: 84px; height: 84px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: var(--on-accent);
       background: radial-gradient(circle at 30% 30%, var(--g2), var(--gd)); box-shadow: 0 8px 22px color-mix(in srgb, var(--g1) 45%, transparent); transition: transform .15s; }
     .vm-play:hover:not(:disabled) { transform: scale(1.06); }
     .vm-play:disabled { opacity: .45; cursor: not-allowed; }
@@ -53,12 +53,12 @@ interface Answered { choice: number; result: VoicemailAnswer }
     @keyframes vm-bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
     .vm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: .88rem; }
     .vm-plays { display: inline-flex; gap: 4px; align-items: center; i { width: 10px; height: 10px; border-radius: 50%; background: var(--g1); } i.used { background: var(--rule); } }
-    .vm-slow { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--rule); background: transparent; color: inherit; border-radius: 999px;
+    .vm-slow { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--rule); background: transparent; color: inherit; border-radius: var(--radius-pill);
       padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; &[aria-pressed='true'] { border-color: var(--g1); background: color-mix(in srgb, var(--g2) 22%, transparent); } }
     .vm-qs { display: grid; gap: 12px; position: relative; }
     .vm-qs.locked .vm-q { filter: blur(3px); opacity: .5; pointer-events: none; }
     .vm-lock { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-weight: 700; z-index: 1; padding: 20px; }
-    .vm-lock span { padding: 10px 18px; border-radius: 999px; background: var(--ink); color: var(--on-ink); }
+    .vm-lock span { padding: 10px 18px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); }
     .vm-q { padding: 16px 18px; border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--rule); animation: vm-in .35s ease both; }
     .vm-q:nth-child(2) { animation-delay: .06s; } .vm-q:nth-child(3) { animation-delay: .12s; }
     @keyframes vm-in { from { opacity: 0; transform: translateY(8px); } }
@@ -68,7 +68,7 @@ interface Answered { choice: number; result: VoicemailAnswer }
       transition: border-color .15s, transform .15s, background .2s; &:hover:not(:disabled) { border-color: var(--g1); transform: translateY(-2px); } }
     .vm-opt:disabled { cursor: default; opacity: 1; color: inherit; } .vm-opt:disabled:not(.right, .wrong) { opacity: .5; }
     .vm-opt.right { border-color: var(--sage); background: color-mix(in srgb, var(--sage) 18%, var(--paper)); font-weight: 700; }
-    .vm-opt.wrong { border-color: #c62828; background: color-mix(in srgb, #c62828 12%, var(--paper)); text-decoration: line-through; animation: vm-shake .35s; }
+    .vm-opt.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--paper)); text-decoration: line-through; animation: vm-shake .35s; }
     @keyframes vm-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
     .vm-proof { margin: 10px 0 0; font-size: .88rem; color: var(--ink-soft); }
     .vm-script { padding: 18px 20px; border-radius: 18px; border: 1.5px dashed var(--g1); background: color-mix(in srgb, var(--g2) 8%, var(--paper-2)); }

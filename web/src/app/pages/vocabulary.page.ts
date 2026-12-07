@@ -8,7 +8,7 @@ import { MAX_BOX, VocabularyItem, VocabularyList, apiError } from '../core/model
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { BusyIconComponent, VoicePrepComponent } from '../core/wait-icons.component';
-import { sceneImage, sceneText } from '../core/scenes';
+import { sceneImage, sceneSrcset, sceneText } from '../core/scenes';
 import { TextKey } from '../core/i18n/en';
 
 type Mode = 'list' | 'review' | 'done';
@@ -113,7 +113,7 @@ type Tab = 'all' | 'due' | 'mastered';
               @for (g of groups(); track g.slug) {
                 <section class="nb-group">
                   <h2 class="nb-group-title">
-                    @if (g.slug) { <img [src]="img(g.slug)" alt="" width="32" height="32" /> }
+                    @if (g.slug) { <img sizes="32px" [srcset]="srcset(g.slug)" [src]="img(g.slug)" alt="" width="32" height="32" /> }
                     {{ g.title }} <span class="muted">· {{ g.items.length }}</span>
                   </h2>
                   <ul class="nb-list">
@@ -190,6 +190,7 @@ export class VocabularyPage implements OnInit, OnDestroy {
   readonly tabLabel: Record<Tab, TextKey> = { all: 'vocab.tabAll', due: 'vocab.tabDue', mastered: 'vocab.tabMastered' };
   filter = signal<Tab>('all');
   img = sceneImage;
+  srcset = sceneSrcset;
 
   masteredPct = computed(() => {
     const s = this.data()?.stats;

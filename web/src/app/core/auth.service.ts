@@ -35,6 +35,28 @@ export class AuthService {
       this.http.post<AuthResponse>('/api/auth/login', { email, password })));
   }
 
+  /** Mot de passe oublié : la réponse est la même que le compte existe ou non. */
+  async forgotPassword(email: string) {
+    await firstValueFrom(this.http.post('/api/auth/forgot-password', { email }));
+  }
+
+  /** Nouveau mot de passe avec le lien reçu par email : ouvre une session (les autres sont révoquées). */
+  async resetPassword(token: string, password: string) {
+    this.setSession(await firstValueFrom(this.http.post<AuthResponse>('/api/auth/reset-password', { token, password })));
+  }
+
+  /** Change le mot de passe : cette session reçoit un nouveau jeton, les autres appareils sont déconnectés. */
+  async changePassword(currentPassword: string, newPassword: string) {
+    this.setSession(await firstValueFrom(
+      this.http.post<AuthResponse>('/api/profile/password', { currentPassword, newPassword })));
+  }
+
+  /** Déconnecte tous les appareils, celui-ci compris. */
+  async logoutEverywhere() {
+    await firstValueFrom(this.http.post('/api/profile/logout-everywhere', {}));
+    this.logout();
+  }
+
   /** Charge le profil si on a un token mais pas encore de profil (ex. après un rechargement). */
   async ensureProfile(): Promise<Profile | null> {
     if (!this.token()) return null;

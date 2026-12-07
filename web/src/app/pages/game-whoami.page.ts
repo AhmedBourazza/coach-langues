@@ -32,11 +32,11 @@ const HINTS = 3;
     .wa-card-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, 1.3, .5, 1); }
     .wa-card.flip .wa-card-in { transform: rotateY(180deg); }
     .wa-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 10px;
-      padding: 18px; text-align: center; color: #fff; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+      padding: 18px; text-align: center; color: var(--on-accent); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
     .wa-front { background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(255,255,255,.06) 14px 28px), linear-gradient(150deg, var(--g2), var(--gd)); }
     .wa-front b { font-family: var(--display); font-size: 6rem; line-height: 1; text-shadow: 0 4px 0 rgba(0,0,0,.25); animation: wa-bob 3s ease-in-out infinite; }
     @keyframes wa-bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
-    .wa-cat { padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.25); font-size: .88rem; font-weight: 700; }
+    .wa-cat { padding: 4px 12px; border-radius: var(--radius-pill); background: rgba(0,0,0,.25); font-size: .88rem; font-weight: 700; }
     .wa-back { transform: rotateY(180deg); background: var(--paper-2); color: var(--ink); }
     .wa-back strong { font-family: var(--display); font-size: 2.3rem; line-height: 1.1; color: var(--g1); overflow-wrap: anywhere; }
     .wa-tokens { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -56,18 +56,18 @@ const HINTS = 3;
     .wa-last { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
     .wa-stamp { font-family: var(--display); font-weight: 800; font-size: 1.6rem; padding: 8px 16px; border: 3px solid currentColor; border-radius: 10px;
       transform: rotate(-8deg); text-transform: uppercase; animation: wa-stamp .45s cubic-bezier(.2, 1.6, .4, 1) both; white-space: nowrap; }
-    .wa-stamp.yes, .wa-stamp.win { color: var(--sage); } .wa-stamp.no, .wa-stamp.miss { color: #c62828; } .wa-stamp.sometimes, .wa-stamp.unclear { color: #b7791f; }
+    .wa-stamp.yes, .wa-stamp.win { color: var(--sage); } .wa-stamp.no, .wa-stamp.miss { color: var(--danger-ink); } .wa-stamp.sometimes, .wa-stamp.unclear { color: var(--mustard-ink); }
     @keyframes wa-stamp { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } }
     .wa-lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .wa-lane { min-height: 110px; padding: 10px; border-radius: 16px; background: color-mix(in srgb, var(--lane) 9%, var(--paper-2)); border-top: 4px solid var(--lane); }
-    .wa-lane.yes { --lane: var(--sage); } .wa-lane.no { --lane: #c62828; } .wa-lane.maybe { --lane: #b7791f; }
+    .wa-lane.yes { --lane: var(--sage); } .wa-lane.no { --lane: var(--danger-ink); } .wa-lane.maybe { --lane: var(--mustard-ink); }
     .wa-lane h3 { margin: 0 0 8px; font-size: .78rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--lane); }
     .wa-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--paper); font-size: .92rem; line-height: 1.35;
       box-shadow: 0 1px 0 var(--rule), 2px 3px 0 color-mix(in srgb, var(--lane) 25%, transparent); animation: wa-pin .35s ease both; overflow-wrap: anywhere; }
     .wa-note:nth-child(even) { transform: rotate(.8deg); } .wa-note:nth-child(odd) { transform: rotate(-.6deg); }
     @keyframes wa-pin { from { opacity: 0; transform: translateY(-14px) rotate(4deg); } }
     .wa-misses { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; }
-    .wa-misses s { padding: 3px 10px; border-radius: 999px; background: var(--paper-3); text-decoration-color: #c62828; text-decoration-thickness: 2px; }
+    .wa-misses s { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--paper-3); text-decoration-color: var(--danger-ink); text-decoration-thickness: 2px; }
     .wa-end { display: grid; grid-template-columns: 260px 1fr; gap: 26px; align-items: start; }
     .wa-review { display: grid; gap: 12px; text-align: start; width: 100%; }
     @media (max-width: 820px) {

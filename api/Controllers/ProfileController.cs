@@ -58,6 +58,50 @@ public class ProfileController(AppDbContext db) : ControllerBase
         return ProfileDto.From(user);
     }
 
+    public const string NoPasswordMessage = "Ce compte n'a pas de mot de passe : utilise « Mot de passe oublié » pour en recevoir un par email.";
+
+    /// <summary>
+    /// Change le mot de passe (l'actuel est exigé, avec le même blocage après 5 échecs que la connexion). Les autres
+    /// sessions sont révoquées ; celle-ci reçoit un nouveau jeton.
+    /// </summary>
+    [HttpPost("password")]
+    [EnableRateLimiting("auth")]
+    public async Task<ActionResult<AuthResponse>> ChangePassword(ChangePasswordRequest req, [FromServices] IPasswordHasher<User> hasher,
+        [FromServices] LoginGuard guard, [FromServices] TokenService tokens, CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([User.UserId()], ct);
+        if (user is null) return Unauthorized();
+        if (user.IsDemo || user.PasswordHash == "") return BadRequest(new { message = NoPasswordMessage, code = "no_password" });
+        if (await guard.LockedUntilAsync(user.Email, ct) is { } until)
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = $"Trop de tentatives. Réessaie dans {Math.Max(1, (int)Math.Ceiling((until - DateTime.UtcNow).TotalMinutes))} minute(s).",
+            });
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.CurrentPassword) == PasswordVerificationResult.Failed)
+        {
+            await guard.RecordFailureAsync(user.Email, ct);
+            return BadRequest(new { message = "Mot de passe incorrect.", code = "wrong_password" });
+        }
+        if (PasswordPolicy.Check(req.NewPassword, user.Email, user.DisplayName) is { } weak)
+            return BadRequest(new { message = weak, code = "weak_password" });
+
+        user.PasswordHash = hasher.HashPassword(user, req.NewPassword);
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        await db.SaveChangesAsync(ct);
+        await guard.ResetAsync(user.Email, ct);
+        return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
+    }
+
+    /// <summary>Déconnecte tous les appareils, celui-ci compris (tampon de sécurité renouvelé : tous les jetons tombent).</summary>
+    [HttpPost("logout-everywhere")]
+    public async Task<IActionResult> LogoutEverywhere(CancellationToken ct)
+    {
+        var userId = User.UserId();
+        var stamp = Guid.NewGuid().ToString("N");
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(u => u.SetProperty(x => x.SecurityStamp, stamp), ct);
+        return NoContent();
+    }
+
     /// <summary>Droit d'accès et à la portabilité (RGPD art. 15 et 20) : toutes les données du compte, en JSON.</summary>
     [HttpGet("export")]
     [EnableRateLimiting("auth")]

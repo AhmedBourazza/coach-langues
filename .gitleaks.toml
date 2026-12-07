@@ -1,0 +1,13 @@
+# Configuration de gitleaks (workflow « Sécurité ») : règles par défaut, plus une exception étroite.
+[extend]
+useDefault = true
+
+# Valeurs factices des tests d'intégration de l'API (mots de passe des comptes @example.test, clé JWT réservée aux
+# tests) : ce ne sont pas des secrets. L'exception exige les DEUX conditions (dossier des tests ET valeur connue) :
+# un vrai secret, dans les tests ou ailleurs, reste détecté.
+[[allowlists]]
+description = "Valeurs factices des tests"
+condition = "AND"
+paths = ['''^tests/CoachLangues\.Api\.Tests/''']
+regexTarget = "secret"
+regexes = ['''^(Motdepasse-123|Nouveau-secret-456|Un-bon-secret-2026|pas-le-bon-123|cle-de-test-uniquement-0123456789-abcdefghij)$''']

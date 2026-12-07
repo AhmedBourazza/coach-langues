@@ -7,7 +7,7 @@ import { LogoComponent } from '../core/logo.component';
 import { BusyIconComponent } from '../core/wait-icons.component';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
-import { sceneImage, sceneText } from '../core/scenes';
+import { imageSrcset, sceneImage, sceneSrcset, sceneText } from '../core/scenes';
 
 
 /** Écran d'accueil : peu de texte, des photos, un seul appel à l'action. */
@@ -39,7 +39,8 @@ import { sceneImage, sceneText } from '../core/scenes';
       </div>
 
       <figure class="hero-photo">
-        <img src="images/friends.webp" width="1024" height="1536" fetchpriority="high"
+        <img sizes="(max-width: 860px) min(78vw, 340px), 420px" [srcset]="heroSrcset" src="images/friends.webp"
+             width="1024" height="1536" fetchpriority="high"
              [alt]="i18n.t('home.heroAlt')" />
         <span class="bubble-tag tag-1">« Can I join you? »</span>
         <span class="bubble-tag tag-2"><s>I want eat</s> → I want to eat</span>
@@ -95,7 +96,8 @@ import { sceneImage, sceneText } from '../core/scenes';
       <div class="scene-photos">
         @for (c of scenes; track c.slug; let i = $index) {
           <figure class="photo-ticket">
-            <img [src]="img(c.slug)" [alt]="text(c.slug, 'alt')" loading="lazy" width="600" height="400" />
+            <img loading="lazy" sizes="(max-width: 860px) 50vw, 270px" [srcset]="srcset(c.slug)" [src]="img(c.slug)"
+                 [alt]="text(c.slug, 'alt')" width="600" height="400" />
             <figcaption>
               <span class="scene-no">{{ (i + 1).toString().padStart(2, '0') }} <span class="badge">{{ c.level }}</span></span>
               <span class="scene-title">{{ text(c.slug, 'title') }}</span>
@@ -138,6 +140,8 @@ export class HomePage implements OnInit, AfterViewInit {
     }
   }
   img = sceneImage;
+  srcset = sceneSrcset;
+  heroSrcset = imageSrcset('friends', 1024);
   text = (slug: string, field: 'title' | 'alt' | 'role') => sceneText(this.i18n, slug, field);
 
   ngOnInit() {

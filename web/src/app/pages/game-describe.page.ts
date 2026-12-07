@@ -26,8 +26,8 @@ const TRIES = 6;
     :host { display: block; max-width: 900px; margin: 0 auto; }
     .dg-deck { display: inline-flex; gap: 5px; }
     .dg-deck i { width: 18px; height: 24px; border-radius: 4px; border: 1.5px solid var(--g1); display: grid; place-items: center; font-style: normal; font-size: .7rem; font-weight: 800; }
-    .dg-deck i.on { background: var(--g2); transform: translateY(-3px); } .dg-deck i.won { background: var(--sage); border-color: var(--sage); color: #fff; }
-    .dg-deck i.lost { background: #c62828; border-color: #c62828; color: #fff; }
+    .dg-deck i.on { background: var(--g2); transform: translateY(-3px); } .dg-deck i.won { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
+    .dg-deck i.lost { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
     .dg-stage { display: grid; grid-template-columns: 1.1fr 1fr; gap: 26px; align-items: center; margin: 8px 0 18px; }
     .dg-card { position: relative; padding: 26px 22px 22px; border-radius: 22px; text-align: center; background: var(--paper-2); border: 2px solid var(--ink);
       box-shadow: 6px 6px 0 var(--g2); transform: rotate(-2deg); animation: dg-deal .5s cubic-bezier(.2, 1.3, .4, 1) both; }
@@ -35,9 +35,9 @@ const TRIES = 6;
     .dg-card::before { content: ''; position: absolute; inset: 8px; border: 1.5px dashed color-mix(in srgb, var(--g1) 45%, transparent); border-radius: 15px; pointer-events: none; }
     .dg-word { margin: 6px 0 2px; font-family: var(--display); font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.05; color: var(--g1); overflow-wrap: anywhere; }
     .dg-ban { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
-    .dg-ban span { padding: 3px 10px; border-radius: 6px; background: color-mix(in srgb, #c62828 13%, var(--paper)); color: #c62828; font-weight: 700; font-size: .9rem;
+    .dg-ban span { padding: 3px 10px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 13%, var(--paper)); color: var(--danger-ink); font-weight: 700; font-size: .9rem;
       text-decoration: line-through; text-decoration-thickness: 2px; transition: transform .2s; }
-    .dg-ban span.hit { background: #c62828; color: #fff; transform: scale(1.12); animation: dg-buzz .3s 2; }
+    .dg-ban span.hit { background: var(--danger); color: var(--on-accent); transform: scale(1.12); animation: dg-buzz .3s 2; }
     @keyframes dg-buzz { 50% { transform: scale(1.12) rotate(4deg); } }
     .dg-bot { display: grid; justify-items: center; gap: 12px; }
     .dg-bubble { position: relative; min-height: 58px; max-width: 100%; padding: 12px 18px; border-radius: 20px; background: var(--ink); color: var(--on-ink);
@@ -66,21 +66,21 @@ const TRIES = 6;
     .dg-tries { display: grid; justify-items: center; gap: 4px; }
     .dg-bulbs { display: flex; gap: 3px; font-size: 1.1rem; } .dg-bulbs span { transition: filter .3s, opacity .3s; } .dg-bulbs span.off { filter: grayscale(1); opacity: .3; }
     .dg-tries-n { font-family: var(--mono); font-size: .78rem; font-weight: 700; letter-spacing: .03em; color: var(--ink-soft); }
-    .dg-tries.low .dg-tries-n { color: #e53935; }
+    .dg-tries.low .dg-tries-n { color: var(--danger-ink); }
     .dg-form { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--rule); }
     .dg-form textarea { resize: vertical; }
-    .dg-warn { margin: 0; color: #c62828; font-weight: 700; font-size: .92rem; }
+    .dg-warn { margin: 0; color: var(--danger-ink); font-weight: 700; font-size: .92rem; }
     .dg-row { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
     .dg-tries { display: grid; gap: 10px; margin-top: 14px; }
     .dg-try { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
     .dg-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--paper-3); }
-    .dg-try.won .dg-n { background: var(--sage); color: var(--on-sage); } .dg-try.lost .dg-n { background: #c62828; color: #fff; }
+    .dg-try.won .dg-n { background: var(--sage); color: var(--on-sage); } .dg-try.lost .dg-n { background: var(--danger); color: var(--on-accent); }
     .dg-guess { margin: 6px 0 0; font-weight: 700; }
     .dg-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; margin-top: 14px;
-      color: #fff; background: #c62828; animation: dg-pop .4s ease; } .dg-banner.won { background: var(--sage); color: var(--on-sage); }
+      color: var(--on-accent); background: var(--danger); animation: dg-pop .4s ease; } .dg-banner.won { background: var(--sage); color: var(--on-sage); }
     .dg-banner strong { font-family: var(--display); font-size: 1.2rem; }
     .dg-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; width: 100%; }
-    .dg-mini { padding: 14px 10px; border-radius: 14px; border: 2px solid #c62828; background: var(--paper-2); text-align: center; animation: dg-deal .4s ease both; }
+    .dg-mini { padding: 14px 10px; border-radius: 14px; border: 2px solid var(--danger); background: var(--paper-2); text-align: center; animation: dg-deal .4s ease both; }
     .dg-mini.won { border-color: var(--sage); } .dg-mini strong { display: block; font-family: var(--display); font-size: 1.15rem; overflow-wrap: anywhere; }
     @media (max-width: 680px) {
       .dg-stage { grid-template-columns: minmax(0, 1fr); gap: 18px; } .dg-bot { grid-template-columns: auto 1fr; align-items: center; justify-items: start; }

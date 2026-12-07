@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CoachLangues.Api.Controllers;
 
@@ -27,6 +28,8 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
             return BadRequest(new { message = "Pour créer un compte, accepte les conditions d'utilisation." });
 
         var email = req.Email.Trim().ToLowerInvariant();
+        if (PasswordPolicy.Check(req.Password, email, req.DisplayName) is { } weak)
+            return BadRequest(new { message = weak, code = "weak_password" });
         if (await db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "Un compte existe déjà avec cet email." });
 
@@ -203,7 +206,14 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         }
         else
         {
-            valid = hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) != PasswordVerificationResult.Failed;
+            var result = hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password);
+            valid = result != PasswordVerificationResult.Failed;
+            // Hash d'un ancien format ou trop peu d'itérations : recalculé avec les réglages actuels.
+            if (result == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                user.PasswordHash = hasher.HashPassword(user, req.Password);
+                await db.SaveChangesAsync();
+            }
         }
 
         if (!valid)
@@ -215,5 +225,68 @@ public class AuthController(AppDbContext db, TokenService tokens, IPasswordHashe
         await guard.ResetAsync(email);
         await ActivityTracker.TouchAsync(db, user!.Id);
         return new AuthResponse(tokens.CreateToken(user!), ProfileDto.From(user!));
+    }
+
+    public const string ForgotMessage = "Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Il est valable 1 heure.";
+    public const string InvalidResetLinkMessage = "Lien invalide, expiré ou déjà utilisé. Demande un nouveau lien.";
+
+    /// <summary>
+    /// Mot de passe oublié : envoie un lien de réinitialisation si le compte existe (hors démo). La réponse est
+    /// toujours la même, envoyée sans attendre l'email : ni son contenu ni son délai ne révèlent qui est inscrit.
+    /// Au plus 3 liens par heure et par adresse (en plus de la limite par IP), pour ne pas inonder une boîte mail.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest req, [FromServices] PasswordReset resets,
+        [FromServices] IMemoryCache cache, CancellationToken ct)
+    {
+        var email = req.Email.Trim().ToLowerInvariant();
+        var key = "pw-reset:" + email;
+        var sent = cache.TryGetValue(key, out int count) ? count : 0;
+        if (sent < 3)
+        {
+            cache.Set(key, sent + 1, new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1), Size = 1,
+            });
+            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Email == email && !u.IsDemo, ct);
+            if (user is not null)
+            {
+                var language = ApiText.LanguageOf(HttpContext);
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        if (!await resets.SendAsync(user, language, CancellationToken.None))
+                            logger.LogWarning("Lien de réinitialisation non envoyé");
+                    }
+                    catch (Exception ex) { logger.LogWarning(ex, "Lien de réinitialisation non envoyé"); }
+                }, CancellationToken.None);
+            }
+        }
+        return Accepted(new { message = ForgotMessage });
+    }
+
+    /// <summary>
+    /// Nouveau mot de passe avec le lien reçu : le lien ne sert qu'une fois, toutes les sessions ouvertes sont
+    /// révoquées (tampon de sécurité), l'adresse est considérée comme vérifiée (le lien y a été reçu) et le blocage
+    /// des tentatives de connexion est levé. Renvoie une session ouverte sur cet appareil.
+    /// </summary>
+    [HttpPost("reset-password")]
+    public async Task<ActionResult<AuthResponse>> ResetPassword(ResetPasswordRequest req, [FromServices] PasswordReset resets, CancellationToken ct)
+    {
+        var user = PasswordReset.UserOf(req.Token) is { } id ? await db.Users.FindAsync([id], ct) : null;
+        if (user is null || user.IsDemo || !resets.IsValid(req.Token, user))
+            return BadRequest(new { message = InvalidResetLinkMessage, code = "invalid_link" });
+        if (PasswordPolicy.Check(req.Password, user.Email, user.DisplayName) is { } weak)
+            return BadRequest(new { message = weak, code = "weak_password" });
+
+        user.PasswordHash = hasher.HashPassword(user, req.Password);
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        user.EmailVerified = true;
+        await db.SaveChangesAsync(ct);
+        await guard.ResetAsync(user.Email, ct);
+        await ActivityTracker.TouchAsync(db, user.Id, ct);
+        logger.LogInformation("Mot de passe réinitialisé par lien ; sessions précédentes révoquées");
+        return new AuthResponse(tokens.CreateToken(user), ProfileDto.From(user));
     }
 }

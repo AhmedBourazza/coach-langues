@@ -26,6 +26,20 @@ public class RateLimitTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Le_refus_est_explique_dans_la_langue_du_site()
+    {
+        var http = _factory.CreateClient();
+        http.DefaultRequestHeaders.AcceptLanguage.Clear();
+        http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        HttpResponseMessage res = null!;
+        for (var i = 0; i < 4; i++)
+            res = await http.PostAsJsonAsync("/api/auth/login", new { email = "x@example.test", password = "mauvais-mdp" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, res.StatusCode);
+        Assert.Equal("Too many requests. Wait a few seconds before trying again.", await ApiClient.MessageOf(res));
+    }
+
+    [Fact]
     public async Task Les_actions_couteuses_sont_limitees_par_utilisateur_sans_gener_les_autres()
     {
         // 2 inscriptions : sous la limite « auth » de 3 (chaque test a sa propre API, donc ses propres compteurs).

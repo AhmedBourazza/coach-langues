@@ -100,6 +100,25 @@ public class FakeEmailSender : IEmailSender
         return Task.FromResult(true);
     }
 
+    /// <summary>
+    /// Le jeton du dernier lien « nouveau mot de passe » envoyé à cette adresse. L'email part en arrière-plan (la
+    /// réponse n'attend pas l'envoi) : on l'attend jusqu'à 5 s ; null s'il n'est jamais parti.
+    /// </summary>
+    public async Task<string?> WaitResetTokenAsync(string to, int expectedCount = 1)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var mails = Sent.Where(m => m.To == to && m.Text.Contains("nouveau-mot-de-passe#token=")).ToList();
+            if (mails.Count >= expectedCount)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(mails[^1].Text, @"nouveau-mot-de-passe#token=(\S+)");
+                return Uri.UnescapeDataString(m.Groups[1].Value);
+            }
+            await Task.Delay(50);
+        }
+        return null;
+    }
+
     /// <summary>Le jeton du dernier lien de vérification envoyé à cette adresse.</summary>
     public string LastToken(string to)
     {

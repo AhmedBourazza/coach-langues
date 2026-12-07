@@ -41,3 +41,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Tests de bout en bout (Playwright) : compte de test, rapports, traces
+/e2e/.auth/
+/e2e-report/
+/test-results/
+/perf/results/

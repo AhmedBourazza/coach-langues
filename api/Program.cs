@@ -7,11 +7,16 @@ using CoachLangues.Api.Data;
 using CoachLangues.Api.Services;
 using CoachLangues.Api.Services.Providers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+
+// Défense contre les expressions régulières pathologiques (ReDoS) : aucune ne tourne plus d'une seconde sur un texte
+// envoyé par un utilisateur ; au-delà, la requête échoue proprement au lieu d'occuper un cœur.
+AppContext.SetData("REGEX_DEFAULT_MATCH_TIMEOUT", TimeSpan.FromSeconds(1));
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -50,6 +55,9 @@ builder.Services.AddDbContextPool<AppDbContext>(o =>
     o.UseNpgsql(npgsqlBuilder.ConnectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
+// HTTPS imposé au navigateur pendant un an (recommandation OWASP ASVS 9.1), une fois le site servi en HTTPS.
+builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(365));
 
 // ---------- Authentification JWT (sans état : chaque instance de l'API peut servir chaque requête) ----------
 var jwtKey = config["Jwt:Key"];
@@ -113,6 +121,7 @@ if (!string.IsNullOrWhiteSpace(config["Brevo:ApiKey"]))
 else
     builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
 builder.Services.AddSingleton<EmailVerification>();
+builder.Services.AddSingleton<PasswordReset>();
 // Transcription de la voix (Whisper, API compatible OpenAI) : délai court, pas de nouvel essai,
 // le moteur de secours prend le relais en cas d'échec.
 builder.Services.AddHttpClient(SpeechTranscriber.HttpClientName, c =>
@@ -169,7 +178,7 @@ builder.Services.AddRateLimiter(o =>
         if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
             ctx.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
         await ctx.HttpContext.Response.WriteAsJsonAsync(
-            new { message = "Trop de requêtes. Patiente quelques secondes avant de réessayer." }, ct);
+            new { message = ctx.HttpContext.T(TooManyRequestsMessage), code = "rate_limited" }, ct);
     };
     o.AddPolicy("ai", http => RateLimitPartition.GetTokenBucketLimiter(
         http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(http),
@@ -289,6 +298,26 @@ using (var scope = app.Services.CreateScope())
 
 if (behindProxy) app.UseForwardedHeaders();
 
+// Erreur imprévue hors développement : réponse JSON neutre (ni trace ni détail interne), l'erreur complète reste
+// dans le journal du serveur. En développement, la page d'erreur détaillée d'ASP.NET Core reste active.
+// Une requête refusée par le serveur lui-même (corps au-delà de 1 Mo, requête mal formée) n'est pas une panne :
+// elle garde son propre code (413, 400…), comme en développement.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(error => error.Run(async http =>
+    {
+        var refused = http.Features.Get<IExceptionHandlerFeature>()?.Error as BadHttpRequestException;
+        http.Response.StatusCode = refused?.StatusCode ?? StatusCodes.Status500InternalServerError;
+        var (message, code) = refused switch
+        {
+            null => (UnexpectedErrorMessage, "server_error"),
+            { StatusCode: StatusCodes.Status413PayloadTooLarge } => (TooLargeMessage, "too_large"),
+            _ => (BadRequestMessage, "bad_request"),
+        };
+        await http.Response.WriteAsJsonAsync(new { message = http.T(message), code });
+    }));
+}
+
 // En-têtes de sécurité sur toutes les réponses (API et, en production, le site Angular servi par l'API).
 app.UseMiddleware<SecurityHeadersMiddleware>();
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
@@ -298,11 +327,26 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
 // Fichiers du site (production) servis avant le routage, pour ne pas être capturés par la route de repli.
-var serveSite = Directory.Exists(Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+// Dossier du site : wwwroot (image Docker), ou --webroot=<dossier du build Angular> pour les tests de bout en bout.
+var serveSite = !string.IsNullOrEmpty(app.Environment.WebRootPath)
+                && File.Exists(Path.Combine(app.Environment.WebRootPath, "index.html"));
 if (serveSite)
 {
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        // Fichiers du build dont le nom contient une empreinte (main-AB12CD34.js…) : gardés un an par le navigateur,
+        // un nouveau déploiement change leur nom. index.html et boot.js : toujours revalidés, pour charger la
+        // nouvelle version dès sa mise en ligne. Images et vidéos : un jour.
+        OnPrepareResponse = ctx =>
+        {
+            var name = ctx.File.Name;
+            ctx.Context.Response.Headers.CacheControl =
+                HashedAsset().IsMatch(name) ? "public, max-age=31536000, immutable"
+                : name is "index.html" or "boot.js" ? "no-cache"
+                : "public, max-age=86400";
+        },
+    });
 }
 app.UseRouting();
 
@@ -315,13 +359,26 @@ app.MapHealthChecks("/health");
 app.MapControllers();
 
 // En production, l'API sert aussi le site Angular (wwwroot) : une seule adresse, un seul service.
-// Toute adresse hors /api renvoie index.html (le routeur Angular prend le relais).
+// Toute adresse de page hors /api renvoie index.html (le routeur Angular prend le relais). Une adresse de fichier
+// absent (robots.txt, ancien morceau de JavaScript après un déploiement…) reçoit un vrai 404, pas la page HTML.
 if (serveSite)
-    app.MapFallbackToFile("{*path:regex(^(?!api/|health).*$)}", "index.html");
+    app.MapFallbackToFile("{*path:regex(^(?!api/|health).*$):nonfile}", "index.html", new StaticFileOptions
+    {
+        OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache",
+    });
 
 app.Run();
 
 static string ClientIp(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "inconnue";
 
 /// <summary>Rendu public pour les tests d’intégration (WebApplicationFactory).</summary>
-public partial class Program;
+public partial class Program
+{
+    [System.Text.RegularExpressions.GeneratedRegex(@"-[A-Z0-9]{8,}\.(js|css|woff2?|ttf|svg|png|jpe?g|webp|avif)$")]
+    private static partial System.Text.RegularExpressions.Regex HashedAsset();
+
+    public const string TooManyRequestsMessage = "Trop de requêtes. Patiente quelques secondes avant de réessayer.";
+    public const string UnexpectedErrorMessage = "Une erreur inattendue est survenue. Réessaie dans un instant.";
+    public const string TooLargeMessage = "Requête trop lourde.";
+    public const string BadRequestMessage = "Requête invalide.";
+}

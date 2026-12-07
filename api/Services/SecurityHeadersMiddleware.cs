@@ -28,13 +28,25 @@ public class SecurityHeadersMiddleware(RequestDelegate next)
 
     public Task Invoke(HttpContext context)
     {
-        var headers = context.Response.Headers;
-        headers.ContentSecurityPolicy = ContentSecurityPolicy;
-        headers.XContentTypeOptions = "nosniff";
-        headers.XFrameOptions = "DENY";
-        headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-        headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=(), payment=()";
-        headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"; // la fenêtre « Continuer avec Google » doit pouvoir répondre
+        // Posés juste avant l'envoi de la réponse : ils restent présents même quand une erreur imprévue fait
+        // réécrire la réponse par le gestionnaire d'erreurs (qui efface les en-têtes déjà posés).
+        context.Response.OnStarting(static state =>
+        {
+            var http = (HttpContext)state;
+            var headers = http.Response.Headers;
+            headers.ContentSecurityPolicy = ContentSecurityPolicy;
+            headers.XContentTypeOptions = "nosniff";
+            headers.XFrameOptions = "DENY";
+            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=(), payment=()";
+            headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"; // la fenêtre « Continuer avec Google » doit pouvoir répondre
+            headers["Cross-Origin-Resource-Policy"] = "same-origin"; // nos fichiers ne sont pas chargeables par d'autres sites
+            // Réponses de l'API (données personnelles) : jamais gardées par un cache partagé ni par le navigateur,
+            // sauf si l'action a choisi elle-même (voix déjà lue : cache privé).
+            if (http.Request.Path.StartsWithSegments("/api") && !headers.ContainsKey("Cache-Control"))
+                headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        }, context);
         return next(context);
     }
 }

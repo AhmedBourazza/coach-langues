@@ -194,9 +194,22 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - Jeton JWT portant un **tampon de sécurité** vérifié à chaque requête (révocation des sessions au changement de mot de
   passe ou au rattachement d'un compte Google) ; mot de passe hashé avec `PasswordHasher` d'ASP.NET Identity.
 - Vérification de l'email par lien signé (HMAC, 24 h, sans table).
-- Limitation de débit par utilisateur et par IP ; anti-robot optionnel (Turnstile) pour la démo.
+- **Mot de passe oublié** : lien signé valable 1 h et à usage unique (la signature dépend du mot de passe actuel), porté
+  après `#` pour ne jamais apparaître dans les journaux d'un serveur ; même réponse que le compte existe ou non, au
+  plus 3 liens par heure et par adresse. **Changement de mot de passe** depuis le profil (mot de passe actuel exigé,
+  verrouillage après 5 échecs) et **déconnexion de tous les appareils** : les deux révoquent les autres sessions.
+- Mots de passe : 8 caractères minimum, refus des mots de passe courants, trop répétitifs ou égaux à l'email ou au
+  prénom (ASVS 2.1.7, NIST 800-63B) ; hachage PBKDF2 mis à niveau automatiquement à la connexion.
+- Limitation de débit par utilisateur et par IP (message de refus traduit, délai dans `Retry-After`) ; anti-robot
+  optionnel (Turnstile) pour la démo.
 - Démo : l'adresse IP n'est jamais stockée, seulement une empreinte HMAC purgée le lendemain.
-- En-têtes de sécurité HTTP (`SecurityHeadersMiddleware`).
+- En-têtes de sécurité HTTP sur **toutes** les réponses, erreurs comprises (`SecurityHeadersMiddleware` : CSP stricte,
+  `frame-ancestors 'none'`, `nosniff`, CORP, HSTS un an) ; réponses de l'API jamais mises en cache (`no-store`) ;
+  erreur imprévue : réponse JSON neutre, sans détail interne ; corps de requête limité à 1 Mo ; expressions
+  régulières bornées dans le temps.
+- Vérifié par des tests : chaque route de l'API exige une session sauf une liste publique explicite, accès aux données
+  d'un autre compte impossible, jetons falsifiés refusés, aucun fichier du serveur lisible (tests de bout en bout
+  contre le vrai serveur). Workflow « Sécurité » : CodeQL, dépendances vulnérables, secrets dans l'historique.
 
 ### Apprentissage
 
@@ -228,7 +241,17 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - **Front** (Karma, Jasmine, Chrome sans interface) : protections des pages, jeton, corrections surlignées, jeux,
   conversion audio, **modèle de tour de parole de l'appel** (horloge simulée), relais de la voix du serveur, bilan,
   pages légales.
-- **CI** (`.github/workflows/ci.yml`) : compilation et tests de l'API et du front à chaque push et pull request.
+- **De bout en bout** (`web/e2e`, Playwright dans Chrome, contre l'API locale qui sert le site compilé) : chaque page
+  en thème clair et sombre, sur ordinateur, tablette et téléphone, avec contrôle WCAG 2.2 A/AA (axe-core), absence de
+  débordement horizontal, d'erreur JavaScript, de violation de CSP et de requête en échec ; parcours du compte
+  (inscription, connexion, changement de mot de passe, déconnexion partout, réinitialisation, suppression) ; scène
+  simulée (aucun appel d'IA) ; contrôles de sécurité contre le vrai serveur Kestrel (en-têtes, jetons falsifiés,
+  taille des requêtes, CORS, lecture de fichiers du serveur).
+- **Charge** (`perf/`, k6) : capacité d'une instance palier par palier et usage mêlé, dans les conditions de l'offre
+  gratuite de Render ; résultats dans [perf/README.md](perf/README.md).
+- **CI** (`.github/workflows/ci.yml`) : compilation et tests de l'API et du front, puis tests de bout en bout, à chaque
+  push et pull request ; `security.yml` : CodeQL (C#, TypeScript), dépendances vulnérables (NuGet, npm livrés) et
+  secrets dans l'historique (gitleaks), aussi chaque semaine.
 
 ---
 
@@ -262,6 +285,10 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   propre voix.
 - **Offre gratuite** : tout passe par les crédits du jour ; une conversation compte au plus
   `Plans:MaxMessagesPerSession` messages (40).
+- **Compte** : mot de passe oublié (lien par email, `/mot-de-passe-oublie` puis `/nouveau-mot-de-passe`), changement
+  du mot de passe et déconnexion de tous les appareils depuis le profil ; un compte créé avec Google peut recevoir
+  un lien pour choisir un mot de passe. Endpoints : `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`,
+  `POST /api/profile/password`, `POST /api/profile/logout-everywhere`.
 
 ## Lancer en local
 
@@ -290,8 +317,9 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 276 tests sur un PostgreSQL jetable (Docker doit être démarré)
-cd web; npm run test:ci              # Front : 59 tests dans Chrome sans interface
+dotnet test                          # API : 299 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 66 tests dans Chrome sans interface
+cd web; npm run e2e                  # Bout en bout : 114 tests sur 3 formats d’écran (API locale démarrée, voir docs/exploitation.md)
 ```
 
 ## Structure
@@ -304,16 +332,21 @@ api/
   Data/             Entités EF, DbContext, scénarios de départ, migrations
   Services/         ICoachAiService + CoachPrompt, GeminiCoachService, ClaudeCoachService, Corrections, LanguageGuard,
                     Credits (crédits et plafonds), DemoGuard, Games/WordGames/Voicemail/GamePool,
-                    SpeechTranscriber, SpeechSynthesizer, AiUsageLog, Email (Brevo), LoginGuard, Privacy, TokenService
+                    SpeechTranscriber, SpeechSynthesizer, AiUsageLog, Email (Brevo), LoginGuard, Privacy, TokenService,
+                    PasswordReset (lien de réinitialisation, politique de mots de passe)
   Services/Live/    Appels vocaux : CallRelay (relais navigateur ⇄ moteur vocal), GeminiLiveClient, PipelineVoiceClient
                     (transcription → modèle en flux → voix en flux), CallGuard (un appel à la fois), CallTicketService
   Services/Providers/  Fournisseurs et relais : ProviderSettings, QuotaGuard, GroqCoachService, SpeechToText, TextToSpeech
 web/src/app/
   core/             AuthService, ApiService, intercepteur JWT, guards, crédits, appel (call.ts : audio et tour de parole),
                     loaders contextuels, voix, corrections, i18n (fr, en, ar)
-  pages/            accueil, login, onboarding, scènes + écran d'appel, jeux, oral, carnet, compte, pages légales
+  pages/            accueil, login, mot de passe oublié / nouveau, onboarding, scènes + écran d'appel, jeux, oral,
+                    carnet, compte, pages légales, page 404
+web/e2e/            tests de bout en bout (Playwright) : pages, accessibilité, parcours, sécurité
 tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
-docs/               audit des coûts d'IA, étude financière, recherche sur les appels vocaux
+perf/               tests de charge (k6) et résultats
+scripts/            sauvegarde et restauration de la base (PowerShell + Docker)
+docs/               exploitation (sauvegardes, e2e, charge), audit des coûts d'IA, étude financière, recherche vocale
 ```
 
 ## Configuration (`api/appsettings.json`)
@@ -387,7 +420,15 @@ docs/               audit des coûts d'IA, étude financière, recherche sur les
 - **Santé** : `GET /health` (vérifie la base) pour l'hébergeur ou l'équilibreur de charge.
 - **Front** : fichiers statiques (`ng build`), à servir depuis un CDN.
 
-Mesures locales (PostgreSQL 16 dans Docker, poste de développement) :
+Tests de charge k6 de l'image de production, détails dans [perf/README.md](perf/README.md) :
+- **Offre gratuite de Render** (0,1 processeur) : ~24 lectures/s confortables (p95 < 200 ms), saturation vers
+  36 lectures/s ; une connexion par mot de passe occupe ~0,5 s de l'instance ; réveil après veille ~15 s (image
+  ReadyToRun) au lieu de ~25 s. De l'ordre d'une centaine d'utilisateurs actifs simultanés, pas des milliers.
+- **1 processeur** : 720 lectures/s à p95 190 ms, 10 connexions/s à p95 93 ms, 0 erreur ; de l'ordre de 3 000
+  utilisateurs actifs simultanés par instance (estimation à partir d'un modèle d'usage). Au-delà, plusieurs
+  instances, et la base devient le goulot.
+
+Mesures locales plus anciennes (PostgreSQL 16 dans Docker, poste de développement, processeur non bridé) :
 - 2 instances démarrées en même temps sur une base vide : migrations appliquées une seule fois (verrou EF).
 - 120 inscriptions simultanées sur 2 instances : 0 erreur.
 - 6 000 lectures authentifiées, 100 clients, 2 instances : ~3 400 req/s, p99 74 ms, 0 erreur.

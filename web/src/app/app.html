@@ -3,10 +3,10 @@
 
   @if (auth.profile()) {
     <nav class="nav-links" [class.open]="menuOpen()" [attr.aria-label]="i18n.t('nav.main')" (click)="$event.stopPropagation()">
-      <a routerLink="/aujourdhui" routerLinkActive="active"><app-icon name="target" [size]="18" /><span>{{ i18n.t('nav.oral') }}</span></a>
-      <a routerLink="/scenes" routerLinkActive="active"><app-icon name="chat" [size]="18" /><span>{{ i18n.t('nav.scenes') }}</span></a>
-      <a routerLink="/jeux" routerLinkActive="active"><app-icon name="trophy" [size]="18" /><span>{{ i18n.t('nav.games') }}</span></a>
-      <a routerLink="/vocabulaire" routerLinkActive="active"><app-icon name="book" [size]="18" /><span>{{ i18n.t('nav.notebook') }}</span></a>
+      <a routerLink="/aujourdhui" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="target" [size]="18" /><span>{{ i18n.t('nav.oral') }}</span></a>
+      <a routerLink="/scenes" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="chat" [size]="18" /><span>{{ i18n.t('nav.scenes') }}</span></a>
+      <a routerLink="/jeux" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="trophy" [size]="18" /><span>{{ i18n.t('nav.games') }}</span></a>
+      <a routerLink="/vocabulaire" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="book" [size]="18" /><span>{{ i18n.t('nav.notebook') }}</span></a>
     </nav>
   }
 

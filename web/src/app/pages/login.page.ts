@@ -6,10 +6,11 @@ import { apiError } from '../core/models';
 import { I18n } from '../core/i18n';
 import { GoogleButtonComponent } from '../core/google-button.component';
 import { BusyIconComponent } from '../core/wait-icons.component';
+import { PasswordToggleComponent } from '../core/password-toggle.component';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, GoogleButtonComponent, BusyIconComponent],
+  imports: [FormsModule, RouterLink, GoogleButtonComponent, BusyIconComponent, PasswordToggleComponent],
   template: `
     <section class="auth-page">
       <div class="poster">
@@ -35,10 +36,18 @@ import { BusyIconComponent } from '../core/wait-icons.component';
         <label>{{ i18n.t('login.email') }}
           <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
         </label>
-        <label>{{ i18n.t('login.password') }}
-          <input name="password" type="password" [(ngModel)]="password" required minlength="8"
+        <div class="password-field">
+          <label for="login-password">{{ i18n.t('login.password') }}</label>
+          <input id="login-password" name="password" [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="password"
+                 required minlength="8" maxlength="128" [attr.aria-describedby]="mode() === 'register' ? 'pw-hint' : null"
                  [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" />
-        </label>
+          <app-password-toggle for="login-password" [(shown)]="showPassword" />
+        </div>
+        @if (mode() === 'register') {
+          <p id="pw-hint" class="muted small field-hint">{{ i18n.t('login.passwordHint') }}</p>
+        } @else {
+          <a class="link small forgot-link" routerLink="/mot-de-passe-oublie" [queryParams]="email ? { email } : {}">{{ i18n.t('login.forgot') }}</a>
+        }
 
         @if (mode() === 'register') {
           <label class="check">
@@ -49,7 +58,7 @@ import { BusyIconComponent } from '../core/wait-icons.component';
           <p class="muted small">{{ i18n.t('login.aiNote') }}</p>
         }
 
-        @if (error()) { <p class="error">{{ error() }}</p> }
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
         <button class="primary" type="submit" [disabled]="loading() || f.invalid || (mode() === 'register' && !acceptTerms)">
           @if (loading()) { <app-busy-icon kind="key" /> {{ mode() === 'login' ? i18n.t('login.entering') : i18n.t('login.creating') }} }
@@ -77,6 +86,7 @@ export class LoginPage {
     inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'register' ? 'register' : 'login');
   loading = signal(false);
   error = signal<string | null>(null);
+  showPassword = signal(false);
   email = '';
   password = '';
   displayName = '';

@@ -31,6 +31,15 @@ public record VerifyEmailRequest([Required, MaxLength(200)] string Token);
 
 public record LoginRequest([Required, MaxLength(254)] string Email, [Required, MaxLength(128)] string Password);
 
+/// <summary>Mot de passe oublié : la réponse est la même que le compte existe ou non.</summary>
+public record ForgotPasswordRequest([Required, EmailAddress, MaxLength(254)] string Email);
+
+/// <summary>Nouveau mot de passe choisi avec le lien reçu par email.</summary>
+public record ResetPasswordRequest([Required, MaxLength(300)] string Token, [Required, MinLength(8), MaxLength(128)] string Password);
+
+/// <summary>Changement de mot de passe depuis le compte : l'actuel est exigé.</summary>
+public record ChangePasswordRequest([Required, MaxLength(128)] string CurrentPassword, [Required, MinLength(8), MaxLength(128)] string NewPassword);
+
 public record AuthResponse(string Token, ProfileDto Profile);
 
 public record ProfileDto(

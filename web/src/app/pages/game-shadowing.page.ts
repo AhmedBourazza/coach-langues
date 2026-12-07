@@ -31,7 +31,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
     .st-track i span { display: block; height: 100%; background: var(--g2); transition: width .6s ease; }
     .st-air { display: flex; justify-content: center; margin: 14px 0 6px; }
     .st-air span { padding: 4px 14px; border-radius: 6px; font-family: var(--mono); font-weight: 800; letter-spacing: .15em; font-size: .8rem; border: 1.5px solid rgba(255,255,255,.25); color: rgba(255,255,255,.35); }
-    .st-air span.live { background: #e11d48; border-color: #e11d48; color: #fff; box-shadow: 0 0 22px #e11d48; animation: st-blink 1.2s infinite; }
+    .st-air span.live { background: #e11d48; border-color: #e11d48; color: var(--on-accent); box-shadow: 0 0 22px #e11d48; animation: st-blink 1.2s infinite; }
     @keyframes st-blink { 50% { opacity: .65; } }
     .st-line { margin: 10px auto 6px; max-width: 640px; text-align: center; font-family: var(--display); font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.35; }
     .st-line .ok { color: #86efac; } .st-line .miss { font: inherit; color: #fda4af; background: rgba(244,63,94,.18); border: 0; border-radius: 6px; padding: 0 4px; cursor: pointer; text-decoration: underline dotted; }
@@ -53,7 +53,7 @@ import { TranscribingComponent, VoicePrepComponent } from '../core/wait-icons.co
       transition: --p .8s; } .st-ring span { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; background: #1d0c12; font-family: var(--display); font-size: 1.4rem; font-weight: 800; }
     .st-verdict { text-align: center; margin: 16px 0 0; font-weight: 700; }
     .st-foot { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
-    .st-foot .secondary { color: #fff; border-color: rgba(255,255,255,.5); background: transparent; }
+    .st-foot .secondary { color: var(--on-accent); border-color: rgba(255,255,255,.5); background: transparent; }
     .st-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; text-align: start; }
     .st-list li { display: grid; grid-template-columns: 1fr 120px; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--rule); }
     .st-list i { height: 8px; border-radius: 4px; background: var(--paper-3); overflow: hidden; } .st-list i span { display: block; height: 100%; background: var(--g1); }

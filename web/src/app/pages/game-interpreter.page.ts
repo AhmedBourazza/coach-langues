@@ -29,7 +29,7 @@ import { CorrectionComponent } from '../core/correction.component';
       border: 2px solid var(--rule); background: var(--paper-2); color: var(--ink-soft); transition: all .3s; }
     .ip-stop.on { border-color: var(--g1); color: var(--g1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--g2) 30%, transparent); transform: scale(1.12); }
     .ip-stop.correct { background: var(--sage); border-color: var(--sage); color: var(--on-sage); }
-    .ip-stop.partial { background: #b7791f; border-color: #b7791f; color: #fff; } .ip-stop.wrong { background: #c62828; border-color: #c62828; color: #fff; }
+    .ip-stop.partial { background: #b7791f; border-color: #b7791f; color: var(--on-accent); } .ip-stop.wrong { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
     .ip-link { flex: 1; min-width: 12px; height: 2px; background: repeating-linear-gradient(90deg, var(--rule) 0 6px, transparent 6px 10px); }
     .ip-booth { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: stretch; gap: 0; }
     .ip-side { padding: 18px 20px; border-radius: 20px; display: grid; align-content: start; gap: 8px; min-width: 0; }
@@ -38,7 +38,7 @@ import { CorrectionComponent } from '../core/correction.component';
     @keyframes ip-in { from { opacity: 0; transform: translateX(-16px); } }
     .ip-who { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
     .ip-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); flex: none; }
-    .ip-you .ip-avatar { background: var(--gd); color: #fff; }
+    .ip-you .ip-avatar { background: var(--gd); color: var(--on-accent); }
     .ip-quote { margin: 0; font-family: var(--display); font-size: 1.35rem; line-height: 1.4; }
     .ip-relay { display: grid; place-items: center; color: var(--g1); }
     .ip-relay span { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); border: 2px solid var(--g1); }
@@ -52,7 +52,7 @@ import { CorrectionComponent } from '../core/correction.component';
     .ip-said { margin: 0; font-family: var(--display); font-size: 1.15rem; }
     .ip-result { display: grid; gap: 14px; margin-top: 18px; }
     .ip-meter { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--rule); }
-    .ip-scale { position: relative; height: 14px; border-radius: 999px; background: linear-gradient(90deg, #c62828 0 33%, #b7791f 33% 66%, var(--sage) 66%); margin: 10px 0 6px; }
+    .ip-scale { position: relative; height: 14px; border-radius: var(--radius-pill); background: linear-gradient(90deg, #c62828 0 33%, #b7791f 33% 66%, var(--sage) 66%); margin: 10px 0 6px; }
     .ip-needle { position: absolute; top: -7px; width: 6px; height: 28px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 3px var(--paper-2);
       transition: left .9s cubic-bezier(.3, 1.5, .5, 1); }
     .ip-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--ink-soft); }

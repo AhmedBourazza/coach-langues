@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { CefrLevel, LEVEL_CODES, Scenario, Session, apiError } from '../core/models';
-import { isAboveLevel, sceneImage, sceneText } from '../core/scenes';
+import { isAboveLevel, sceneImage, sceneSrcset, sceneText } from '../core/scenes';
 import { I18n } from '../core/i18n';
 import { TextKey } from '../core/i18n/en';
 
@@ -48,7 +48,8 @@ import { TextKey } from '../core/i18n/en';
                 [class.current]="current()?.scenario?.id === s.id"
                 [disabled]="starting() !== null"
                 (click)="open(s)">
-          <img [src]="img(s.slug)" [alt]="text(s, 'alt')" loading="lazy" width="600" height="450" />
+          <img loading="lazy" sizes="(max-width: 860px) 50vw, 360px" [srcset]="srcset(s.slug)" [src]="img(s.slug)"
+               [alt]="text(s, 'alt')" width="600" height="450" />
           <span class="card-body">
             @if (current()?.scenario?.id === s.id || above(s)) {
               <span class="scene-no">
@@ -77,6 +78,7 @@ export class ScenesPage implements OnInit {
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
   levelLabel = (l: CefrLevel) => this.i18n.t(`level.${l}` as TextKey);
   img = sceneImage;
+  srcset = sceneSrcset;
   text = (s: Scenario, field: 'alt' | 'role') => sceneText(this.i18n, s.slug, field);
   title = (s: Scenario) => sceneText(this.i18n, s.slug, 'title', s.title);
   scenarios = signal<Scenario[]>([]);

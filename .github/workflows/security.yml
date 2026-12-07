@@ -1,0 +1,76 @@
+name: Sécurité
+
+# Analyse statique (CodeQL), dépendances vulnérables et secrets dans l'historique.
+# Chaque semaine aussi : une faille publiée après le dernier push est détectée sans attendre un changement.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [csharp, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        if: matrix.language == 'csharp'
+        with:
+          dotnet-version: 9.0.x
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'csharp' && 'manual' || 'none' }}
+          queries: security-extended
+      - name: Compilation (C#)
+        if: matrix.language == 'csharp'
+        run: dotnet build api --configuration Release
+      - uses: github/codeql-action/analyze@v3
+
+  dependencies:
+    name: Dépendances vulnérables
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # NuGet : la commande réussit même si elle trouve une faille, d'où la recherche dans sa sortie.
+      - name: Paquets .NET (y compris indirects)
+        run: |
+          dotnet restore
+          dotnet list package --vulnerable --include-transitive | tee nuget-audit.txt
+          if grep -q "has the following vulnerable packages" nuget-audit.txt; then exit 1; fi
+      # npm : seules les dépendances livrées dans le site comptent ici (les outils de build ne sont pas déployés).
+      - name: Paquets npm livrés
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=moderate
+
+  secrets:
+    name: Secrets dans l'historique
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

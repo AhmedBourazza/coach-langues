@@ -12,9 +12,11 @@ RUN npx ng build --configuration production
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS api
 WORKDIR /src
 COPY api/CoachLangues.Api.csproj api/
-RUN dotnet restore api/CoachLangues.Api.csproj
+RUN dotnet restore api/CoachLangues.Api.csproj -r linux-x64 -p:PublishReadyToRun=true
 COPY api/ api/
-RUN dotnet publish api/CoachLangues.Api.csproj -c Release -o /app --no-restore
+# ReadyToRun : le code est compilé d'avance (moins de compilation à la volée au démarrage). Sur 0,1 processeur
+# (offre gratuite, instance mise en veille après 15 min), réveil mesuré à ~15 s au lieu de ~25 s (perf/README.md).
+RUN dotnet publish api/CoachLangues.Api.csproj -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o /app --no-restore
 
 # 3) Exécution
 FROM mcr.microsoft.com/dotnet/aspnet:9.0

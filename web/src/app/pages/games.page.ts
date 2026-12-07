@@ -23,22 +23,22 @@ import { apiError } from '../core/models';
       animation: gh-in .45s ease both; }
     .gh-card:hover, .gh-card:focus-visible { transform: translateY(-4px); box-shadow: 8px 9px 0 var(--g1); }
     @keyframes gh-in { from { opacity: 0; transform: translateY(14px); } }
-    .gh-art { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px 18px 14px; min-height: 108px; color: #fff;
+    .gh-art { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px 18px 14px; min-height: 108px; color: var(--on-accent);
       background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.25), transparent 45%), linear-gradient(135deg, var(--gd), var(--g2)); }
     .gh-icon { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.55);
       transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
     .gh-card:hover .gh-icon { transform: rotate(-10deg) scale(1.08); }
     .gh-title { font-family: var(--display); font-size: 1.45rem; line-height: 1.1; flex: 1; text-shadow: 0 2px 0 rgba(0,0,0,.18); }
     .gh-badges { position: absolute; top: 12px; inset-inline-end: 12px; display: flex; gap: 6px; }
-    .gh-badges span { padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 800; background: rgba(0,0,0,.28); }
-    .gh-badges .new { font-family: var(--hand); font-size: 1.15rem; background: var(--mustard); color: #1c1916; transform: rotate(5deg); box-shadow: 2px 2px 0 var(--ink); }
+    .gh-badges span { padding: 2px 10px; border-radius: var(--radius-pill); font-size: .78rem; font-weight: 800; background: rgba(0,0,0,.28); }
+    .gh-badges .new { font-family: var(--hand); font-size: 1.15rem; background: var(--mustard); color: var(--on-mustard); transform: rotate(5deg); box-shadow: 2px 2px 0 var(--ink); }
     .gh-body { display: grid; gap: 10px; padding: 16px 18px 18px; align-content: start; }
     .gh-tag { margin: 0; font-weight: 700; font-size: 1.02rem; }
     .gh-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: .9rem; }
     .gh-facts dt { font-family: var(--mono); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--g1); padding-top: 3px; white-space: nowrap; }
     .gh-facts dd { margin: 0; color: var(--ink-soft); }
     .gh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .gh-chips span { padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: color-mix(in srgb, var(--g2) 20%, transparent); }
+    .gh-chips span { padding: 2px 10px; border-radius: var(--radius-pill); font-size: .78rem; font-weight: 700; background: color-mix(in srgb, var(--g2) 20%, transparent); }
     .gh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; font-size: .88rem; }
     .gh-play { font-weight: 800; color: var(--g1); }
     .gh-card.featured { grid-column: span 2; grid-template-rows: none; grid-template-columns: 1fr 1.25fr; }

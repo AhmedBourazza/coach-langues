@@ -9,11 +9,12 @@ import { TextKey } from '../core/i18n/en';
 import { CefrLevel, LEVEL_CODES, NATIVE_LANGUAGES, TARGET_LANGUAGES, apiError } from '../core/models';
 import { SpeechService } from '../core/speech.service';
 import { ThemeService } from '../core/theme';
+import { PasswordToggleComponent } from '../core/password-toggle.component';
 
 /** Profil : identité, apprentissage, préférences, données personnelles. */
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PasswordToggleComponent],
   template: `
     @if (auth.profile(); as p) {
       <div class="profile-page">
@@ -89,6 +90,64 @@ import { ThemeService } from '../core/theme';
             </div>
           }
         </section>
+
+        @if (!p.isDemo) {
+        <section class="profile-section" aria-labelledby="security">
+          <h2 id="security">{{ i18n.t('profile.security') }}</h2>
+          @if (p.hasPassword !== false) {
+            <form (ngSubmit)="changePassword()" #pw="ngForm" class="security-form">
+              <h3>{{ i18n.t('profile.changePassword') }}</h3>
+              <div class="field-row stack-sm">
+                <label>{{ i18n.t('profile.currentPassword') }}
+                  <input name="currentPassword" type="password" [(ngModel)]="currentPassword" required autocomplete="current-password" />
+                </label>
+                <div class="password-field">
+                  <label for="profile-new-password">{{ i18n.t('profile.newPassword') }}</label>
+                  <input id="profile-new-password" name="newPassword" [type]="showNew() ? 'text' : 'password'" [(ngModel)]="newPassword"
+                         required minlength="8" maxlength="128" autocomplete="new-password" aria-describedby="profile-pw-hint" />
+                  <app-password-toggle for="profile-new-password" [(shown)]="showNew" />
+                </div>
+              </div>
+              <p id="profile-pw-hint" class="muted small field-hint">{{ i18n.t('login.passwordHint') }}</p>
+              @if (passwordError()) { <p class="error" role="alert">{{ passwordError() }}</p> }
+              <div class="row-actions">
+                <button class="secondary" type="submit" [disabled]="changingPassword() || pw.invalid">
+                  {{ changingPassword() ? i18n.t('profile.changingPassword') : i18n.t('profile.changePassword') }}
+                </button>
+                @if (passwordChanged()) { <span class="ok small" role="status">{{ i18n.t('profile.passwordChanged') }}</span> }
+              </div>
+            </form>
+          } @else {
+            <div class="data-row">
+              <p class="muted">{{ i18n.t('profile.noPassword') }}</p>
+              <button type="button" class="secondary" (click)="sendPasswordLink()" [disabled]="sendingLink() || linkSent()">
+                {{ i18n.t('profile.setPassword') }}
+              </button>
+            </div>
+            @if (linkSent()) { <p class="ok small" role="status">{{ i18n.t('profile.linkSent', { email: p.email }) }}</p> }
+            @if (linkError()) { <p class="error" role="alert">{{ linkError() }}</p> }
+          }
+          <div class="data-row security-row">
+            <div>
+              <strong>{{ i18n.t('profile.logoutAll') }}</strong>
+              <p class="muted small">{{ i18n.t('profile.logoutAllDesc') }}</p>
+            </div>
+            @if (!confirmLogoutAll()) {
+              <button type="button" class="secondary" (click)="confirmLogoutAll.set(true)">{{ i18n.t('profile.logoutAll') }}</button>
+            }
+          </div>
+          @if (confirmLogoutAll()) {
+            <div class="confirm-box" role="alertdialog" aria-labelledby="logout-all-q">
+              <p id="logout-all-q"><strong>{{ i18n.t('profile.logoutAllConfirm') }}</strong></p>
+              <div class="row-actions">
+                <button type="button" class="primary" (click)="logoutEverywhere()" [disabled]="loggingOut()">{{ i18n.t('profile.logoutAllYes') }}</button>
+                <button type="button" class="secondary" (click)="confirmLogoutAll.set(false)">{{ i18n.t('profile.cancel') }}</button>
+              </div>
+              @if (logoutError()) { <p class="error" role="alert">{{ logoutError() }}</p> }
+            </div>
+          }
+        </section>
+        }
 
         <section class="profile-section" aria-labelledby="data">
           <h2 id="data">{{ i18n.t('profile.data') }}</h2>
@@ -172,6 +231,19 @@ export class ProfilePage {
   confirmEmail = '';
   sure = false;
 
+  currentPassword = '';
+  newPassword = '';
+  showNew = signal(false);
+  changingPassword = signal(false);
+  passwordChanged = signal(false);
+  passwordError = signal<string | null>(null);
+  sendingLink = signal(false);
+  linkSent = signal(false);
+  linkError = signal<string | null>(null);
+  confirmLogoutAll = signal(false);
+  loggingOut = signal(false);
+  logoutError = signal<string | null>(null);
+
   lang = (code: string) => this.i18n.t(`language.${code}` as TextKey);
   levelLabel = (l: CefrLevel) => this.i18n.t(`level.${l}` as TextKey);
 
@@ -215,6 +287,46 @@ export class ProfilePage {
       this.downloadError.set(apiError(e, this.i18n.t('profile.downloadError')));
     } finally {
       this.downloading.set(false);
+    }
+  }
+
+  async changePassword() {
+    this.changingPassword.set(true);
+    this.passwordChanged.set(false);
+    this.passwordError.set(null);
+    try {
+      await this.auth.changePassword(this.currentPassword, this.newPassword);
+      this.currentPassword = this.newPassword = '';
+      this.passwordChanged.set(true);
+    } catch (e) {
+      this.passwordError.set(apiError(e));
+    } finally {
+      this.changingPassword.set(false);
+    }
+  }
+
+  /** Compte Google sans mot de passe : lien par email pour en choisir un. */
+  async sendPasswordLink() {
+    this.sendingLink.set(true);
+    this.linkError.set(null);
+    try {
+      await this.auth.forgotPassword(this.auth.profile()!.email);
+      this.linkSent.set(true);
+    } catch (e) {
+      this.linkError.set(apiError(e));
+    } finally {
+      this.sendingLink.set(false);
+    }
+  }
+
+  async logoutEverywhere() {
+    this.loggingOut.set(true);
+    this.logoutError.set(null);
+    try {
+      await this.auth.logoutEverywhere();
+    } catch (e) {
+      this.logoutError.set(apiError(e));
+      this.loggingOut.set(false);
     }
   }
 
