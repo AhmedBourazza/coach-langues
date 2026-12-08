@@ -4,7 +4,7 @@ import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import { ToeicItemComponent } from './toeic-item.component';
-import { CourseView, LessonBlock, LessonView, SessionKind, ToeicService, partName, scrollTop, skillName, tk } from './toeic';
+import { CourseView, GrammarSheetSummary, LessonBlock, LessonView, SessionKind, ToeicService, partName, scrollTop, skillName, tk } from './toeic';
 import { ToeicTopComponent } from './toeic-ui';
 
 /** Les cinq étapes d'une leçon, dans l'ordre. Une étape sans contenu (pas d'exemple…) est sautée. */
@@ -108,6 +108,15 @@ export function blocksOf(blocks: LessonBlock[], step: LessonStep): LessonBlock[]
                 <p class="tx-chips tx-skills-line"><span class="muted small">{{ i18n.t('toeic.learn.skills') }} :</span>
                   @for (s of l.skills; track s) { <span class="tx-skill-chip">{{ i18n.t(skillName(s)) }}</span> }</p>
               }
+              @if (step() === 'understand' && sheets().length) {
+                <div class="tx-gr-related">
+                  <h3>{{ i18n.t('toeic.grammar.related') }}</h3>
+                  <p>{{ i18n.t('toeic.grammar.relatedText') }}</p>
+                  <ul class="tx-gr-related-list">
+                    @for (g of sheets(); track g.id) { <li><a [routerLink]="['/toeic/grammaire', g.id]"><app-icon name="book" [size]="14" /> {{ g.title }}</a></li> }
+                  </ul>
+                </div>
+              }
             }
           }
         </section>
@@ -146,6 +155,9 @@ export class ToeicLessonPage implements OnInit {
   index = computed(() => this.steps().indexOf(this.step()));
   next = computed(() => this.steps()[this.index() + 1] ?? null);
   current = computed(() => blocksOf(this.lesson()?.blocks ?? [], this.step()));
+  /** Les fiches de grammaire qui détaillent les règles de la leçon. */
+  grammar = signal<GrammarSheetSummary[]>([]);
+  sheets = computed(() => this.grammar().filter(g => g.lessons.includes(this.lesson()?.id ?? '')));
 
   /** La leçon dans le parcours : son module (stratégie générale ou partie) et sa place parmi les leçons de sa partie. */
   private place = computed(() => {
@@ -176,6 +188,7 @@ export class ToeicLessonPage implements OnInit {
 
   ngOnInit() {
     this.api.course().then(c => this.course.set(c), () => null);
+    this.api.grammar().then(t => this.grammar.set(t.flatMap(x => x.sheets)), () => null);
     this.route.paramMap.subscribe(async p => {
       scrollTop();
       this.lesson.set(null);

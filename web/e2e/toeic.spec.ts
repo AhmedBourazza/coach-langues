@@ -113,6 +113,40 @@ test.describe('TOEIC', () => {
     expect(problems).toEqual([]);
   });
 
+  test('Grammaire : du sommaire à une fiche, questions corrigées aussitôt, et depuis une leçon', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL!);
+    await page.goto('/toeic/apprendre');
+    await ready(page);
+    await page.getByRole('link', { name: 'Voir toutes les fiches' }).click();
+    await expect(page).toHaveURL(/\/toeic\/grammaire$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Grammaire' })).toBeVisible();
+    // La recherche tolère les terminaisons : « passif » trouve « La voix passive ».
+    await page.getByLabel('Chercher une notion').fill('passif');
+    await expect(page.getByRole('link', { name: /La voix passive/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Le past perfect/ })).toHaveCount(0);
+
+    await page.goto('/toeic/grammaire/present-perfect');
+    await ready(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Erreurs fréquentes' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Au TOEIC' })).toBeVisible();
+    const first = page.locator('.tx-gr-checks > li').first();
+    await first.getByRole('button', { name: /has increased/ }).click();
+    await expect(first).toContainText('Bonne réponse.');
+    await expect(first.getByRole('button').first()).toBeDisabled();
+    await expect(page.getByRole('link', { name: /entraîner sur cette notion/ })).toHaveAttribute('href', /ref=skill:verb/);
+    await page.getByRole('link', { name: /Fiche suivante/ }).click();
+    await expect(page).toHaveURL(/\/toeic\/grammaire\/past-perfect$/);
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+
+    // Une leçon renvoie aux fiches qui détaillent ses règles.
+    await page.goto('/toeic/lecon/l-p5-verbs');
+    await ready(page);
+    await page.getByRole('link', { name: /Le present perfect/ }).click();
+    await expect(page).toHaveURL(/\/toeic\/grammaire\/present-perfect$/);
+    expect(problems).toEqual([]);
+  });
+
   test('Se tester : un test ciblé sur une partie, chronométré, sans consigne de section', async ({ page, baseURL }) => {
     await submitOpenSessions(page);
     const problems = watch(page, baseURL!);

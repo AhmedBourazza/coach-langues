@@ -87,6 +87,20 @@ export interface LessonView {
   id: string; title: string; objective: string; part: number | null; skills: string[]; minutes: number; blocks: LessonBlock[];
   practiceCount: number; checkCount: number; timed: boolean; status: LessonStatus; bestCheck: number | null; next: string | null;
 }
+/** Fiches de grammaire : explications en français, exemples en anglais traduits. */
+export type GrammarLevel = 'A2' | 'B1' | 'B2' | 'C1';
+export interface GrammarSheetSummary { id: string; title: string; summary: string; level: GrammarLevel; skill: string | null; lessons: string[] }
+export interface GrammarTheme { id: string; title: string; summary: string; sheets: GrammarSheetSummary[] }
+export interface GrammarExample { en: string; fr: string; note?: string | null }
+export interface GrammarSection {
+  title: string; body?: string | null; points?: string[] | null; table?: { head: string[]; rows: string[][] } | null; examples?: GrammarExample[] | null;
+}
+export interface GrammarMistake { wrong: string; right: string; why: string }
+export interface GrammarCheck { sentence: string; options: string[]; answer: number; why: string }
+export interface GrammarSheet extends GrammarSheetSummary {
+  theme: string; sections: GrammarSection[]; mistakes: GrammarMistake[]; toeic?: string | null; checks: GrammarCheck[];
+  previous?: GrammarSheetSummary | null; next?: GrammarSheetSummary | null;
+}
 export interface MockView { id: string; questions: number; last: AttemptSummary | null; open: AttemptSummary | null }
 export interface GenerateResult { generated: number; available: number; spent: boolean }
 export interface SegmentText { text: string; voice: string; locale: string; female: boolean }
@@ -115,6 +129,13 @@ export class ToeicService {
   private directionsCache: Promise<Direction[]> | null = null;
   course() { return firstValueFrom(this.http.get<CourseView>(`${BASE}/course`)); }
   lesson(id: string) { return firstValueFrom(this.http.get<LessonView>(`${BASE}/lessons/${encodeURIComponent(id)}`)); }
+  /** Le sommaire de la grammaire ne change pas pendant la session : un seul appel. */
+  private grammarCache?: Promise<GrammarTheme[]>;
+  grammar() {
+    return (this.grammarCache ??= firstValueFrom(this.http.get<GrammarTheme[]>(`${BASE}/grammar`))
+      .catch(e => { this.grammarCache = undefined; throw e; }));
+  }
+  grammarSheet(id: string) { return firstValueFrom(this.http.get<GrammarSheet>(`${BASE}/grammar/${encodeURIComponent(id)}`)); }
   mocks() { return firstValueFrom(this.http.get<MockView[]>(`${BASE}/mocks`)); }
   history(kind?: SessionKind) {
     return firstValueFrom(this.http.get<AttemptSummary[]>(`${BASE}/attempts${kind ? `?kind=${kind}` : ''}`));

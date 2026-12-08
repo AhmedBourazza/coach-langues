@@ -44,6 +44,13 @@ public class ToeicController(ExamSessions sessions, ExamInsights insights) : Con
     [HttpGet("lessons/{id}")]
     public Task<LessonView> Lesson(string id, CancellationToken ct) => insights.LessonAsync(User.UserId(), id, ct);
 
+    /// <summary>Fiches de grammaire, par thème (sans leur contenu).</summary>
+    [HttpGet("grammar")]
+    public List<GrammarThemeView> Grammar() => insights.Grammar();
+
+    [HttpGet("grammar/{id}")]
+    public GrammarSheetView GrammarSheet(string id) => insights.GrammarSheet(id);
+
     [HttpGet("mocks")]
     public Task<List<MockView>> Mocks(CancellationToken ct) => insights.MocksAsync(User.UserId(), ct);
 

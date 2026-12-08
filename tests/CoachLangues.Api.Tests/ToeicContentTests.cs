@@ -28,6 +28,41 @@ public class ToeicContentTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void La_grammaire_couvre_chaque_notion_de_grammaire_avec_exemples_et_questions()
+    {
+        var sheets = Catalog.GrammarSheets.ToList();
+        Assert.True(sheets.Count >= 30);
+        foreach (var skill in new[] { "verb", "word-form", "pronoun", "connector", "comparison", "gerund-inf", "vocabulary" })
+            Assert.Contains(sheets, s => s.Skill == skill);
+        Assert.All(sheets, s =>
+        {
+            Assert.Contains(s.Sections, x => x.Examples is { Count: > 0 } || x.Table is not null);
+            Assert.True(s.Checks is { Count: >= 3 }, $"{s.Id} : au moins 3 questions pour se vérifier");
+            Assert.True(s.Mistakes is { Count: >= 2 }, $"{s.Id} : au moins 2 erreurs fréquentes");
+            Assert.False(string.IsNullOrWhiteSpace(s.Toeic), $"{s.Id} : repère TOEIC manquant");
+        });
+        // Chaque leçon de grammaire de la Part 5 renvoie au moins à une fiche.
+        foreach (var lesson in new[] { "l-p5-forms", "l-p5-verbs", "l-p5-links", "l-p5-vocab" })
+            Assert.Contains(sheets, s => s.Lessons?.Contains(lesson) == true);
+    }
+
+    [Fact]
+    public void Une_fiche_de_grammaire_mal_formee_est_signalee()
+    {
+        const string bad = """
+            { "id": "t", "title": "T", "summary": "S", "sheets": [
+              { "id": "x", "title": "X", "summary": "S", "level": "Z9", "skill": "inconnue", "lessons": ["l-nulle"],
+                "sections": [ { "title": "Vide" }, { "title": "Tableau", "table": { "head": ["A", "B"], "rows": [["1"]] } } ],
+                "checks": [ { "sentence": "Pas de trou", "options": ["a", "a"], "answer": 5, "why": "" } ] },
+              { "id": "x", "title": "X", "summary": "S", "level": "B1", "sections": [ { "title": "Ok", "body": "Texte" } ] } ] }
+            """;
+        var problems = new ToeicCatalog(new Dictionary<string, string> { ["grammar-01-t.json"] = bad }).Problems;
+        foreach (var expected in new[] { "niveau Z9 inconnu", "notion inconnue inconnue", "leçon l-nulle inconnue", "« Vide » vide",
+                     "tableau de « Tableau » mal formé", "question 1 sans trou", "question 1, options invalides", "question 1, réponse hors des options", "grammaire x en double" })
+            Assert.Contains(problems, p => p.Contains(expected));
+    }
+
+    [Fact]
     public void Le_test_de_positionnement_couvre_les_deux_sections_et_les_trois_difficultes()
     {
         var form = Catalog.Forms["placement"];

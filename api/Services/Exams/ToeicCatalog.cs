@@ -12,6 +12,8 @@ public sealed class ToeicCatalog
     private const string Prefix = "CoachLangues.Api.Content.Toeic.";
 
     public Course Course { get; }
+    /// <summary>Fiches de grammaire, par thème, dans l'ordre des fichiers grammar-NN-*.json.</summary>
+    public IReadOnlyList<GrammarTheme> Grammar { get; }
     public IReadOnlyDictionary<string, ExamItem> Items { get; }
     /// <summary>Questions d'entraînement (leçons, exercices, révisions, mini-examens).</summary>
     public IReadOnlyList<ExamItem> Practice { get; }
@@ -31,6 +33,7 @@ public sealed class ToeicCatalog
         var fingerprints = new Dictionary<string, string>();
         var includes = new List<(string Pool, List<string> Ids, List<string> Own)>();
         Course = new Course([]);
+        var grammar = new List<GrammarTheme>();
 
         foreach (var (name, json) in files.OrderBy(f => f.Key, StringComparer.Ordinal))
         {
@@ -39,6 +42,12 @@ public sealed class ToeicCatalog
                 if (name == "course.json")
                 {
                     Course = JsonSerializer.Deserialize<Course>(json, ExamJson.Options) ?? new Course([]);
+                    continue;
+                }
+                if (name.StartsWith("grammar-", StringComparison.Ordinal))
+                {
+                    if (JsonSerializer.Deserialize<GrammarTheme>(json, ExamJson.Options) is { } theme) grammar.Add(theme);
+                    else problems.Add($"{name} : fichier vide");
                     continue;
                 }
                 var file = JsonSerializer.Deserialize<ExamItemFile>(json, ExamJson.Options);
@@ -77,13 +86,18 @@ public sealed class ToeicCatalog
         Practice = items.Values.Where(i => i.Pool == "practice").OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
         Forms = forms;
         _lessons = Course.Lessons.ToDictionary(l => l.Id);
+        Grammar = grammar;
         problems.AddRange(CheckCourse());
+        problems.AddRange(CheckGrammar());
         problems.AddRange(CheckForms());
         Problems = problems;
         foreach (var p in problems) logger?.LogError("Contenu TOEIC écarté : {Problem}", p);
     }
 
     public Lesson? Lesson(string id) => _lessons.GetValueOrDefault(id);
+
+    /// <summary>Toutes les fiches de grammaire, dans l'ordre de lecture.</summary>
+    public IEnumerable<GrammarSheet> GrammarSheets => Grammar.SelectMany(t => t.Sheets);
 
     public ExamItem? Item(string id) => Items.GetValueOrDefault(id);
 
@@ -111,6 +125,35 @@ public sealed class ToeicCatalog
             var examples = lesson.Blocks.Count(b => b.Type == "example");
             if (available < lesson.PracticeCount + lesson.CheckCount + examples)
                 yield return $"leçon {lesson.Id} : {available} questions disponibles pour {lesson.PracticeCount + lesson.CheckCount + examples} nécessaires";
+        }
+    }
+
+    /// <summary>Fiches de grammaire : identifiants uniques, notion et leçons connues, tableaux et questions cohérents.</summary>
+    private IEnumerable<string> CheckGrammar()
+    {
+        var seen = new HashSet<string>();
+        foreach (var sheet in GrammarSheets)
+        {
+            var id = sheet.Id;
+            if (!seen.Add(id)) yield return $"grammaire {id} en double";
+            if (string.IsNullOrWhiteSpace(sheet.Title) || string.IsNullOrWhiteSpace(sheet.Summary)) yield return $"grammaire {id} : titre ou résumé manquant";
+            if (sheet.Level is not ("A2" or "B1" or "B2" or "C1")) yield return $"grammaire {id} : niveau {sheet.Level} inconnu";
+            if (sheet.Skill is { } skill && ToeicExam.Skill(skill) is null) yield return $"grammaire {id} : notion inconnue {skill}";
+            foreach (var l in (sheet.Lessons ?? []).Where(l => Lesson(l) is null)) yield return $"grammaire {id} : leçon {l} inconnue";
+            if (sheet.Sections.Count == 0) yield return $"grammaire {id} : aucune partie";
+            foreach (var section in sheet.Sections)
+            {
+                if (section.Body is null && section.Points is not { Count: > 0 } && section.Table is null && section.Examples is not { Count: > 0 })
+                    yield return $"grammaire {id} : partie « {section.Title} » vide";
+                if (section.Table is { } t && (t.Head.Count < 2 || t.Rows.Count == 0 || t.Rows.Any(r => r.Count != t.Head.Count)))
+                    yield return $"grammaire {id} : tableau de « {section.Title} » mal formé";
+            }
+            foreach (var (check, i) in (sheet.Checks ?? []).Select((c, i) => (c, i + 1)))
+            {
+                if (!check.Sentence.Contains("___")) yield return $"grammaire {id} : question {i} sans trou (___)";
+                if (check.Options.Count is < 2 or > 4 || check.Options.Distinct().Count() != check.Options.Count) yield return $"grammaire {id} : question {i}, options invalides";
+                if (check.Answer < 0 || check.Answer >= check.Options.Count) yield return $"grammaire {id} : question {i}, réponse hors des options";
+            }
         }
     }
 

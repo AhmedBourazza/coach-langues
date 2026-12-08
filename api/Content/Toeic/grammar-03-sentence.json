@@ -1,0 +1,145 @@
+{
+  "id": "sentence",
+  "title": "La phrase : accord et ordre des mots",
+  "summary": "Accorder le verbe avec son vrai sujet, construire une question indirecte, reconnaître une inversion.",
+  "sheets": [
+    {
+      "id": "subject-verb",
+      "title": "L'accord du verbe avec le sujet",
+      "summary": "Trouver le vrai sujet pour choisir is ou are, has ou have, -s ou pas de -s.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Trouver le vrai sujet",
+          "body": "Le verbe s'accorde avec le noyau du sujet, pas avec le nom le plus proche. Dans « The list of new clients is on your desk », le sujet est list (singulier) : of new clients n'est qu'un complément. Barre mentalement les compléments (of…, in…, with…, along with…, as well as…) pour retrouver le noyau.",
+          "examples": [
+            { "en": "The cost of the repairs was higher than expected.", "fr": "Le coût des réparations a été plus élevé que prévu.", "note": "Sujet : the cost (singulier)." },
+            { "en": "The director, along with two assistants, is attending the fair.", "fr": "Le directeur, accompagné de deux assistants, participe au salon.", "note": "Along with ne change pas le sujet." }
+          ]
+        },
+        {
+          "title": "Les cas à connaître",
+          "table": {
+            "head": ["Sujet", "Verbe", "Exemple"],
+            "rows": [
+              ["each, every, everyone, nobody, something", "singulier", "Every employee has a locker."],
+              ["the number of + pluriel", "singulier", "The number of applicants is growing."],
+              ["a number of + pluriel", "pluriel", "A number of applicants are waiting."],
+              ["one of + pluriel", "singulier", "One of our printers is broken."],
+              ["neither / either of + pluriel", "singulier (registre soigné)", "Neither of the offers is acceptable."],
+              ["A and B", "pluriel", "The manager and her deputy are away."],
+              ["either A or B / neither A nor B", "accord avec B (le plus proche)", "Neither the staff nor the manager was informed."],
+              ["noms en -s singuliers : news, economics, series", "singulier", "The news is encouraging."],
+              ["somme, durée, distance vues comme un tout", "singulier", "Ten dollars is a fair price."],
+              ["noms collectifs (staff, team, committee)", "singulier en anglais américain", "The committee has approved the plan."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Each of the rooms is equipped with a projector.", "fr": "Chacune des salles est équipée d'un projecteur." },
+            { "en": "There are several reasons for the delay.", "fr": "Il y a plusieurs raisons à ce retard.", "note": "Avec there is / there are, le verbe s'accorde avec le nom qui suit." },
+            { "en": "Information about the event is available online.", "fr": "Les informations sur l'événement sont disponibles en ligne.", "note": "Information est indénombrable : singulier." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The results of the survey shows a clear trend.", "right": "The results of the survey show a clear trend.", "why": "Le sujet est results (pluriel), pas survey." },
+        { "wrong": "Every department have its own budget.", "right": "Every department has its own budget.", "why": "Every + singulier : verbe au singulier." },
+        { "wrong": "The equipments are new.", "right": "The equipment is new.", "why": "Equipment est indénombrable : pas de -s, verbe au singulier." }
+      ],
+      "toeic": "Les phrases de Part 5 glissent souvent un complément au pluriel entre le sujet et le verbe (The quality of our products…). Remonte au premier nom du sujet.",
+      "checks": [
+        { "sentence": "The schedule for the training sessions ___ been sent to all participants.", "options": ["have", "has", "are", "were"], "answer": 1, "why": "Le sujet est the schedule (singulier) : has." },
+        { "sentence": "A number of customers ___ asked about the new delivery options.", "options": ["has", "is", "have", "was"], "answer": 2, "why": "A number of + pluriel : verbe au pluriel." },
+        { "sentence": "Neither the printer nor the scanners ___ working this morning.", "options": ["is", "was", "are", "has"], "answer": 2, "why": "Neither… nor : accord avec le nom le plus proche, scanners (pluriel)." }
+      ]
+    },
+    {
+      "id": "indirect-questions",
+      "title": "Les questions indirectes",
+      "summary": "Could you tell me where the station is ? : après la formule d'introduction, l'ordre redevient sujet + verbe.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs", "l-p2-closed"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Une question directe inverse sujet et auxiliaire (Where is the station?). Quand elle est introduite par une autre formule (Could you tell me…, Do you know…, I wonder…, Please let me know…), on revient à l'ordre normal sujet + verbe, et l'auxiliaire do / does / did disparaît. Pour une question fermée, on utilise if ou whether.",
+          "table": {
+            "head": ["Question directe", "Question indirecte"],
+            "rows": [
+              ["Where is the meeting room?", "Could you tell me where the meeting room is?"],
+              ["When does the store close?", "Do you know when the store closes?"],
+              ["Did they receive the parcel?", "I wonder whether they received the parcel."],
+              ["How much does it cost?", "Please let me know how much it costs."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Can you tell me what time the presentation starts?", "fr": "Peux-tu me dire à quelle heure commence la présentation ?" },
+            { "en": "We need to find out whether the venue is available.", "fr": "Nous devons savoir si le lieu est disponible." },
+            { "en": "The form asks how long you have worked in the field.", "fr": "Le formulaire demande depuis combien de temps tu travailles dans le domaine." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Do you know where is the office?", "right": "Do you know where the office is?", "why": "Dans une question indirecte, sujet + verbe." },
+        { "wrong": "Could you tell me when does the bus leave?", "right": "Could you tell me when the bus leaves?", "why": "L'auxiliaire does disparaît ; le -s revient sur le verbe." }
+      ],
+      "toeic": "En Part 5, whether / if introduisent une question fermée indirecte (determine whether…, ask if…). En Part 2, une question indirecte reste une vraie question : la réponse donne l'information demandée.",
+      "checks": [
+        { "sentence": "Could you let me know when the documents ___ ready?", "options": ["will they be", "are they", "will be", "they will be"], "answer": 3, "why": "Question indirecte : sujet + verbe (they will be)." },
+        { "sentence": "The manager wants to know ___ the shipment left the warehouse on time.", "options": ["that", "whether", "what", "did"], "answer": 1, "why": "Question fermée indirecte : whether (ou if)." },
+        { "sentence": "I am not sure how much the renovation ___.", "options": ["does cost", "will costs", "costs", "is it costing"], "answer": 2, "why": "Ordre normal, sans does : the renovation costs." }
+      ]
+    },
+    {
+      "id": "inversion",
+      "title": "L'inversion : Not only, Rarely, Only after…",
+      "summary": "Quand une phrase commence par un mot négatif ou restrictif, l'auxiliaire passe devant le sujet.",
+      "level": "B2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Dans un registre soutenu, quand la phrase commence par une expression négative ou restrictive, on inverse l'auxiliaire et le sujet, comme dans une question. S'il n'y a pas d'auxiliaire, on ajoute do / does / did.",
+          "table": {
+            "head": ["Expression", "Exemple"],
+            "rows": [
+              ["Not only… but also", "Not only does the plan reduce costs, but it also saves time."],
+              ["Never / Rarely / Seldom", "Rarely have we seen such strong demand."],
+              ["Only after / Only when / Only if", "Only after the audit will the results be published."],
+              ["No sooner… than", "No sooner had we arrived than the meeting began."],
+              ["Under no circumstances", "Under no circumstances should you share your password."],
+              ["Should / Had / Were (condition)", "Should you have questions, please call us."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Not only is the hotel close to the venue, but it is also affordable.", "fr": "Non seulement l'hôtel est proche du lieu, mais il est aussi abordable." },
+            { "en": "Only when all the forms are complete can we process your request.", "fr": "Ce n'est qu'une fois tous les formulaires remplis que nous pourrons traiter ta demande." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Not only the company reduced costs, but it also…", "right": "Not only did the company reduce costs, but it also…", "why": "Après Not only en tête, inversion avec did + base." },
+        { "wrong": "Rarely we have received so many applications.", "right": "Rarely have we received so many applications.", "why": "Rarely en tête : auxiliaire avant le sujet." }
+      ],
+      "toeic": "Si une phrase commence par Not only, Rarely, Only after ou Should et qu'il manque un mot, cherche l'auxiliaire placé avant le sujet.",
+      "checks": [
+        { "sentence": "Not only ___ the new model lighter, but it is also more powerful.", "options": ["it is", "is", "does", "has"], "answer": 1, "why": "Not only en tête : inversion is + sujet." },
+        { "sentence": "Only after the contract is signed ___ the payment be released.", "options": ["will", "it will", "does", "is"], "answer": 0, "why": "Only after… : inversion will + sujet (the payment)." },
+        { "sentence": "Seldom ___ the director attend these routine meetings.", "options": ["is", "has", "does", "do"], "answer": 2, "why": "Pas d'autre auxiliaire : does + sujet singulier + base (attend)." }
+      ]
+    }
+  ]
+}

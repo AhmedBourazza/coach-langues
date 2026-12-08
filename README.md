@@ -44,7 +44,8 @@ justement ça.
    dans ton carnet, en cartes, au bon moment pour ne pas les oublier.
 7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : l'accueil TOEIC ne propose que quatre espaces. **Profil**
    (niveau, objectif, progression, historique des tests, réglages), **Apprendre** (chaque partie de l'examen pas à
-   pas : comprendre, méthode, stratégies, exemple guidé, application), **Pratiquer** (une partie en un clic, la
+   pas : comprendre, méthode, stratégies, exemple guidé, application, et une **grammaire** de 37 fiches détaillées avec
+   exemples traduits, erreurs fréquentes et questions corrigées), **Pratiquer** (une partie en un clic, la
    difficulté et le nombre de questions au choix, tes erreurs récurrentes) et **Se tester** (examens blancs où chaque
    partie est annoncée comme le jour J, tests ciblés sur les parties de ton choix, mini-examens). Ton niveau se mesure
    avec un test de positionnement ou se déclare ; l'estimation de ton score est toujours présentée comme indicative.
@@ -234,7 +235,8 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   (estimation face à l'objectif, tendance, 7 parties), historique des tests, réglages, statistiques détaillées
   repliées. Apprendre : les 7 parties, chacune en parcours (comprendre la partie, ses leçons dans l'ordre,
   application), et des leçons en cinq étapes affichées une à une (comprendre, méthodologie, stratégies, exemple guidé,
-  application). Pratiquer : séance recommandée en un clic, puis par partie : notion facultative, difficulté (adaptée,
+  application) ; une grammaire en 9 thèmes et 37 fiches (règle, tableaux, exemples traduits, erreurs fréquentes, repère
+  TOEIC, trois questions corrigées aussitôt), reliée aux leçons et à l'entraînement par notion. Pratiquer : séance recommandée en un clic, puis par partie : notion facultative, difficulté (adaptée,
   facile, moyenne, difficile), nombre de questions, chrono au Reading ; erreurs à revoir et erreurs récurrentes.
   Se tester : examen blanc complet, test ciblé sur une ou plusieurs parties (chronométré, analyse par partie, sans
   estimation de score) et mini-examen, chacun avec son écran de lancement. Les anciennes adresses (`/toeic/niveau`,
@@ -389,7 +391,7 @@ web/src/app/
   pages/            accueil, login, mot de passe oublié / nouveau, onboarding, scènes + écran d'appel, jeux, oral,
                     carnet, compte, pages légales, page 404
   toeic/            module TOEIC : accueil (quatre espaces), profil (niveau, objectif, historique, statistiques),
-                    apprendre (parties et leçons en étapes), le format de l'examen (guide illustré), pratiquer
+                    apprendre (parties et leçons en étapes, grammaire), le format de l'examen (guide illustré), pratiquer
                     (révision comprise), se tester (examen blanc, test ciblé, mini-examen), séance (annonces, écoute
                     cadencée, chrono, palette), bilan, lecture audio, illustrations
 web/e2e/            tests de bout en bout (Playwright) : pages, accessibilité, parcours, sécurité

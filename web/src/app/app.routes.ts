@@ -26,6 +26,8 @@ export const routes: Routes = [
   { path: 'toeic/apprendre', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-learn.page').then(m => m.ToeicLearnPage) },
   { path: 'toeic/apprendre/:part', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-learn.page').then(m => m.ToeicPartPage) },
   { path: 'toeic/lecon/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-lesson.page').then(m => m.ToeicLessonPage) },
+  { path: 'toeic/grammaire', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-grammar.page').then(m => m.ToeicGrammarPage) },
+  { path: 'toeic/grammaire/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-grammar.page').then(m => m.ToeicGrammarSheetPage) },
   { path: 'toeic/examen', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-guide.page').then(m => m.ToeicGuidePage) },
   { path: 'toeic/pratiquer', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-practice.page').then(m => m.ToeicPracticePage) },
   { path: 'toeic/se-tester', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-test.page').then(m => m.ToeicTestPage) },

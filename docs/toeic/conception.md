@@ -94,6 +94,7 @@ de l'espace) et le lien de retour suffisent.
 flowchart TB
     subgraph Contenu statique (api/Content/Toeic, JSON embarqué)
       C1[course.json<br/>modules, chapitres, leçons]
+      C5[grammar-NN-*.json<br/>thèmes et fiches de grammaire]
       C2[items-*.json<br/>questions par partie et réserve]
       C3[forms.json<br/>diagnostic, examens blancs]
     end
@@ -108,6 +109,7 @@ flowchart TB
       G[ItemGenerator<br/>IA + validation + réserve]
     end
     C1 & C2 & C3 --> K --> V
+    C5 --> K
     K --> S --> M --> P
     K --> A
     G --> V
@@ -136,6 +138,7 @@ Tout est supprimé avec le compte (cascade) et inclus dans l'export RGPD.
 | PUT | `profile` | Score visé, date, minutes par jour, niveau du CECRL déclaré (A1 à C1, ou aucun) et dernier score TOEIC connu. |
 | GET | `directions` | Annonces d'examen : 0 début du Listening, 1 à 7 les parties (lues au Listening, imprimées au Reading), 8 fin du Listening, 9 et 10 début du Reading avec ou sans chrono. Textes originaux : la consigne officielle d'ETS est protégée. |
 | GET | `course` / `lessons/{id}` | Parcours avec l'état de chaque leçon ; contenu d'une leçon. |
+| GET | `grammar` / `grammar/{id}` | Sommaire de la grammaire par thème ; une fiche avec ses voisines (404 « Fiche introuvable. »). |
 | GET | `mocks` | Examens blancs et leur état. |
 | POST | `attempts` | Démarre une séance (type, référence, partie, notions, chronométrée, questions neuves, difficulté 1 à 3 pour l'entraînement). Mini-examen avec `ref = parts:2,5` : test ciblé sur ces parties (chronométré par défaut, sans estimation de score ; référence invalide → 400 « Test inconnu. »). |
 | GET | `attempts/{id}` | Reprise : questions sans réponse ni transcription, réponses déjà données, temps restant. |
@@ -163,16 +166,25 @@ progressive).
   (temps de lecture, compétences par domaine, chacune liée à l'entraînement ciblé). `?declarer` ouvre le formulaire.
   Le test de positionnement a son écran de lancement (`/toeic/diagnostic`).
 - **Apprendre** (`/toeic/apprendre`) : la leçon à reprendre, les 7 parties groupées Listening / Reading (illustration,
-  ce qu'on y fait, leçons maîtrisées), puis la méthode d'examen (format de l'examen, gestion du temps).
-- **Une partie** (`/toeic/apprendre/:n`) : un parcours vertical : 1. Comprendre la partie (ce qu'on a, ce qu'on fait,
-  les compétences évaluées, l'astuce ; déplié tant que rien n'est commencé), puis chaque leçon avec son état, son
+  ce qu'on y fait, leçons maîtrisées), la grammaire et le vocabulaire (un lien par thème), puis la méthode d'examen
+  (format de l'examen, gestion du temps).
+- **Une partie** (`/toeic/apprendre/:n`) : un parcours vertical : 1. Comprendre la partie (un paragraphe qui dit ce qu'on
+  y voit, ce qu'on y fait et combien de questions ; déplié tant que rien n'est commencé), puis chaque leçon avec son état, son
   objectif et un seul bouton sur l'étape en cours, enfin « Application » : s'entraîner sur toute la partie ou passer un
   test chronométré de cette partie. Partie précédente / suivante en bas.
 - **Leçon** (`/toeic/lecon/:id`) : une étape à la fois : Comprendre → Méthodologie → Stratégies (pièges, vocabulaire)
   → Exemple guidé → Application (exercices corrigés aussitôt, puis vérification des acquis). Barre d'étapes cliquable,
   « Précédent » / « Suivant : … », leçon suivante à la fin. Les blocs de la leçon sont rangés par étape (texte,
   stratégie, pièges et glossaire, exemple) ; une étape sans contenu n'est pas affichée. Ancrages `#strategy`,
-  `#practice`, `#check` conservés.
+  `#practice`, `#check` conservés. L'étape Comprendre liste les fiches de grammaire qui détaillent les règles de la
+  leçon.
+- **Grammaire** (`/toeic/grammaire`, `/toeic/grammaire/:id`) : 37 fiches rangées en 9 thèmes (temps, voix passive et
+  modaux, phrase, nature des mots, verbe + -ing / to, pronoms et déterminants, comparaison, mots de liaison et
+  prépositions, pièges de vocabulaire), avec une recherche tolérante (accents, terminaisons). Une fiche : la règle par
+  parties (texte, points, tableau, exemples anglais traduits), les erreurs fréquentes (faux / juste et pourquoi), le
+  repère « Au TOEIC », trois questions corrigées aussitôt, l'entraînement sur la notion (`/toeic/pratiquer?ref=skill:…`),
+  les leçons liées et la fiche précédente / suivante. Accès depuis Apprendre (un lien par thème), les Parts 5 et 6 et
+  les leçons.
 - **Le format de l'examen** (`/toeic/examen`) : chiffres clés, déroulé minuté, les 7 parties dépliables, jour J,
   résultats, FAQ, sources ETS ; chaque partie mène à son parcours dans Apprendre.
 - **Pratiquer** (`/toeic/pratiquer`) : « Recommandé pour toi » démarre en un clic (partie la plus faible, choix du

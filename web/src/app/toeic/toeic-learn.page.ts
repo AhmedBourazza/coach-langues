@@ -5,7 +5,7 @@ import { TextKey } from '../core/i18n/en';
 import { GUIDE_AR, GUIDE_EN, GUIDE_FR, GuideKey } from '../core/i18n/toeic-guide';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
-import { CourseView, LessonSummary, Overview, PARTS, SKILLS, ToeicService, partName, scrollTop, skillName, tk } from './toeic';
+import { CourseView, GrammarTheme, LessonSummary, Overview, PARTS, ToeicService, partName, scrollTop, tk } from './toeic';
 import { ToeicPartArtComponent } from './toeic-art';
 import { ToeicBarComponent, ToeicTopComponent } from './toeic-ui';
 
@@ -71,6 +71,24 @@ const strategyLessons = (course: CourseView | null) =>
           </section>
         }
 
+        @if (grammar(); as gr) {
+          <section class="tx-block" aria-labelledby="tx-grammar-title" data-section="reading">
+            <div class="tx-block-head">
+              <h2 class="tx-kicker" id="tx-grammar-title">{{ i18n.t('toeic.grammar.cardTitle') }}</h2>
+              <a class="tx-list-go" routerLink="/toeic/grammaire">{{ i18n.t('toeic.grammar.open') }} <span class="tx-flip" aria-hidden="true">→</span></a>
+            </div>
+            <p class="tx-gr-theme-text">{{ i18n.t('toeic.grammar.cardText', { n: sheetCount() }) }}</p>
+            <ul class="tx-gr-themes">
+              @for (t of gr; track t.id) {
+                <li><a routerLink="/toeic/grammaire" [fragment]="t.id">
+                  <strong>{{ t.title }}</strong>
+                  <small>{{ i18n.t('toeic.grammar.sheets', { n: t.sheets.length }) }}</small>
+                </a></li>
+              }
+            </ul>
+          </section>
+        }
+
         <section class="tx-block" aria-labelledby="tx-method-title">
           <h2 class="tx-kicker" id="tx-method-title">{{ i18n.t('toeic.learn.general') }}</h2>
           <ul class="tx-list">
@@ -109,9 +127,12 @@ export class ToeicLearnPage implements OnInit {
   /** La leçon commencée et pas encore maîtrisée : une seule, mise en avant. */
   resume = computed(() => (this.course()?.modules ?? []).flatMap(m => m.chapters.flatMap(c => c.lessons)).find(l => l.status === 'started') ?? null);
   strategy = computed(() => strategyLessons(this.course()));
+  grammar = signal<GrammarTheme[] | null>(null);
+  sheetCount = computed(() => (this.grammar() ?? []).reduce((n, t) => n + t.sheets.length, 0));
 
   async ngOnInit() {
     scrollTop();
+    this.api.grammar().then(g => this.grammar.set(g), () => null);
     try { this.course.set(await this.api.course()); }
     catch (e) { this.error.set(apiError(e)); }
   }
@@ -125,7 +146,7 @@ export class ToeicLearnPage implements OnInit {
 // ---------- Une partie : comprendre, apprendre la méthode, appliquer ----------
 
 /**
- * Le parcours d'une partie, en étapes : comprendre la partie (ce qu'on a, ce qu'on fait, ce qui est évalué), puis ses
+ * Le parcours d'une partie, en étapes : comprendre la partie (une description simple), puis ses
  * leçons de méthode (chacune : comprendre, méthode, stratégies, exemple guidé, application), puis la mise en pratique
  * sur toute la partie. L'étape à faire maintenant est la seule mise en avant.
  */
@@ -138,11 +159,6 @@ export class ToeicLearnPage implements OnInit {
         <app-tx-top space="learn" back="/toeic/apprendre" [backLabel]="i18n.t('toeic.nav.course')"
                     [eyebrow]="(p.section === 'listening' ? 'Listening' : 'Reading') + ' · Part ' + p.part"
                     [heading]="i18n.t(partName(p.part))" [lead]="g(gk('guide.part.' + p.part + '.do'))">
-          <p class="tx-top-facts">
-            <span>{{ g('guide.parts.count', { n: p.questions }) }}</span>
-            <span>{{ i18n.t('toeic.learn.options', { n: p.options }) }}</span>
-            <span>{{ i18n.t('toeic.learn.lessons', { done: masteredCount(), total: lessons().length }) }}</span>
-          </p>
           <app-tx-part-art art class="tx-top-art" [part]="p.part" />
         </app-tx-top>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -156,13 +172,7 @@ export class ToeicLearnPage implements OnInit {
                 <span class="eyebrow">{{ i18n.t('toeic.lesson.step.understand') }}</span>
                 <strong>{{ i18n.t('toeic.learn.understandPart', { n: p.part }) }}</strong>
               </summary>
-              <dl class="tx-part-facts">
-                <div><dt>{{ g('guide.parts.see') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.see')) }}</dd></div>
-                <div><dt>{{ g('guide.parts.do') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.do')) }}</dd></div>
-                <div><dt>{{ i18n.t('toeic.learn.skills') }}</dt>
-                  <dd class="tx-chips">@for (s of skills(); track s.code) { <span class="tx-skill-chip">{{ i18n.t(skillName(s.code)) }}</span> }</dd></div>
-                <div><dt>{{ g('guide.parts.tip') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.tip')) }}</dd></div>
-              </dl>
+              <p class="tx-part-about">{{ i18n.t(tk('toeic.learn.about.' + p.part)) }}</p>
             </details>
           </li>
 
@@ -203,6 +213,17 @@ export class ToeicLearnPage implements OnInit {
           </li>
         </ol>
 
+        @if (p.part === 5 || p.part === 6) {
+          <a class="tx-resume wrap" data-mode="learn" routerLink="/toeic/grammaire">
+            <span class="tx-resume-icon" aria-hidden="true"><app-icon name="book" [size]="18" /></span>
+            <span class="tx-resume-text">
+              <span class="eyebrow">{{ i18n.t('toeic.grammar.title') }}</span>
+              <strong>{{ i18n.t('toeic.grammar.relatedText') }}</strong>
+            </span>
+            <span class="tx-resume-go">{{ i18n.t('toeic.grammar.open') }}</span>
+          </a>
+        }
+
         <nav class="tx-pager" [attr.aria-label]="i18n.t('toeic.learn.otherParts')">
           @if (p.part > 1) { <a [routerLink]="['/toeic/apprendre', p.part - 1]"><span class="tx-flip" aria-hidden="true">←</span> Part {{ p.part - 1 }} · {{ i18n.t(partName(p.part - 1)) }}</a> } @else { <span></span> }
           @if (p.part < 7) { <a [routerLink]="['/toeic/apprendre', p.part + 1]">Part {{ p.part + 1 }} · {{ i18n.t(partName(p.part + 1)) }} <span class="tx-flip" aria-hidden="true">→</span></a> }
@@ -220,7 +241,6 @@ export class ToeicPartPage implements OnInit {
   i18n = inject(I18n);
   protected readonly tk = tk;
   protected readonly partName = partName;
-  protected readonly skillName = skillName;
   protected readonly gk = (key: string) => key as GuideKey;
 
   partNumber = signal(0);
@@ -230,8 +250,6 @@ export class ToeicPartPage implements OnInit {
 
   part = computed(() => PARTS.find(p => p.part === this.partNumber()) ?? null);
   lessons = computed<LessonSummary[]>(() => lessonsOfPart(this.course(), this.partNumber()));
-  skills = computed(() => SKILLS.filter(s => s.parts.includes(this.partNumber())));
-  masteredCount = computed(() => this.lessons().filter(l => l.status === 'mastered').length);
   started = computed(() => this.lessons().some(l => l.status !== 'new'));
   /** L'étape à faire maintenant : la leçon commencée, sinon la première pas encore maîtrisée (null : tout est maîtrisé). */
   current = computed(() => this.lessons().find(l => l.status === 'started') ?? this.lessons().find(l => l.status !== 'mastered') ?? null);

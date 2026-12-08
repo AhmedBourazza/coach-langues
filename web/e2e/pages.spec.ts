@@ -11,6 +11,7 @@ const PUBLIC = ['/', '/login', '/login?mode=register', '/mot-de-passe-oublie', '
 const PRIVATE = ['/aujourdhui', '/scenes', '/jeux', '/jeux/messagerie', '/jeux/qui-suis-je', '/jeux/devine', '/jeux/interprete',
   '/jeux/detective', '/jeux/repete', '/jeux/histoire', '/vocabulaire', '/profil',
   '/toeic', '/toeic/profil', '/toeic/apprendre', '/toeic/apprendre/3', '/toeic/examen', '/toeic/lecon/l-p1', '/toeic/lecon/l-p7-single',
+  '/toeic/grammaire', '/toeic/grammaire/present-perfect', '/toeic/grammaire/irregular-verbs',
   '/toeic/pratiquer', '/toeic/pratiquer?ref=part:7', '/toeic/se-tester', '/toeic/se-tester?type=targeted', '/toeic/se-tester?type=mock',
   '/toeic/diagnostic'];
 

@@ -1,0 +1,432 @@
+{
+  "id": "tenses",
+  "title": "Les temps du verbe",
+  "summary": "Présent, passé, present perfect, futur : à quoi sert chaque temps, comment il se forme et quels mots le signalent.",
+  "sheets": [
+    {
+      "id": "present-simple-continuous",
+      "title": "Présent simple et présent continu",
+      "summary": "Habitudes et vérités générales d'un côté, action en cours ou temporaire de l'autre.",
+      "level": "A2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Le présent simple : ce qui est habituel ou toujours vrai",
+          "body": "On l'emploie pour une habitude, un fait général, un horaire ou un programme fixe. À la 3e personne du singulier (he, she, it, the company, our manager), le verbe prend un -s. Aux formes négative et interrogative, on utilise l'auxiliaire do / does, et le verbe reste à la base verbale.",
+          "table": {
+            "head": ["Forme", "Construction", "Exemple"],
+            "rows": [
+              ["Affirmative", "sujet + base (+ -s à la 3e pers.)", "She works in accounting."],
+              ["Négative", "sujet + do / does not + base", "He does not work on Fridays."],
+              ["Interrogative", "Do / Does + sujet + base ?", "Does the store open at 9?"]
+            ]
+          },
+          "examples": [
+            { "en": "Our team meets every Monday morning.", "fr": "Notre équipe se réunit tous les lundis matin.", "note": "Habitude : every Monday." },
+            { "en": "The train to Boston leaves at 6:45 p.m.", "fr": "Le train pour Boston part à 18 h 45.", "note": "Horaire fixe, même s'il est dans le futur." },
+            { "en": "The company employs more than 300 people.", "fr": "L'entreprise emploie plus de 300 personnes.", "note": "Fait général : -s après the company." }
+          ]
+        },
+        {
+          "title": "Le présent continu : ce qui se passe maintenant ou en ce moment",
+          "body": "Il se forme avec be (am / is / are) + verbe en -ing. Il décrit une action en cours au moment où l'on parle, une situation temporaire, une tendance qui évolue, ou un projet déjà organisé pour le futur proche.",
+          "examples": [
+            { "en": "Ms. Lee is talking to a client right now.", "fr": "Mme Lee parle à un client en ce moment.", "note": "Action en cours : right now." },
+            { "en": "We are temporarily working from the Denver office.", "fr": "Nous travaillons provisoirement depuis le bureau de Denver.", "note": "Situation temporaire." },
+            { "en": "Online sales are increasing steadily.", "fr": "Les ventes en ligne augmentent régulièrement.", "note": "Tendance qui évolue." },
+            { "en": "I am meeting the suppliers on Thursday.", "fr": "Je vois les fournisseurs jeudi.", "note": "Rendez-vous déjà fixé." }
+          ]
+        },
+        {
+          "title": "Les mots qui signalent chaque temps",
+          "points": [
+            "Présent simple : always, usually, often, sometimes, rarely, never, every day / week, on Mondays, once a month.",
+            "Présent continu : now, right now, at the moment, currently, this week, these days, at present.",
+            "Les verbes d'état ne se mettent normalement pas au continu : know, believe, understand, want, need, prefer, belong, own, contain, cost, seem. On dit « This package contains documents », jamais « is containing »."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The manager approve all expenses.", "right": "The manager approves all expenses.", "why": "Sujet à la 3e personne du singulier : le verbe prend -s." },
+        { "wrong": "Does she works here?", "right": "Does she work here?", "why": "Après does, le verbe reste à la base : le -s est déjà porté par l'auxiliaire." },
+        { "wrong": "I am knowing the answer.", "right": "I know the answer.", "why": "Know est un verbe d'état : pas de forme continue." }
+      ],
+      "toeic": "Repère l'adverbe de temps : currently ou at the moment appellent le présent continu, usually ou every year le présent simple. Vérifie aussi le sujet : un sujet singulier impose le -s.",
+      "checks": [
+        { "sentence": "Mr. Patel ___ the quarterly report at the moment, so he cannot take your call.", "options": ["reviews", "is reviewing", "review", "has reviewed"], "answer": 1, "why": "At the moment signale une action en cours : présent continu (is reviewing)." },
+        { "sentence": "The museum ___ at 10 a.m. every day except Monday.", "options": ["opens", "is opening", "open", "opening"], "answer": 0, "why": "Horaire habituel (every day) avec un sujet singulier : opens." },
+        { "sentence": "This catalog ___ all the products currently available.", "options": ["is containing", "contain", "contains", "containing"], "answer": 2, "why": "Contain est un verbe d'état : présent simple, avec -s après un sujet singulier." }
+      ]
+    },
+    {
+      "id": "past-simple-continuous",
+      "title": "Prétérit simple et prétérit continu",
+      "summary": "Raconter une action terminée dans le passé, ou décrire ce qui était en cours à ce moment-là.",
+      "level": "A2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Le prétérit simple : une action terminée, à un moment précis",
+          "body": "Il exprime une action passée et finie, souvent avec un repère de temps (yesterday, last month, in 2019, two days ago). Les verbes réguliers prennent -ed ; les irréguliers ont une forme propre (go → went, send → sent). À la négative et à l'interrogative, on utilise did + base verbale.",
+          "table": {
+            "head": ["Forme", "Construction", "Exemple"],
+            "rows": [
+              ["Affirmative", "sujet + verbe en -ed / forme irrégulière", "We signed the contract last week."],
+              ["Négative", "sujet + did not + base", "They did not attend the seminar."],
+              ["Interrogative", "Did + sujet + base ?", "Did you receive my invoice?"]
+            ]
+          },
+          "examples": [
+            { "en": "The board approved the budget two days ago.", "fr": "Le conseil a approuvé le budget il y a deux jours.", "note": "Ago : toujours le prétérit." },
+            { "en": "Ms. Garcia joined the company in 2018.", "fr": "Mme Garcia est entrée dans l'entreprise en 2018.", "note": "Date passée précise." },
+            { "en": "We did not expect such a strong response.", "fr": "Nous ne nous attendions pas à une réponse aussi forte." }
+          ]
+        },
+        {
+          "title": "Le prétérit continu : ce qui était en cours",
+          "body": "Il se forme avec was / were + verbe en -ing. Il décrit une action en cours à un moment du passé, souvent interrompue par une action courte au prétérit simple (when), ou deux actions longues simultanées (while).",
+          "examples": [
+            { "en": "I was preparing the slides when the power went out.", "fr": "Je préparais les diapositives quand le courant a été coupé.", "note": "Action longue (was preparing) interrompue par une action courte (went out)." },
+            { "en": "While the technicians were installing the servers, the staff worked from home.", "fr": "Pendant que les techniciens installaient les serveurs, le personnel travaillait de chez lui." },
+            { "en": "At 3 p.m. yesterday, we were still waiting for the delivery.", "fr": "Hier à 15 h, nous attendions encore la livraison." }
+          ]
+        },
+        {
+          "title": "Les mots qui signalent le passé",
+          "points": [
+            "Prétérit simple : yesterday, last week / year, in + année passée, ago, on + date passée, when I was…",
+            "Prétérit continu : while, at that moment, at 5 p.m. yesterday, all morning.",
+            "Un repère passé précis (last year, ago) exclut le present perfect : on dit « We hired him last year », pas « have hired »."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Did you sent the file?", "right": "Did you send the file?", "why": "Après did, le verbe reste à la base." },
+        { "wrong": "We have opened the branch two years ago.", "right": "We opened the branch two years ago.", "why": "Ago situe l'action à un moment passé précis : prétérit simple." },
+        { "wrong": "When the client called, I wrote an e-mail.", "right": "When the client called, I was writing an e-mail.", "why": "L'action en cours, interrompue par l'appel, se met au prétérit continu." }
+      ],
+      "toeic": "Les indices ago, last et in + année passée sont très fréquents en Part 5 : ils éliminent le present perfect et le présent.",
+      "checks": [
+        { "sentence": "The new marketing director ___ her position three weeks ago.", "options": ["has taken", "takes", "took", "is taking"], "answer": 2, "why": "Ago impose le prétérit simple : took." },
+        { "sentence": "The printer stopped working while Mr. Kim ___ the contracts.", "options": ["copied", "was copying", "copies", "has copied"], "answer": 1, "why": "Action en cours (while) interrompue : prétérit continu." },
+        { "sentence": "We ___ any complaints about the product last month.", "options": ["did not receive", "did not received", "have not received", "not received"], "answer": 0, "why": "Last month : prétérit ; à la négative, did not + base (receive)." }
+      ]
+    },
+    {
+      "id": "present-perfect",
+      "title": "Le present perfect (et la différence avec le prétérit)",
+      "summary": "Relier le passé au présent : un bilan, une expérience, une durée qui continue.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Formation",
+          "body": "have / has + participe passé (worked, sent, written). La forme continue, have / has been + -ing, insiste sur la durée d'une activité qui continue.",
+          "table": {
+            "head": ["Forme", "Construction", "Exemple"],
+            "rows": [
+              ["Simple", "have / has + participe passé", "The company has opened three new stores."],
+              ["Négative", "have / has not + participe passé", "We have not received your payment yet."],
+              ["Interrogative", "Have / Has + sujet + participe ?", "Has the shipment arrived?"],
+              ["Continue", "have / has been + -ing", "She has been working here since 2016."]
+            ]
+          }
+        },
+        {
+          "title": "Trois emplois",
+          "points": [
+            "Une durée qui continue jusqu'à maintenant, avec for (une durée) ou since (un point de départ) : He has managed the team for five years / since 2019.",
+            "Un résultat ou un bilan visible maintenant, sans moment précis : Sales have doubled. (= elles sont maintenant le double)",
+            "Une expérience ou une action dans une période pas encore terminée : We have hired ten people this year. I have never visited Seoul."
+          ],
+          "examples": [
+            { "en": "Mr. Ito has worked for the firm since 2012.", "fr": "M. Ito travaille pour le cabinet depuis 2012.", "note": "Le français dit « travaille » ; l'anglais dit has worked, car l'action dure encore." },
+            { "en": "The team has just finished the audit.", "fr": "L'équipe vient de terminer l'audit.", "note": "Just + present perfect = venir de." },
+            { "en": "Have you already submitted your timesheet?", "fr": "As-tu déjà envoyé ta feuille de temps ?" }
+          ]
+        },
+        {
+          "title": "Present perfect ou prétérit ?",
+          "body": "Le prétérit situe l'action à un moment passé terminé et précis. Le present perfect la relie au présent, sans date précise. Dès qu'un repère passé daté apparaît (yesterday, in 2020, last week, ago), c'est le prétérit.",
+          "examples": [
+            { "en": "We have updated our privacy policy.", "fr": "Nous avons mis à jour notre politique de confidentialité.", "note": "Pas de date : le résultat compte maintenant." },
+            { "en": "We updated our privacy policy in March.", "fr": "Nous avons mis à jour notre politique de confidentialité en mars.", "note": "Moment précis passé : prétérit." }
+          ]
+        },
+        {
+          "title": "Les mots qui signalent le present perfect",
+          "points": [
+            "since, for, so far, to date, up to now, recently, lately, already, yet, just, ever, never, over the past / last three years, this year (pas encore fini)."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "She works here since 2019.", "right": "She has worked here since 2019.", "why": "Since + point de départ : present perfect, alors que le français utilise le présent." },
+        { "wrong": "I have seen him yesterday.", "right": "I saw him yesterday.", "why": "Yesterday est un repère passé précis : prétérit." },
+        { "wrong": "We have finished the project since two weeks.", "right": "We finished the project two weeks ago.", "why": "Since se construit avec un point de départ, pas une durée ; pour situer une action finie, ago + prétérit." }
+      ],
+      "toeic": "Since, for, so far, to date et over the past + durée sont les indices les plus testés : dès que tu les vois, cherche have / has + participe passé.",
+      "checks": [
+        { "sentence": "Over the past five years, the company ___ its workforce by 40 percent.", "options": ["increased", "has increased", "increases", "will increase"], "answer": 1, "why": "Over the past five years : période qui va jusqu'à maintenant, present perfect." },
+        { "sentence": "Ms. Novak ___ as head of procurement since last January.", "options": ["serves", "served", "has served", "is serving"], "answer": 2, "why": "Since + point de départ : present perfect." },
+        { "sentence": "The new software ___ in 2021 and is now used in every branch.", "options": ["has been introduced", "was introduced", "has introduced", "introduces"], "answer": 1, "why": "In 2021 est un repère passé précis : prétérit (au passif ici, le logiciel est introduit)." }
+      ]
+    },
+    {
+      "id": "past-perfect",
+      "title": "Le past perfect",
+      "summary": "Le passé dans le passé : ce qui s'était déjà produit avant un autre moment passé.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Formation et emploi",
+          "body": "had + participe passé, pour toutes les personnes. On l'emploie quand on raconte au passé et qu'une action est antérieure à une autre. Il correspond souvent au plus-que-parfait français (« j'avais fini »).",
+          "examples": [
+            { "en": "By the time we arrived, the meeting had already started.", "fr": "Quand nous sommes arrivés, la réunion avait déjà commencé.", "note": "La réunion a commencé avant notre arrivée." },
+            { "en": "She had worked in sales before she moved to marketing.", "fr": "Elle avait travaillé dans la vente avant de passer au marketing." },
+            { "en": "The client said he had not received the invoice.", "fr": "Le client a dit qu'il n'avait pas reçu la facture.", "note": "Discours rapporté : has not received devient had not received." }
+          ]
+        },
+        {
+          "title": "Les mots qui le signalent",
+          "points": [
+            "by the time + prétérit, before, after, already, when (antériorité), until then, prior to.",
+            "Le discours rapporté au passé : said that, explained that, confirmed that + had + participe.",
+            "La 3e forme du conditionnel : If we had known… (voir la fiche sur les conditionnelles)."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "When I got to the station, the train already left.", "right": "When I got to the station, the train had already left.", "why": "Le départ du train est antérieur à l'arrivée : past perfect." },
+        { "wrong": "By the time the inspector came, we have fixed the problem.", "right": "By the time the inspector came, we had fixed the problem.", "why": "By the time + prétérit appelle le past perfect dans l'autre proposition." }
+      ],
+      "toeic": "By the time + verbe au prétérit (arrived, came) annonce presque toujours had + participe passé dans le reste de la phrase.",
+      "checks": [
+        { "sentence": "By the time the new manager arrived, the team ___ the inventory.", "options": ["completes", "has completed", "had completed", "will complete"], "answer": 2, "why": "By the time + prétérit : l'action antérieure est au past perfect." },
+        { "sentence": "Mr. Diaz explained that he ___ the wrong address on the form.", "options": ["had written", "writes", "has write", "is writing"], "answer": 0, "why": "Discours rapporté au passé, action antérieure : had written." },
+        { "sentence": "The plant ___ production for two weeks before the repairs were finished.", "options": ["has stopped", "had stopped", "stops", "is stopping"], "answer": 1, "why": "Action antérieure à une autre action passée (were finished) : past perfect." }
+      ]
+    },
+    {
+      "id": "future",
+      "title": "Exprimer le futur",
+      "summary": "Will, be going to, présent continu ou présent simple : chaque forme a son usage.",
+      "level": "A2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Les quatre façons courantes",
+          "table": {
+            "head": ["Forme", "Emploi", "Exemple"],
+            "rows": [
+              ["will + base", "Décision prise sur le moment, promesse, prévision, fait futur", "I will send you the details tomorrow."],
+              ["be going to + base", "Intention déjà décidée, prévision fondée sur un indice", "We are going to hire two engineers."],
+              ["présent continu", "Rendez-vous ou projet organisé", "The CEO is visiting our plant next week."],
+              ["présent simple", "Horaire, programme officiel", "The conference starts on May 4."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The new branch will open in September.", "fr": "La nouvelle agence ouvrira en septembre." },
+            { "en": "Look at these figures: we are going to exceed our target.", "fr": "Regarde ces chiffres : nous allons dépasser notre objectif.", "note": "Prévision fondée sur un indice visible." },
+            { "en": "The flight departs at 7:30 tomorrow morning.", "fr": "Le vol part demain à 7 h 30.", "note": "Horaire officiel : présent simple." },
+            { "en": "Shall I book the meeting room for you?", "fr": "Veux-tu que je réserve la salle de réunion ?", "note": "Shall I… ? pour proposer son aide." }
+          ]
+        },
+        {
+          "title": "Les mots qui signalent le futur",
+          "points": [
+            "tomorrow, next week / month, soon, in two days, later this year, upcoming, by the end of the month (voir aussi le futur antérieur).",
+            "Après when, as soon as, before, after, until, once et if, on n'emploie pas will : le présent suffit (voir la fiche sur les subordonnées de temps)."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "I will to call you later.", "right": "I will call you later.", "why": "Après will, la base verbale sans to." },
+        { "wrong": "We will discuss it when the director will arrive.", "right": "We will discuss it when the director arrives.", "why": "Après when, présent au lieu de will." }
+      ],
+      "toeic": "Un repère futur (next quarter, tomorrow) dans une phrase principale appelle will + base. Mais si le trou suit when, once ou as soon as, cherche le présent.",
+      "checks": [
+        { "sentence": "The renovation work ___ next Monday and last about three weeks.", "options": ["began", "has begun", "will begin", "begins to"], "answer": 2, "why": "Next Monday : futur, will + base (begin), coordonné avec last." },
+        { "sentence": "According to the forecast, demand ___ to rise in the coming months.", "options": ["is going", "has gone", "went", "goes"], "answer": 0, "why": "Prévision fondée sur un indice (the forecast) : be going to." },
+        { "sentence": "The shuttle bus ___ the hotel every 20 minutes starting at 6 a.m.", "options": ["will leaving", "leaves", "is left", "leave"], "answer": 1, "why": "Horaire régulier : présent simple, avec -s après the shuttle bus." }
+      ]
+    },
+    {
+      "id": "future-perfect",
+      "title": "Futur continu et futur antérieur",
+      "summary": "Ce qui sera en cours à un moment futur, ou déjà terminé avant une échéance.",
+      "level": "B2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Le futur antérieur : will have + participe passé",
+          "body": "Il exprime une action qui sera terminée avant un moment futur. Le signal typique est by + date ou échéance (by Friday, by the end of the year, by the time + présent).",
+          "examples": [
+            { "en": "By the end of the year, we will have opened five new stores.", "fr": "D'ici la fin de l'année, nous aurons ouvert cinq nouveaux magasins." },
+            { "en": "The engineers will have finished the tests by Friday.", "fr": "Les ingénieurs auront terminé les essais d'ici vendredi." },
+            { "en": "By the time you read this, I will have left the office.", "fr": "Quand tu liras ceci, j'aurai quitté le bureau.", "note": "By the time + présent (read), puis futur antérieur." }
+          ]
+        },
+        {
+          "title": "Le futur continu : will be + -ing",
+          "body": "Il décrit une action qui sera en cours à un moment précis du futur, ou une chose qui se fera normalement, comme prévu.",
+          "examples": [
+            { "en": "This time next week, I will be flying to Singapore.", "fr": "La semaine prochaine à la même heure, je serai en vol pour Singapour." },
+            { "en": "Ms. Ruiz will be leading the training session on Tuesday.", "fr": "C'est Mme Ruiz qui animera la formation mardi." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "By next June, the company will open its tenth branch.", "right": "By next June, the company will have opened its tenth branch.", "why": "By + échéance future : l'action sera terminée avant, futur antérieur." },
+        { "wrong": "By the time the guests will arrive, we will have prepared the room.", "right": "By the time the guests arrive, we will have prepared the room.", "why": "Après by the time, le présent remplace will." }
+      ],
+      "toeic": "By + date future ou by the time + présent : cherche will have + participe passé parmi les options.",
+      "checks": [
+        { "sentence": "By the end of next month, the contractors ___ the new parking area.", "options": ["completed", "will have completed", "have completed", "complete"], "answer": 1, "why": "By + échéance future : futur antérieur." },
+        { "sentence": "At 10 a.m. tomorrow, Mr. Chen ___ his presentation to the investors.", "options": ["will be giving", "has given", "gave", "had given"], "answer": 0, "why": "Action en cours à un moment précis du futur : futur continu." },
+        { "sentence": "By the time the store ___ , all the shelves will have been restocked.", "options": ["will open", "opens", "opened", "has been opened"], "answer": 1, "why": "Après by the time, présent simple pour le futur." }
+      ]
+    },
+    {
+      "id": "time-clauses",
+      "title": "Les subordonnées de temps (when, as soon as, before…)",
+      "summary": "Après when, as soon as ou until, le futur se dit au présent : une règle très testée.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Dans une proposition qui commence par when, as soon as, once, before, after, until, by the time ou while, et qui parle du futur, on n'emploie pas will : on met le présent simple (ou le present perfect pour une action terminée). Le futur reste dans l'autre proposition. C'est différent du français, qui dit « quand il arrivera ».",
+          "table": {
+            "head": ["Conjonction", "Sens", "Exemple"],
+            "rows": [
+              ["when", "quand", "When the package arrives, we will inspect it."],
+              ["as soon as", "dès que", "I will call you as soon as I hear from them."],
+              ["once", "une fois que", "Once the contract is signed, work will begin."],
+              ["until", "jusqu'à ce que", "Please wait until your name is called."],
+              ["before / after", "avant que / après que", "Check the figures before you submit the report."],
+              ["by the time", "d'ici à ce que, quand", "By the time he retires, he will have worked here 30 years."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "We will send the invoice as soon as the goods have been delivered.", "fr": "Nous enverrons la facture dès que les marchandises auront été livrées.", "note": "Action terminée : present perfect (au passif ici)." },
+            { "en": "Once you register, you will receive a confirmation e-mail.", "fr": "Une fois inscrit, tu recevras un e-mail de confirmation." },
+            { "en": "The road will remain closed until the repairs are completed.", "fr": "La route restera fermée jusqu'à la fin des réparations." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "I will contact you when I will receive the results.", "right": "I will contact you when I receive the results.", "why": "Après when (futur), présent simple." },
+        { "wrong": "Once the manager will approve it, we can start.", "right": "Once the manager approves it, we can start.", "why": "Après once, présent simple." }
+      ],
+      "toeic": "Si le trou est juste après when, once, as soon as, until ou before et que la phrase parle du futur, élimine toutes les options avec will.",
+      "checks": [
+        { "sentence": "Please do not open the boxes until the inspector ___ them.", "options": ["will check", "checks", "checked", "checking"], "answer": 1, "why": "Après until, présent simple pour une action future." },
+        { "sentence": "As soon as the new system ___ installed, employees will receive training.", "options": ["will be", "is", "was", "being"], "answer": 1, "why": "Après as soon as, présent (ici le passif is installed)." },
+        { "sentence": "We ___ the results to all participants once the survey closes.", "options": ["sent", "send", "will send", "have sent"], "answer": 2, "why": "La proposition principale porte le futur : will send ; c'est la subordonnée (once…) qui est au présent." }
+      ]
+    },
+    {
+      "id": "irregular-verbs",
+      "title": "Les verbes irréguliers les plus utiles",
+      "summary": "Base, prétérit et participe passé des verbes irréguliers qu'on rencontre le plus au travail.",
+      "level": "A2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Pourquoi les connaître par cœur",
+          "body": "Le prétérit sert pour le passé simple ; le participe passé sert pour le present perfect (have + participe), le past perfect (had + participe) et le passif (be + participe). Si tu confonds les deux formes, tu te trompes de temps. Les verbes réguliers ont les deux en -ed ; les irréguliers ci-dessous doivent s'apprendre.",
+          "table": {
+            "head": ["Base", "Prétérit", "Participe passé", "Sens"],
+            "rows": [
+              ["be", "was / were", "been", "être"],
+              ["become", "became", "become", "devenir"],
+              ["begin", "began", "begun", "commencer"],
+              ["bring", "brought", "brought", "apporter"],
+              ["build", "built", "built", "construire"],
+              ["buy", "bought", "bought", "acheter"],
+              ["choose", "chose", "chosen", "choisir"],
+              ["come", "came", "come", "venir"],
+              ["cost", "cost", "cost", "coûter"],
+              ["cut", "cut", "cut", "couper, réduire"],
+              ["deal", "dealt", "dealt", "traiter"],
+              ["do", "did", "done", "faire"],
+              ["draw", "drew", "drawn", "dessiner, attirer"],
+              ["drive", "drove", "driven", "conduire"],
+              ["fall", "fell", "fallen", "tomber, baisser"],
+              ["feel", "felt", "felt", "ressentir"],
+              ["find", "found", "found", "trouver"],
+              ["forget", "forgot", "forgotten", "oublier"],
+              ["get", "got", "got / gotten", "obtenir, devenir"],
+              ["give", "gave", "given", "donner"],
+              ["go", "went", "gone", "aller"],
+              ["grow", "grew", "grown", "croître, cultiver"],
+              ["have", "had", "had", "avoir"],
+              ["hold", "held", "held", "tenir, organiser"],
+              ["keep", "kept", "kept", "garder"],
+              ["know", "knew", "known", "savoir, connaître"],
+              ["lead", "led", "led", "mener, diriger"],
+              ["leave", "left", "left", "partir, laisser"],
+              ["lend", "lent", "lent", "prêter"],
+              ["lose", "lost", "lost", "perdre"],
+              ["make", "made", "made", "faire, fabriquer"],
+              ["meet", "met", "met", "rencontrer"],
+              ["pay", "paid", "paid", "payer"],
+              ["put", "put", "put", "mettre"],
+              ["read", "read", "read", "lire"],
+              ["rise", "rose", "risen", "augmenter, se lever"],
+              ["run", "ran", "run", "courir, diriger"],
+              ["say", "said", "said", "dire"],
+              ["see", "saw", "seen", "voir"],
+              ["sell", "sold", "sold", "vendre"],
+              ["send", "sent", "sent", "envoyer"],
+              ["set", "set", "set", "fixer, régler"],
+              ["show", "showed", "shown", "montrer"],
+              ["speak", "spoke", "spoken", "parler"],
+              ["spend", "spent", "spent", "dépenser, passer (du temps)"],
+              ["take", "took", "taken", "prendre"],
+              ["teach", "taught", "taught", "enseigner"],
+              ["tell", "told", "told", "dire, raconter"],
+              ["think", "thought", "thought", "penser"],
+              ["understand", "understood", "understood", "comprendre"],
+              ["write", "wrote", "written", "écrire"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The company held its annual meeting in Chicago.", "fr": "L'entreprise a tenu son assemblée annuelle à Chicago.", "note": "Prétérit de hold." },
+            { "en": "Prices have risen sharply since January.", "fr": "Les prix ont fortement augmenté depuis janvier.", "note": "Participe de rise après have." },
+            { "en": "All applications must be sent by e-mail.", "fr": "Toutes les candidatures doivent être envoyées par e-mail.", "note": "Participe de send dans un passif." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The report was wrote by Ms. Hall.", "right": "The report was written by Ms. Hall.", "why": "Le passif demande le participe passé (written), pas le prétérit (wrote)." },
+        { "wrong": "Sales have rose this quarter.", "right": "Sales have risen this quarter.", "why": "Après have, participe passé : risen." }
+      ],
+      "toeic": "Quand deux options ne diffèrent que par wrote / written, began / begun ou rose / risen, regarde le mot avant le trou : have, had ou be appellent le participe passé.",
+      "checks": [
+        { "sentence": "The seminar has been ___ to the main auditorium.", "options": ["move", "moving", "moved", "moves"], "answer": 2, "why": "Has been + participe passé (passif au present perfect) : moved." },
+        { "sentence": "The new guidelines were ___ to all employees yesterday.", "options": ["gave", "given", "give", "giving"], "answer": 1, "why": "Were + participe passé : given." },
+        { "sentence": "Our sales team ___ a new record last quarter.", "options": ["set", "setted", "has set", "sets"], "answer": 0, "why": "Last quarter : prétérit ; set est invariable (set, set, set)." }
+      ]
+    }
+  ]
+}

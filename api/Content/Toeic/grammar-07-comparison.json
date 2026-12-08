@@ -1,0 +1,106 @@
+{
+  "id": "comparison",
+  "title": "Comparer",
+  "summary": "Comparatif, superlatif, égalité et proportion : former la bonne structure et repérer ses signaux.",
+  "sheets": [
+    {
+      "id": "comparatives",
+      "title": "Comparatif et superlatif",
+      "summary": "Cheaper than, more reliable than, the cheapest, the most reliable : la forme dépend de la longueur de l'adjectif.",
+      "level": "A2",
+      "skill": "comparison",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Formation",
+          "table": {
+            "head": ["Adjectif", "Comparatif", "Superlatif"],
+            "rows": [
+              ["court (1 syllabe) : cheap", "cheaper than", "the cheapest"],
+              ["en -y : easy, busy", "easier, busier than", "the easiest, the busiest"],
+              ["long (2 syllabes et plus) : reliable", "more reliable than", "the most reliable"],
+              ["infériorité", "less expensive than", "the least expensive"],
+              ["good / well", "better than", "the best"],
+              ["bad / badly", "worse than", "the worst"],
+              ["far", "farther / further than", "the farthest / furthest"],
+              ["many / much", "more than", "the most"],
+              ["few / little", "fewer / less than", "the fewest / the least"]
+            ]
+          }
+        },
+        {
+          "title": "Les signaux et les renforcements",
+          "points": [
+            "than appelle un comparatif ; the + … of / in / ever appelle un superlatif (the largest in the region, the best we have ever had).",
+            "Pour renforcer un comparatif : much, far, significantly, considerably, slightly, a little (much cheaper, significantly more efficient). Jamais very devant un comparatif.",
+            "Fewer + dénombrable pluriel (fewer complaints), less + indénombrable (less time).",
+            "One of the + superlatif + nom pluriel (one of the largest companies)."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The new model is considerably lighter than the old one.", "fr": "Le nouveau modèle est nettement plus léger que l'ancien." },
+            { "en": "This is the most efficient printer we have ever tested.", "fr": "C'est l'imprimante la plus efficace que nous ayons jamais testée." },
+            { "en": "We received fewer complaints this year than last year.", "fr": "Nous avons reçu moins de réclamations cette année que l'an dernier." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "This option is more cheaper.", "right": "This option is cheaper.", "why": "Un adjectif court prend -er, sans more." },
+        { "wrong": "Our service is very better than theirs.", "right": "Our service is much better than theirs.", "why": "Devant un comparatif : much / far, pas very." },
+        { "wrong": "It was the most good result of the year.", "right": "It was the best result of the year.", "why": "Superlatif irrégulier de good : the best." }
+      ],
+      "toeic": "Than dans la phrase = comparatif ; the + trou + in / of / ever = superlatif. Repère aussi les renforçateurs : much, far et significantly devant un comparatif.",
+      "checks": [
+        { "sentence": "The second quarter was ___ than the first, with sales up 12 percent.", "options": ["strong", "stronger", "strongest", "more strong"], "answer": 1, "why": "Than : comparatif ; strong est court, stronger." },
+        { "sentence": "Ms. Ahmed is one of the ___ consultants in the firm.", "options": ["more experienced", "most experienced", "experienceder", "much experienced"], "answer": 1, "why": "One of the + superlatif : most experienced." },
+        { "sentence": "The new process requires ___ paperwork than the previous one.", "options": ["fewer", "less", "least", "little"], "answer": 1, "why": "Paperwork est indénombrable, et than appelle un comparatif : less." }
+      ]
+    },
+    {
+      "id": "equality-proportion",
+      "title": "Égalité, différence et proportion : as… as, the more… the more",
+      "summary": "As efficient as, twice as fast as, the same as, the sooner the better.",
+      "level": "B1",
+      "skill": "comparison",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Les structures",
+          "table": {
+            "head": ["Structure", "Sens", "Exemple"],
+            "rows": [
+              ["as + adjectif / adverbe + as", "aussi… que", "The new tablet is as light as a notebook."],
+              ["not as / not so… as", "pas aussi… que", "The results were not as good as expected."],
+              ["twice / three times as… as", "deux / trois fois plus", "It is twice as fast as the old model."],
+              ["the same (+ nom) as", "le même que", "She has the same position as me."],
+              ["similar to / different from", "semblable à / différent de", "Our approach is different from theirs."],
+              ["the + comparatif, the + comparatif", "plus… plus…", "The sooner you apply, the better your chances."],
+              ["comparatif + and + comparatif", "de plus en plus", "Prices are getting higher and higher."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Please reply as soon as possible.", "fr": "Merci de répondre dès que possible.", "note": "As + adverbe + as possible." },
+            { "en": "The more customers we serve, the more staff we need.", "fr": "Plus nous servons de clients, plus il nous faut de personnel." },
+            { "en": "Online orders are becoming more and more popular.", "fr": "Les commandes en ligne sont de plus en plus populaires." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The hotel is as expensive than the other one.", "right": "The hotel is as expensive as the other one.", "why": "As… as, jamais as… than." },
+        { "wrong": "The more you practice, the most you improve.", "right": "The more you practice, the more you improve.", "why": "Deux comparatifs : the more… the more." },
+        { "wrong": "Our policy is different than the one at headquarters.", "right": "Our policy is different from the one at headquarters.", "why": "En anglais soigné : different from." }
+      ],
+      "toeic": "Un as avant le trou appelle as après l'adjectif ; the + comparatif en début de phrase appelle une seconde partie the + comparatif.",
+      "checks": [
+        { "sentence": "The new branch is almost as ___ as our headquarters.", "options": ["larger", "large", "largest", "largely"], "answer": 1, "why": "As + adjectif de base + as." },
+        { "sentence": "The earlier you register, ___ the registration fee will be.", "options": ["lower", "the lower", "the lowest", "low"], "answer": 1, "why": "The + comparatif, the + comparatif." },
+        { "sentence": "The design of the new logo is very similar ___ the old one.", "options": ["than", "as", "to", "from"], "answer": 2, "why": "Similar to." }
+      ]
+    }
+  ]
+}

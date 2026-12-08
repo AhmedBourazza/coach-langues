@@ -1,0 +1,156 @@
+{
+  "id": "words",
+  "title": "Pièges de vocabulaire",
+  "summary": "Faux amis, mots qui se ressemblent et verbes à particule : les erreurs de sens les plus fréquentes.",
+  "sheets": [
+    {
+      "id": "false-friends",
+      "title": "Les faux amis du français",
+      "summary": "Actually, eventually, library, to attend : des mots qui ressemblent au français mais n'ont pas le même sens.",
+      "level": "B1",
+      "skill": "vocabulary",
+      "lessons": ["l-p5-vocab"],
+      "sections": [
+        {
+          "title": "Les plus fréquents en contexte professionnel",
+          "table": {
+            "head": ["Mot anglais", "Sens réel", "Pour dire le mot français, on dit"],
+            "rows": [
+              ["actually", "en fait, en réalité", "currently, at present (actuellement)"],
+              ["eventually", "finalement, à terme", "possibly, if necessary (éventuellement)"],
+              ["to attend", "assister à, participer à", "to wait for (attendre)"],
+              ["to assist", "aider", "to attend (assister à)"],
+              ["a library", "une bibliothèque", "a bookstore (une librairie)"],
+              ["a résumé (US)", "un CV", "a summary (un résumé)"],
+              ["a lecture", "un exposé, une conférence", "reading (une lecture)"],
+              ["sensible", "raisonnable, sensé", "sensitive (sensible)"],
+              ["to realize", "se rendre compte", "to carry out, to achieve (réaliser)"],
+              ["a commission", "une commission (sur une vente)", "a committee (une commission, un comité)"],
+              ["to control", "maîtriser, diriger", "to check, to inspect (contrôler)"],
+              ["a coin", "une pièce de monnaie", "a corner (un coin)"],
+              ["a journey", "un trajet, un voyage", "a day (une journée)"],
+              ["to pretend", "faire semblant", "to claim (prétendre)"],
+              ["delay", "un retard", "a deadline (un délai à respecter)"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "More than 500 people attended the conference.", "fr": "Plus de 500 personnes ont assisté à la conférence." },
+            { "en": "The project was eventually approved after three revisions.", "fr": "Le projet a finalement été approuvé après trois révisions." },
+            { "en": "Please send your résumé and a cover letter.", "fr": "Merci d'envoyer ton CV et une lettre de motivation." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Actually, our company employs 200 people. (= actuellement)", "right": "Currently, our company employs 200 people.", "why": "Actually signifie « en fait » ; actuellement se dit currently." },
+        { "wrong": "I assisted to the meeting.", "right": "I attended the meeting.", "why": "Assister à une réunion : attend (sans préposition)." }
+      ],
+      "toeic": "Dans les questions de vocabulaire, le faux ami est souvent placé exprès parmi les options : vérifie le sens en anglais, pas la ressemblance avec le français.",
+      "checks": [
+        { "sentence": "All managers are required to ___ the annual safety workshop.", "options": ["assist", "attend", "wait", "follow up"], "answer": 1, "why": "Assister à un atelier : attend." },
+        { "sentence": "The shop is ___ closed for renovation but will reopen next month.", "options": ["actually", "currently", "eventually", "lately"], "answer": 1, "why": "En ce moment : currently (actually = en fait)." },
+        { "sentence": "After months of negotiation, the two firms ___ reached an agreement.", "options": ["eventually", "possibly", "actually", "currently"], "answer": 0, "why": "Finalement, au bout du compte : eventually." }
+      ]
+    },
+    {
+      "id": "confusing-words",
+      "title": "Les mots qu'on confond : rise / raise, say / tell, make / do…",
+      "summary": "Des paires proches par la forme ou le sens, qui ne se construisent pas de la même façon.",
+      "level": "B1",
+      "skill": "vocabulary",
+      "lessons": ["l-p5-vocab"],
+      "sections": [
+        {
+          "title": "Les paires essentielles",
+          "table": {
+            "head": ["Paire", "Différence", "Exemples"],
+            "rows": [
+              ["rise / raise", "rise (rose, risen) sans complément ; raise (raised) + complément", "Prices rose. The company raised its prices."],
+              ["say / tell", "say + chose (say that) ; tell + personne", "She said that… / She told me that…"],
+              ["make / do", "make : fabriquer, produire (make a decision, a profit) ; do : activité, tâche (do business, research)", "make an offer, do your best"],
+              ["borrow / lend", "borrow : emprunter (from) ; lend : prêter (to)", "Can I borrow your pen? / Can you lend me your pen?"],
+              ["affect / effect", "affect : verbe (influencer) ; effect : nom (l'effet)", "The strike affected sales. / It had an effect on sales."],
+              ["lose / loose", "lose : perdre ; loose : desserré, ample", "Don't lose the receipt."],
+              ["economic / economical", "economic : de l'économie ; economical : économe, peu coûteux", "economic growth / an economical car"],
+              ["remind / remember", "remind : rappeler à quelqu'un ; remember : se souvenir", "Remind me to call him."],
+              ["fit / suit", "fit : bonne taille ; suit : convenir, aller bien", "The time suits me."],
+              ["advice / advise", "advice : nom indénombrable ; advise : verbe", "Thank you for your advice. / We advise you to wait."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The board raised the dividend by 5 percent.", "fr": "Le conseil a relevé le dividende de 5 %." },
+            { "en": "Could you remind the team about the deadline?", "fr": "Pourrais-tu rappeler la date limite à l'équipe ?" },
+            { "en": "The bank lent us the money we needed.", "fr": "La banque nous a prêté l'argent dont nous avions besoin." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The company rose its prices.", "right": "The company raised its prices.", "why": "Avec un complément (its prices) : raise." },
+        { "wrong": "He said me that the order was ready.", "right": "He told me that the order was ready.", "why": "Avec une personne en complément : tell." },
+        { "wrong": "We must do a decision today.", "right": "We must make a decision today.", "why": "Prendre une décision : make a decision." }
+      ],
+      "toeic": "Regarde s'il y a un complément après le trou : raise, lend, tell et affect en ont un ; rise et effect (nom) n'en ont pas.",
+      "checks": [
+        { "sentence": "Fuel prices have ___ sharply over the past month.", "options": ["raised", "risen", "rose", "rised"], "answer": 1, "why": "Pas de complément : rise ; après have, participe risen." },
+        { "sentence": "Ms. Park ___ the committee that the budget had been approved.", "options": ["said", "told", "spoke", "talked"], "answer": 1, "why": "Personne en complément (the committee) : told." },
+        { "sentence": "The new regulations will ___ small businesses the most.", "options": ["effect", "affect", "effective", "affection"], "answer": 1, "why": "Verbe (influencer) : affect." }
+      ]
+    },
+    {
+      "id": "phrasal-verbs",
+      "title": "Les verbes à particule du monde du travail",
+      "summary": "Set up, carry out, put off, fill out : un verbe + une particule, un sens souvent nouveau.",
+      "level": "B2",
+      "skill": "vocabulary",
+      "lessons": ["l-p5-vocab", "l-p3-detail"],
+      "sections": [
+        {
+          "title": "Les plus utiles",
+          "table": {
+            "head": ["Verbe", "Sens", "Exemple"],
+            "rows": [
+              ["carry out", "réaliser, effectuer", "We carried out a customer survey."],
+              ["set up", "créer, installer", "She set up her own company in 2020."],
+              ["put off", "reporter", "The launch has been put off until May."],
+              ["call off", "annuler", "The meeting was called off."],
+              ["fill out / fill in", "remplir (un formulaire)", "Please fill out this form."],
+              ["look into", "examiner, étudier", "We will look into your complaint."],
+              ["go over", "passer en revue", "Let's go over the figures."],
+              ["take over", "reprendre, prendre la direction", "Mr. Lin will take over the project."],
+              ["turn down", "refuser", "They turned down our offer."],
+              ["run out of", "manquer de, être à court de", "We have run out of paper."],
+              ["follow up (on)", "relancer, assurer le suivi", "I'll follow up on your request."],
+              ["hand in", "remettre, rendre", "Hand in your report by Friday."],
+              ["figure out", "comprendre, trouver", "We need to figure out the cause."],
+              ["get back to", "revenir vers, recontacter", "I'll get back to you tomorrow."],
+              ["sign up (for)", "s'inscrire", "Sign up for the newsletter."]
+            ]
+          }
+        },
+        {
+          "title": "Place du complément",
+          "points": [
+            "Avec un nom, la particule peut se placer avant ou après le complément : fill out the form / fill the form out.",
+            "Avec un pronom, la particule se place obligatoirement après : fill it out (jamais fill out it).",
+            "Certains verbes sont inséparables : look into the matter, run out of time, get back to you."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Please fill out it before Monday.", "right": "Please fill it out before Monday.", "why": "Avec un pronom, la particule va après." },
+        { "wrong": "The event was called up because of the storm.", "right": "The event was called off because of the storm.", "why": "Annuler : call off." }
+      ],
+      "toeic": "En Part 3 et 4, l'action suivante est souvent dite avec un verbe à particule (I'll look into it, Let me follow up), et l'option correcte la reformule (investigate, contact again).",
+      "checks": [
+        { "sentence": "The opening ceremony has been ___ until next week due to bad weather.", "options": ["put off", "set up", "carried out", "turned down"], "answer": 0, "why": "Reporter : put off." },
+        { "sentence": "Our technicians will ___ the cause of the network failure.", "options": ["look into", "run out of", "hand in", "sign up"], "answer": 0, "why": "Examiner, enquêter : look into." },
+        { "sentence": "The printer has ___ toner, so please order a new cartridge.", "options": ["run out of", "taken over", "filled out", "called off"], "answer": 0, "why": "Être à court de : run out of." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "id": "linking",
+  "title": "Relier les idées",
+  "summary": "Connecteurs logiques, conjonctions ou prépositions, paires corrélatives et prépositions de temps et de lieu.",
+  "sheets": [
+    {
+      "id": "connectors",
+      "title": "Les connecteurs logiques : cause, conséquence, opposition, ajout",
+      "summary": "Because ou because of, although ou despite, however ou but : le sens et la construction comptent.",
+      "level": "B1",
+      "skill": "connector",
+      "lessons": ["l-p5-links", "l-p6"],
+      "sections": [
+        {
+          "title": "Le piège principal : conjonction, préposition ou adverbe",
+          "body": "Pour un même sens, l'anglais a souvent trois outils. Une conjonction est suivie d'une proposition complète (sujet + verbe). Une préposition est suivie d'un nom ou d'un -ing. Un adverbe de liaison relie deux phrases et se place après un point ou un point-virgule, suivi d'une virgule.",
+          "table": {
+            "head": ["Sens", "Conjonction (+ sujet + verbe)", "Préposition (+ nom / -ing)", "Adverbe (; … ,)"],
+            "rows": [
+              ["cause", "because, since, as", "because of, due to, owing to", "—"],
+              ["opposition", "although, even though, while, whereas", "despite, in spite of", "however, nevertheless"],
+              ["conséquence", "so, so that", "—", "therefore, as a result, consequently, thus"],
+              ["ajout", "and", "in addition to, besides, as well as", "moreover, furthermore, in addition, also"],
+              ["but (objectif)", "so that, in order that", "in order to, so as to (+ base)", "—"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The flight was delayed because of heavy fog.", "fr": "Le vol a été retardé à cause d'un épais brouillard.", "note": "Because of + nom." },
+            { "en": "Although the budget was tight, the project succeeded.", "fr": "Bien que le budget ait été serré, le projet a réussi.", "note": "Although + sujet + verbe." },
+            { "en": "Despite the rain, the outdoor event went ahead.", "fr": "Malgré la pluie, l'événement en plein air a eu lieu.", "note": "Despite + nom, sans of." },
+            { "en": "Sales rose sharply; as a result, we hired ten new staff.", "fr": "Les ventes ont fortement augmenté ; nous avons donc recruté dix personnes." },
+            { "en": "The office will close early so that staff can attend the ceremony.", "fr": "Le bureau fermera tôt pour que le personnel puisse assister à la cérémonie." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Because the strike, the shipment is late.", "right": "Because of the strike, the shipment is late.", "why": "Devant un nom seul : because of." },
+        { "wrong": "Despite of the cost, we chose the premium plan.", "right": "Despite the cost, we chose the premium plan.", "why": "Despite s'emploie sans of (in spite of, lui, prend of)." },
+        { "wrong": "Although the price was high, but we bought it.", "right": "Although the price was high, we bought it.", "why": "Although et but ne se cumulent pas." }
+      ],
+      "toeic": "Regarde ce qui suit le trou : un nom ou -ing appelle une préposition (despite, due to) ; sujet + verbe appelle une conjonction (although, because). Puis vérifie le sens : cause, opposition ou conséquence.",
+      "checks": [
+        { "sentence": "___ the high demand, the product sold out within a week.", "options": ["Because", "Due to", "Although", "Therefore"], "answer": 1, "why": "Suivi d'un nom (the high demand) et sens de cause : due to." },
+        { "sentence": "___ the hotel is far from downtown, it is very popular with business travelers.", "options": ["Despite", "However", "Although", "Because of"], "answer": 2, "why": "Opposition suivie de sujet + verbe : although." },
+        { "sentence": "The software update failed. ___, all users must reinstall the application.", "options": ["Consequently", "Although", "Despite", "Because"], "answer": 0, "why": "Adverbe de conséquence entre deux phrases : consequently." }
+      ]
+    },
+    {
+      "id": "time-condition-connectors",
+      "title": "Temps et condition : while ou during, until ou by, unless…",
+      "summary": "Les paires de connecteurs qu'on confond le plus souvent.",
+      "level": "B1",
+      "skill": "connector",
+      "lessons": ["l-p5-links", "l-p6"],
+      "sections": [
+        {
+          "title": "Les paires à distinguer",
+          "table": {
+            "head": ["Mot", "Construction et sens", "Exemple"],
+            "rows": [
+              ["while", "conjonction + sujet + verbe (pendant que)", "While you were out, a client called."],
+              ["during", "préposition + nom (pendant)", "Please silence your phone during the meeting."],
+              ["for", "+ durée (pendant, depuis)", "The store will close for two weeks."],
+              ["until / till", "jusqu'à (l'action continue jusqu'à ce moment)", "The office is open until 6 p.m."],
+              ["by", "au plus tard (avant une échéance)", "Please submit the form by Friday."],
+              ["unless", "à moins que, sauf si (= if not)", "Unless we receive payment, the order will not ship."],
+              ["as long as / provided that", "à condition que", "You can work from home as long as you are reachable."],
+              ["in case", "au cas où (précaution)", "Take an umbrella in case it rains."],
+              ["whether… or not", "que… ou non", "The event will take place whether it rains or not."],
+              ["once / as soon as", "une fois que, dès que (+ présent pour le futur)", "Once you log in, you will see your dashboard."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The road will be closed until the end of the month.", "fr": "La route sera fermée jusqu'à la fin du mois." },
+            { "en": "The renovations must be finished by the end of the month.", "fr": "Les rénovations doivent être terminées d'ici la fin du mois." },
+            { "en": "Several employees were promoted during the past year.", "fr": "Plusieurs employés ont été promus au cours de l'année écoulée." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "During I was in Tokyo, I met the distributor.", "right": "While I was in Tokyo, I met the distributor.", "why": "Devant sujet + verbe : while." },
+        { "wrong": "Please reply until Monday.", "right": "Please reply by Monday.", "why": "Échéance (au plus tard) : by ; until indique une action qui dure jusqu'à ce moment." },
+        { "wrong": "Unless you don't book, you won't get a seat.", "right": "Unless you book, you won't get a seat.", "why": "Unless contient déjà la négation." }
+      ],
+      "toeic": "By + date = échéance (submit, complete, return… by) ; until + date = état qui dure (open, closed, valid… until). During + nom, while + sujet + verbe.",
+      "checks": [
+        { "sentence": "All reimbursement requests must be received ___ March 31.", "options": ["until", "by", "during", "while"], "answer": 1, "why": "Échéance à respecter : by." },
+        { "sentence": "Visitors are not allowed in the lab ___ the safety inspection.", "options": ["while", "during", "unless", "until that"], "answer": 1, "why": "Suivi d'un nom (the safety inspection) : during." },
+        { "sentence": "The discount is not valid ___ you present your membership card.", "options": ["unless", "despite", "during", "so that"], "answer": 0, "why": "Sauf si (= if not) : unless." }
+      ]
+    },
+    {
+      "id": "correlatives",
+      "title": "Les paires : both… and, either… or, neither… nor, not only… but also",
+      "summary": "Ces connecteurs vont par deux : repérer le premier permet de trouver le second.",
+      "level": "B1",
+      "skill": "connector",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Les paires et leur sens",
+          "table": {
+            "head": ["Paire", "Sens", "Exemple"],
+            "rows": [
+              ["both A and B", "à la fois A et B", "The job requires both creativity and precision."],
+              ["either A or B", "soit A soit B", "You can pay either by card or by transfer."],
+              ["neither A nor B", "ni A ni B", "Neither the manager nor her assistant was available."],
+              ["not only A but (also) B", "non seulement A mais aussi B", "The app is not only fast but also secure."],
+              ["whether A or B", "que ce soit A ou B", "Whether you travel by train or by car, allow extra time."],
+              ["so + adjectif + that / such a + nom + that", "si… que / un tel… que", "The demand was so high that we ran out of stock."]
+            ]
+          }
+        },
+        {
+          "title": "Les règles",
+          "points": [
+            "La paire est fixe : both va avec and, either avec or, neither avec nor. Jamais both… or ni neither… or.",
+            "Les deux éléments ont la même nature : by card or by transfer (deux compléments), fast but also secure (deux adjectifs).",
+            "Avec either… or et neither… nor, le verbe s'accorde avec l'élément le plus proche."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Both the CEO or the CFO will speak.", "right": "Both the CEO and the CFO will speak.", "why": "Both va avec and." },
+        { "wrong": "Neither the hotel or the restaurant accepts cash.", "right": "Neither the hotel nor the restaurant accepts cash.", "why": "Neither va avec nor." },
+        { "wrong": "It was such expensive that we cancelled.", "right": "It was so expensive that we cancelled.", "why": "So + adjectif ; such a + (adjectif) + nom." }
+      ],
+      "toeic": "Si la phrase contient déjà both, either, neither ou not only, le trou est très souvent son partenaire : and, or, nor, but also.",
+      "checks": [
+        { "sentence": "Applicants must have both a degree in finance ___ three years of experience.", "options": ["or", "and", "nor", "but"], "answer": 1, "why": "Both… and." },
+        { "sentence": "The package can be delivered either to your home ___ to a pickup point.", "options": ["and", "nor", "or", "but"], "answer": 2, "why": "Either… or." },
+        { "sentence": "The new procedure is not only faster ___ less expensive.", "options": ["and also", "but also", "or also", "as well"], "answer": 1, "why": "Not only… but also." }
+      ]
+    },
+    {
+      "id": "prepositions-time-place",
+      "title": "Prépositions de temps et de lieu : in, on, at…",
+      "summary": "At 9 a.m., on Monday, in March ; at the desk, on the shelf, in the room.",
+      "level": "A2",
+      "skill": "connector",
+      "lessons": ["l-p5-links", "l-p1"],
+      "sections": [
+        {
+          "title": "Le temps",
+          "table": {
+            "head": ["Préposition", "Emploi", "Exemples"],
+            "rows": [
+              ["at", "heure, moment précis", "at 9 a.m., at noon, at the end of the day, at the weekend (britannique)"],
+              ["on", "jour, date", "on Monday, on May 5, on the first day, on weekdays"],
+              ["in", "mois, année, saison, partie de la journée, délai", "in March, in 2025, in the morning, in two weeks (= dans deux semaines)"],
+              ["within", "en moins de, dans un délai de", "within 30 days of purchase"],
+              ["for / since", "durée / point de départ", "for three years / since 2020"],
+              ["from… to / through", "de… à", "from Monday through Friday"]
+            ]
+          }
+        },
+        {
+          "title": "Le lieu",
+          "table": {
+            "head": ["Préposition", "Emploi", "Exemples"],
+            "rows": [
+              ["at", "point précis, adresse, événement", "at the reception desk, at 25 Main Street, at the conference"],
+              ["on", "surface, ligne, étage", "on the wall, on the third floor, on the left"],
+              ["in", "intérieur, ville, pays", "in the office, in Tokyo, in the drawer"],
+              ["next to / beside", "à côté de", "next to the printer"],
+              ["across from / opposite", "en face de", "across from the bank"],
+              ["along", "le long de", "along the river"],
+              ["throughout", "dans tout(e)", "throughout the building"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The seminar starts at 10 a.m. on Tuesday, March 4.", "fr": "Le séminaire commence le mardi 4 mars à 10 h." },
+            { "en": "Refunds are issued within 14 business days.", "fr": "Les remboursements sont effectués sous 14 jours ouvrés." },
+            { "en": "Some boxes have been stacked on the floor next to the shelves.", "fr": "Des cartons ont été empilés par terre à côté des étagères.", "note": "Description typique de la Part 1." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The meeting is in Monday.", "right": "The meeting is on Monday.", "why": "Jour : on." },
+        { "wrong": "Our office is in the fifth floor.", "right": "Our office is on the fifth floor.", "why": "Étage : on." },
+        { "wrong": "Please reply in the next 48 hours at the latest.", "right": "Please reply within the next 48 hours.", "why": "Délai maximal : within." }
+      ],
+      "toeic": "Les dates et délais sont très testés : on + jour, in + mois, at + heure, within + délai maximal.",
+      "checks": [
+        { "sentence": "The store will be closed ___ July 4 for the national holiday.", "options": ["in", "at", "on", "during"], "answer": 2, "why": "Date précise : on." },
+        { "sentence": "Customers may return any item ___ 30 days of purchase.", "options": ["within", "since", "at", "on"], "answer": 0, "why": "Délai maximal : within." },
+        { "sentence": "The accounting department is located ___ the second floor.", "options": ["at", "in", "on", "by"], "answer": 2, "why": "Étage : on." }
+      ]
+    },
+    {
+      "id": "dependent-prepositions",
+      "title": "La préposition qui suit un verbe, un adjectif ou un nom",
+      "summary": "Responsible for, comply with, depend on, interest in : des associations fixes à apprendre.",
+      "level": "B2",
+      "skill": "connector",
+      "lessons": ["l-p5-links", "l-p5-vocab"],
+      "sections": [
+        {
+          "title": "Verbe + préposition",
+          "table": {
+            "head": ["Expression", "Sens", "Exemple"],
+            "rows": [
+              ["apply for / apply to", "postuler à / s'appliquer à", "She applied for the position."],
+              ["comply with", "se conformer à", "All products comply with safety standards."],
+              ["depend on / rely on", "dépendre de / compter sur", "Prices depend on the season."],
+              ["focus on / concentrate on", "se concentrer sur", "We will focus on customer service."],
+              ["participate in", "participer à", "Over 200 firms participated in the fair."],
+              ["respond to / reply to", "répondre à", "Please respond to this e-mail."],
+              ["result in / result from", "entraîner / résulter de", "The merger resulted in job cuts."],
+              ["specialize in", "se spécialiser dans", "The firm specializes in tax law."],
+              ["account for", "représenter, expliquer", "Exports account for 40% of sales."],
+              ["inquire about", "se renseigner sur", "Many callers inquired about the sale."]
+            ]
+          }
+        },
+        {
+          "title": "Adjectif ou nom + préposition",
+          "table": {
+            "head": ["Expression", "Sens", "Exemple"],
+            "rows": [
+              ["responsible for", "responsable de", "He is responsible for hiring."],
+              ["eligible for", "admissible à", "Staff are eligible for a bonus."],
+              ["familiar with", "familier de", "Are you familiar with this software?"],
+              ["aware of", "conscient de", "We are aware of the issue."],
+              ["interested in / interest in", "intéressé par / intérêt pour", "There is strong interest in the product."],
+              ["satisfied with", "satisfait de", "Clients were satisfied with the results."],
+              ["an increase in / a decrease in", "une hausse / baisse de", "an increase in sales"],
+              ["a demand for / a need for", "une demande de / un besoin de", "a growing demand for electric cars"],
+              ["a solution to / a reason for", "une solution à / une raison de", "a solution to the problem"]
+            ]
+          }
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The new model complies to all regulations.", "right": "The new model complies with all regulations.", "why": "Comply with." },
+        { "wrong": "He is responsible of the budget.", "right": "He is responsible for the budget.", "why": "Responsible for (et non of, calque du français)." },
+        { "wrong": "There has been an increase of 10% on prices.", "right": "There has been a 10% increase in prices.", "why": "An increase in + ce qui augmente ; of + le montant (an increase of 10%)." }
+      ],
+      "toeic": "Quand le trou est juste après un verbe ou un adjectif courant et que les options sont quatre prépositions, la réponse est une association fixe : apprends-les par groupes.",
+      "checks": [
+        { "sentence": "Only full-time employees are eligible ___ the health insurance plan.", "options": ["to", "for", "of", "with"], "answer": 1, "why": "Eligible for." },
+        { "sentence": "All contractors must comply ___ the site safety rules.", "options": ["with", "to", "at", "on"], "answer": 0, "why": "Comply with." },
+        { "sentence": "Online sales now account ___ more than half of our revenue.", "options": ["of", "to", "for", "in"], "answer": 2, "why": "Account for = représenter." }
+      ]
+    }
+  ]
+}

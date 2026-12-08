@@ -1,0 +1,199 @@
+{
+  "id": "pronouns",
+  "title": "Pronoms et déterminants",
+  "summary": "Pronoms personnels, possessifs et relatifs, quantifieurs, articles : choisir le petit mot exact.",
+  "sheets": [
+    {
+      "id": "personal-pronouns",
+      "title": "Pronoms personnels, possessifs et réfléchis",
+      "summary": "They, them, their, theirs, themselves : une seule case de ce tableau convient à chaque place.",
+      "level": "A2",
+      "skill": "pronoun",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Le tableau complet",
+          "table": {
+            "head": ["Sujet", "Complément", "Déterminant possessif", "Pronom possessif", "Réfléchi"],
+            "rows": [
+              ["I", "me", "my", "mine", "myself"],
+              ["you", "you", "your", "yours", "yourself / yourselves"],
+              ["he", "him", "his", "his", "himself"],
+              ["she", "her", "her", "hers", "herself"],
+              ["it", "it", "its", "—", "itself"],
+              ["we", "us", "our", "ours", "ourselves"],
+              ["they", "them", "their", "theirs", "themselves"]
+            ]
+          }
+        },
+        {
+          "title": "Quelle colonne choisir",
+          "points": [
+            "Sujet : devant le verbe (They signed the contract).",
+            "Complément : après un verbe ou une préposition (Please send it to them).",
+            "Déterminant possessif : devant un nom (their contract, its logo). Its sans apostrophe ; it's = it is.",
+            "Pronom possessif : seul, à la place de déterminant + nom (This desk is mine ; Our offer is cheaper than theirs).",
+            "Réfléchi : quand sujet et complément sont la même personne (She introduced herself), ou pour insister (The CEO himself answered). By + réfléchi = seul, sans aide (He fixed it by himself).",
+            "Each other / one another : réciproque (The two teams help each other)."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The company changed its name last year.", "fr": "L'entreprise a changé de nom l'an dernier.", "note": "Its (possessif), pas it's." },
+            { "en": "If you have forgotten your badge, you can borrow mine.", "fr": "Si tu as oublié ton badge, tu peux emprunter le mien." },
+            { "en": "Ms. Ward prepared the entire report herself.", "fr": "Mme Ward a préparé tout le rapport elle-même." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The firm announced it's quarterly results.", "right": "The firm announced its quarterly results.", "why": "Devant un nom, le possessif its (it's = it is)." },
+        { "wrong": "Please contact Mr. Lee or myself.", "right": "Please contact Mr. Lee or me.", "why": "Complément sans retour sur le sujet : me, pas myself." },
+        { "wrong": "The decision is their.", "right": "The decision is theirs.", "why": "Pronom seul, sans nom après : theirs." }
+      ],
+      "toeic": "Regarde ce qui suit le trou : un nom appelle my / your / their / its ; un verbe appelle un sujet ; la fin de phrase ou une préposition avant appelle un complément ou un pronom possessif.",
+      "checks": [
+        { "sentence": "Employees must keep ___ passwords confidential.", "options": ["they", "them", "their", "theirs"], "answer": 2, "why": "Devant le nom passwords : déterminant possessif their." },
+        { "sentence": "Mr. Kato redesigned the website ___ instead of hiring an agency.", "options": ["him", "his", "himself", "he"], "answer": 2, "why": "Insistance / sans aide : himself." },
+        { "sentence": "Our prices are lower than ___, and our delivery is faster.", "options": ["their", "theirs", "them", "they"], "answer": 1, "why": "Pronom possessif seul (= their prices) : theirs." }
+      ]
+    },
+    {
+      "id": "relative-pronouns",
+      "title": "Les pronoms relatifs : who, which, that, whose…",
+      "summary": "Relier deux idées dans une phrase avec le bon relatif selon l'antécédent et sa fonction.",
+      "level": "B1",
+      "skill": "pronoun",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Le choix du relatif",
+          "table": {
+            "head": ["Relatif", "Emploi", "Exemple"],
+            "rows": [
+              ["who", "personne, sujet (ou complément à l'oral)", "The engineer who designed the bridge…"],
+              ["whom", "personne, complément (soutenu), après préposition", "The client to whom I spoke…"],
+              ["which", "chose ou animal", "The laptop which I ordered…"],
+              ["that", "personne ou chose, relative essentielle seulement", "The report that you requested…"],
+              ["whose", "possession (dont le / la)", "The supplier whose prices are lowest…"],
+              ["where", "lieu", "The hotel where we stayed…"],
+              ["when", "moment", "The day when the store opened…"],
+              ["what", "ce que / ce qui (sans antécédent)", "This is exactly what we need."]
+            ]
+          }
+        },
+        {
+          "title": "Relative essentielle ou explicative",
+          "body": "Une relative essentielle identifie de qui ou de quoi on parle : pas de virgules, that possible. Une relative explicative ajoute une information sur un nom déjà identifié : entre virgules, et that est interdit (on emploie who ou which). Le relatif complément peut être omis dans une relative essentielle (The report you requested is ready).",
+          "examples": [
+            { "en": "Employees who work night shifts receive a bonus.", "fr": "Les employés qui travaillent de nuit reçoivent une prime.", "note": "Essentielle : seuls ces employés-là." },
+            { "en": "Our CEO, who joined in 2015, will retire next year.", "fr": "Notre PDG, qui nous a rejoints en 2015, prendra sa retraite l'an prochain.", "note": "Explicative, entre virgules : pas de that." },
+            { "en": "We chose the supplier whose offer was the most flexible.", "fr": "Nous avons choisi le fournisseur dont l'offre était la plus souple." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The manager which hired me has left.", "right": "The manager who hired me has left.", "why": "Pour une personne : who (ou that)." },
+        { "wrong": "Our new office, that is downtown, opens Monday.", "right": "Our new office, which is downtown, opens Monday.", "why": "Relative entre virgules : which, jamais that." },
+        { "wrong": "The company who's products we sell is French.", "right": "The company whose products we sell is French.", "why": "Possession : whose (who's = who is)." }
+      ],
+      "toeic": "Regarde le nom avant le trou (personne ou chose) et ce qui suit : un nom juste après le trou appelle whose ; un verbe appelle who / which / that ; un lieu appelle where.",
+      "checks": [
+        { "sentence": "Candidates ___ applications are incomplete will be contacted by e-mail.", "options": ["who", "whose", "which", "whom"], "answer": 1, "why": "Les candidatures des candidats : possession, whose + nom." },
+        { "sentence": "The conference center, ___ was renovated last year, can host 2,000 guests.", "options": ["that", "who", "which", "where"], "answer": 2, "why": "Chose, relative explicative entre virgules : which." },
+        { "sentence": "Please forward the e-mail to the colleague ___ is in charge of payroll.", "options": ["who", "which", "whom", "whose"], "answer": 0, "why": "Personne, sujet du verbe is : who." }
+      ]
+    },
+    {
+      "id": "quantifiers",
+      "title": "Quantifieurs : much, many, few, each, another…",
+      "summary": "Dénombrable ou non, singulier ou pluriel : le quantifieur dépend du nom qui suit.",
+      "level": "B1",
+      "skill": "pronoun",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Dénombrable ou indénombrable",
+          "body": "Un nom dénombrable se compte (one file, two files). Un nom indénombrable n'a pas de pluriel : information, advice, equipment, furniture, luggage, baggage, feedback, research, software, merchandise, staff (au sens de personnel). Le quantifieur doit correspondre.",
+          "table": {
+            "head": ["Avec un dénombrable pluriel", "Avec un indénombrable", "Avec les deux"],
+            "rows": [
+              ["many (beaucoup)", "much (beaucoup)", "a lot of / lots of"],
+              ["few / a few (peu / quelques)", "little / a little (peu / un peu)", "some / any"],
+              ["a number of", "an amount of / a great deal of", "plenty of, most, all, no"],
+              ["several, both", "—", "enough"]
+            ]
+          }
+        },
+        {
+          "title": "Each, every, all, another, other",
+          "points": [
+            "each / every + nom singulier, verbe au singulier (Each participant receives a badge). Each of + pluriel (each of the participants).",
+            "all + pluriel ou indénombrable (all employees, all equipment).",
+            "another + nom singulier = un autre, un de plus (another meeting).",
+            "other + nom pluriel ou indénombrable = d'autres (other options) ; the other = l'autre / les autres déterminés.",
+            "others (pronom, sans nom) = d'autres (Some prefer e-mail; others prefer phone calls).",
+            "few / little = peu (sens négatif) ; a few / a little = quelques-uns, un peu (sens positif)."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "We received a lot of positive feedback.", "fr": "Nous avons reçu beaucoup de retours positifs.", "note": "Feedback est indénombrable : pas de feedbacks." },
+            { "en": "There are only a few seats left.", "fr": "Il ne reste que quelques places." },
+            { "en": "Could you send me another copy of the invoice?", "fr": "Pourrais-tu m'envoyer un autre exemplaire de la facture ?" }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "We need more informations.", "right": "We need more information.", "why": "Information est indénombrable : jamais de -s." },
+        { "wrong": "Every employees must attend.", "right": "Every employee must attend.", "why": "Every + nom singulier." },
+        { "wrong": "We have another two options and much problems.", "right": "We have two other options and many problems.", "why": "Other + pluriel ; problems est dénombrable : many." }
+      ],
+      "toeic": "Regarde le nom après le trou : singulier (each, every, another), pluriel (many, few, several, other) ou indénombrable (much, little).",
+      "checks": [
+        { "sentence": "There was not ___ time to review every application in detail.", "options": ["many", "much", "few", "several"], "answer": 1, "why": "Time (temps) est indénombrable : much." },
+        { "sentence": "___ department must submit its budget by Friday.", "options": ["All", "Each", "Many", "Other"], "answer": 1, "why": "Nom singulier (department) et verbe au singulier : each." },
+        { "sentence": "If this model is out of stock, we can recommend several ___ options.", "options": ["another", "other", "others", "the another"], "answer": 1, "why": "Devant un nom pluriel : other (others n'est jamais suivi d'un nom)." }
+      ]
+    },
+    {
+      "id": "articles",
+      "title": "Les articles : a, an, the ou rien",
+      "summary": "Un nom singulier dénombrable a toujours un déterminant ; the désigne quelque chose de précis.",
+      "level": "A2",
+      "skill": "pronoun",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Les règles essentielles",
+          "points": [
+            "a / an : un nom singulier dénombrable, non précisé ou mentionné pour la première fois (We hired a consultant). An devant un son voyelle : an hour, an MBA, mais a university, a European client.",
+            "the : quelque chose de précis, déjà mentionné, unique, ou précisé par la suite (The consultant we hired is excellent ; the CEO ; the best option).",
+            "Aucun article : pluriels et indénombrables pris au sens général (Prices are rising ; Information is power), noms de repas, de langues, la plupart des pays et villes.",
+            "Un nom singulier dénombrable ne reste jamais seul : on dit a manager, the manager, our manager, jamais « manager » seul."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "She works as an accountant at a large firm.", "fr": "Elle est comptable dans un grand cabinet.", "note": "Profession : a / an, contrairement au français." },
+            { "en": "The meeting will take place in the main conference room.", "fr": "La réunion aura lieu dans la grande salle de conférence." },
+            { "en": "Employees appreciate flexible working hours.", "fr": "Les employés apprécient les horaires flexibles.", "note": "Sens général : pas de the (le français dit « les »)." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "She is engineer.", "right": "She is an engineer.", "why": "Profession au singulier : article a / an." },
+        { "wrong": "The customers are always right.", "right": "Customers are always right.", "why": "Sens général : pas d'article au pluriel." },
+        { "wrong": "We need a new equipment.", "right": "We need new equipment / a new piece of equipment.", "why": "Equipment est indénombrable : pas de a." }
+      ],
+      "toeic": "Les articles sont rarement la réponse en Part 5, mais ils t'aident : après a / an / the, il faut un nom (ou adjectif + nom).",
+      "checks": [
+        { "sentence": "Mr. Brown has been ___ sales representative for ten years.", "options": ["a", "an", "the", "—"], "answer": 0, "why": "Profession : a, devant un son consonne (sales)." },
+        { "sentence": "___ advice from our consultants helped us cut costs.", "options": ["An", "The", "A", "Many"], "answer": 1, "why": "Advice est indénombrable, précisé par from our consultants : the." },
+        { "sentence": "We are looking for ___ experienced project manager.", "options": ["a", "an", "the", "some"], "answer": 1, "why": "Experienced commence par un son voyelle : an." }
+      ]
+    }
+  ]
+}

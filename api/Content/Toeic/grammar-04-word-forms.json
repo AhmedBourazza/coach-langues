@@ -1,0 +1,208 @@
+{
+  "id": "word-forms",
+  "title": "La nature des mots",
+  "summary": "Nom, verbe, adjectif ou adverbe : reconnaître la place vide dans la phrase et la forme qui y entre.",
+  "sheets": [
+    {
+      "id": "word-position",
+      "title": "Nom, verbe, adjectif, adverbe : la place dans la phrase",
+      "summary": "La position du trou dit quelle nature de mot il faut, avant même de lire le sens.",
+      "level": "A2",
+      "skill": "word-form",
+      "lessons": ["l-p5-forms"],
+      "sections": [
+        {
+          "title": "Le principe",
+          "body": "En Part 5, environ une question sur quatre propose la même famille de mots (analyze, analysis, analytical, analytically). Il n'est pas nécessaire de comprendre toute la phrase : les mots autour du trou indiquent la nature du mot attendu.",
+          "table": {
+            "head": ["Ce qui précède ou suit le trou", "Nature attendue", "Exemple"],
+            "rows": [
+              ["a / an / the / this / my / our + ___", "nom (ou adjectif + nom)", "the ___ of the plan → approval"],
+              ["déterminant + adjectif + ___", "nom", "a significant ___ → increase"],
+              ["déterminant + ___ + nom", "adjectif", "a ___ decision → careful"],
+              ["be / become / seem / remain + ___", "adjectif", "The offer is very ___ → attractive"],
+              ["sujet + ___ + complément", "verbe", "The firm ___ new staff → hires"],
+              ["___ + adjectif ou participe", "adverbe", "___ priced → reasonably"],
+              ["verbe + complément + ___ / verbe + ___", "adverbe", "work ___ → efficiently"],
+              ["préposition + ___", "nom ou -ing", "after ___ the form → completing"],
+              ["to + ___ (infinitif)", "verbe (base)", "to ___ costs → reduce"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The proposal received unanimous approval from the board.", "fr": "La proposition a reçu l'approbation unanime du conseil.", "note": "Adjectif (unanimous) + nom (approval)." },
+            { "en": "The new assistant handled the complaint very professionally.", "fr": "Le nouvel assistant a traité la réclamation de façon très professionnelle.", "note": "Adverbe qui modifie le verbe handled." },
+            { "en": "Customers find the website extremely easy to use.", "fr": "Les clients trouvent le site extrêmement facile à utiliser.", "note": "Adverbe (extremely) devant un adjectif (easy)." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "We appreciate your quickly response.", "right": "We appreciate your quick response.", "why": "Devant un nom (response), il faut un adjectif." },
+        { "wrong": "The meeting was very success.", "right": "The meeting was very successful.", "why": "Après be (+ very), il faut un adjectif." },
+        { "wrong": "She completed the task efficient.", "right": "She completed the task efficiently.", "why": "Pour décrire comment on fait l'action, il faut un adverbe." }
+      ],
+      "toeic": "Commence par regarder le mot juste avant et juste après le trou : un déterminant appelle un nom, be appelle un adjectif, un adjectif appelle un adverbe devant lui.",
+      "checks": [
+        { "sentence": "The company is known for the ___ of its customer service.", "options": ["reliable", "reliability", "reliably", "rely"], "answer": 1, "why": "The ___ of : il faut un nom." },
+        { "sentence": "Ms. Owens gave a ___ presentation on the new product line.", "options": ["persuade", "persuasion", "persuasively", "persuasive"], "answer": 3, "why": "Entre a et le nom presentation : un adjectif." },
+        { "sentence": "Prices at the new store are ___ lower than at our competitors'.", "options": ["consider", "considerable", "considerably", "consideration"], "answer": 2, "why": "Devant un adjectif comparatif (lower) : un adverbe." }
+      ]
+    },
+    {
+      "id": "suffixes",
+      "title": "Les suffixes qui révèlent la nature d'un mot",
+      "summary": "-tion, -ment, -ive, -ly… : la fin d'un mot dit s'il est nom, adjectif, verbe ou adverbe.",
+      "level": "A2",
+      "skill": "word-form",
+      "lessons": ["l-p5-forms"],
+      "sections": [
+        {
+          "title": "Le tableau des terminaisons",
+          "table": {
+            "head": ["Terminaison", "Nature", "Exemples"],
+            "rows": [
+              ["-tion, -sion", "nom", "information, decision, expansion"],
+              ["-ment", "nom", "agreement, management, payment"],
+              ["-ness, -ity", "nom", "effectiveness, availability, security"],
+              ["-ance, -ence", "nom", "attendance, maintenance, preference"],
+              ["-er, -or, -ant, -ee (personne)", "nom", "supervisor, consultant, employee"],
+              ["-al, -ial", "adjectif (parfois nom)", "financial, additional, potential"],
+              ["-ive, -ous, -ful, -less", "adjectif", "effective, various, successful, careless"],
+              ["-able, -ible", "adjectif", "reliable, accessible, affordable"],
+              ["-ic, -ical", "adjectif", "economic, practical"],
+              ["-ize / -ise, -ify, -ate, -en", "verbe", "organize, clarify, evaluate, strengthen"],
+              ["-ly", "adverbe (parfois adjectif)", "quickly, regularly, recently"]
+            ]
+          }
+        },
+        {
+          "title": "Les exceptions à surveiller",
+          "points": [
+            "-ly n'est pas toujours un adverbe : friendly, costly, timely, likely, daily, weekly, monthly sont aussi des adjectifs (a timely response, a weekly report).",
+            "-al n'est pas toujours un adjectif : approval, proposal, arrival, renewal, rental sont des noms (the approval of the budget).",
+            "-ive peut être un nom : representative, executive, initiative, objective (our sales representative)."
+          ],
+          "examples": [
+            { "en": "Thank you for your timely reply.", "fr": "Merci pour ta réponse rapide.", "note": "Timely est un adjectif malgré -ly." },
+            { "en": "The proposal needs the director's approval.", "fr": "La proposition a besoin de l'accord du directeur.", "note": "Proposal et approval sont des noms." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The organize of the event was excellent.", "right": "The organization of the event was excellent.", "why": "Après the… of, il faut un nom : organization." },
+        { "wrong": "We need a more effect solution.", "right": "We need a more effective solution.", "why": "Devant le nom solution, l'adjectif effective." }
+      ],
+      "toeic": "Quand les quatre options sont de la même famille, classe-les d'abord par nature grâce à leur terminaison, puis choisis selon la place du trou.",
+      "checks": [
+        { "sentence": "All new staff must complete the safety training before ___ access to the lab.", "options": ["gaining", "gainful", "gains", "gained"], "answer": 0, "why": "Après la préposition before : -ing." },
+        { "sentence": "The hotel offers ___ shuttle service to and from the airport.", "options": ["day", "daily", "days", "dailies"], "answer": 1, "why": "Devant le nom service : l'adjectif daily (malgré -ly)." },
+        { "sentence": "We are waiting for the ___ of the new equipment.", "options": ["arrive", "arrival", "arriving", "arrived"], "answer": 1, "why": "The ___ of : un nom, arrival (-al ici est un nom)." }
+      ]
+    },
+    {
+      "id": "ed-ing-adjectives",
+      "title": "Adjectifs en -ed ou en -ing (interested / interesting)",
+      "summary": "-ing décrit ce qui provoque l'effet, -ed décrit la personne qui le ressent.",
+      "level": "B1",
+      "skill": "word-form",
+      "lessons": ["l-p5-forms"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Les adjectifs formés sur un verbe d'émotion existent en deux versions. La forme en -ing décrit la chose ou la personne qui cause le sentiment (an interesting offer, a confusing message). La forme en -ed décrit ce que ressent quelqu'un (I am interested, the customers were confused).",
+          "table": {
+            "head": ["Cause (-ing)", "Ressenti (-ed)"],
+            "rows": [
+              ["interesting", "interested (in)"],
+              ["exciting", "excited (about)"],
+              ["disappointing", "disappointed (with)"],
+              ["satisfying", "satisfied (with)"],
+              ["confusing", "confused (by / about)"],
+              ["surprising", "surprised (at / by)"],
+              ["tiring", "tired (of)"],
+              ["impressive (exception)", "impressed (by / with)"]
+            ]
+          }
+        },
+        {
+          "title": "Les participes employés comme adjectifs",
+          "body": "Au-delà des émotions, le participe en -ing a un sens actif (the remaining items = les articles qui restent, a growing market) et le participe passé un sens passif ou accompli (the attached file = le fichier joint, a completed form, limited seating).",
+          "examples": [
+            { "en": "Please read the attached document carefully.", "fr": "Merci de lire attentivement le document joint." },
+            { "en": "The remaining seats will be sold at the door.", "fr": "Les places restantes seront vendues à l'entrée." },
+            { "en": "We were very satisfied with the service.", "fr": "Nous avons été très satisfaits du service." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The results were very disappointed.", "right": "The results were very disappointing.", "why": "Les résultats provoquent la déception : -ing." },
+        { "wrong": "I am interesting in the position.", "right": "I am interested in the position.", "why": "C'est la personne qui ressent l'intérêt : -ed." },
+        { "wrong": "Please find the attaching file.", "right": "Please find the attached file.", "why": "Le fichier est joint (il subit l'action) : participe passé." }
+      ],
+      "toeic": "Demande-toi qui ressent quoi : une personne est interested, excited, satisfied ; une chose est interesting, exciting, satisfying.",
+      "checks": [
+        { "sentence": "Investors were ___ by the company's rapid growth.", "options": ["impressing", "impressive", "impressed", "impress"], "answer": 2, "why": "Les investisseurs ressentent l'effet : impressed (by)." },
+        { "sentence": "The instructions in the manual are rather ___, so call us if you need help.", "options": ["confused", "confusing", "confuse", "confusion"], "answer": 1, "why": "Les instructions provoquent la confusion : confusing." },
+        { "sentence": "Please return the ___ form to the front desk.", "options": ["completing", "complete to", "completed", "completes"], "answer": 2, "why": "Le formulaire est rempli : participe passé, completed." }
+      ]
+    },
+    {
+      "id": "adverbs",
+      "title": "Les adverbes : formation, place et faux amis",
+      "summary": "Former un adverbe, le placer correctement et ne pas confondre hard / hardly, late / lately.",
+      "level": "B1",
+      "skill": "word-form",
+      "lessons": ["l-p5-forms"],
+      "sections": [
+        {
+          "title": "Formation",
+          "points": [
+            "En général, adjectif + -ly : careful → carefully, quick → quickly.",
+            "-y devient -ily : easy → easily ; -le devient -ly : possible → possibly ; -ic devient -ically : automatic → automatically.",
+            "Good a pour adverbe well (She speaks English well). Fast, hard, late, early, high, near gardent la même forme."
+          ]
+        },
+        {
+          "title": "Les paires trompeuses",
+          "table": {
+            "head": ["Mot", "Sens", "Exemple"],
+            "rows": [
+              ["hard", "dur, durement", "The team worked hard."],
+              ["hardly", "à peine, presque pas", "We hardly had time to eat."],
+              ["late", "tard, en retard", "The train arrived late."],
+              ["lately", "récemment, ces derniers temps", "Sales have improved lately."],
+              ["high", "haut", "The drone flew high."],
+              ["highly", "très, hautement", "She is highly qualified."],
+              ["near", "près", "The hotel is near the station."],
+              ["nearly", "presque", "The project is nearly finished."],
+              ["short", "court, brusquement", "The meeting was cut short."],
+              ["shortly", "bientôt, peu de temps", "The flight will board shortly."]
+            ]
+          }
+        },
+        {
+          "title": "La place de l'adverbe",
+          "points": [
+            "Adverbe de manière : souvent après le verbe et son complément (She explained the rules clearly).",
+            "Adverbe de fréquence (always, usually, often, never) : avant le verbe principal, mais après be (We usually meet on Mondays ; He is always on time).",
+            "Avec un auxiliaire : entre l'auxiliaire et le participe (The order has already been shipped ; The plan was carefully prepared).",
+            "Adverbe qui modifie un adjectif : juste avant lui (extremely busy, reasonably priced)."
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "She did the job very good.", "right": "She did the job very well.", "why": "Pour décrire la manière, l'adverbe de good est well." },
+        { "wrong": "Our sales have increased hardly this year.", "right": "Our sales have increased sharply this year.", "why": "Hardly signifie « à peine » ; pour une forte hausse, sharply ou significantly." },
+        { "wrong": "We have received lately the order.", "right": "We have recently received the order.", "why": "L'adverbe se place entre l'auxiliaire et le participe ; recently est plus naturel ici." }
+      ],
+      "toeic": "Entre un auxiliaire et un participe (has ___ improved, was ___ designed), le trou est presque toujours un adverbe.",
+      "checks": [
+        { "sentence": "The new procedures have been ___ explained in the staff handbook.", "options": ["clear", "clearly", "clarity", "clearer"], "answer": 1, "why": "Entre been et le participe explained : un adverbe." },
+        { "sentence": "The candidate is ___ recommended by her previous employer.", "options": ["high", "highly", "height", "higher"], "answer": 1, "why": "Highly = très, fortement (highly recommended)." },
+        { "sentence": "The director will join the meeting ___, after her call ends.", "options": ["short", "shortly", "shortness", "shorten"], "answer": 1, "why": "Shortly = bientôt, dans peu de temps." }
+      ]
+    }
+  ]
+}

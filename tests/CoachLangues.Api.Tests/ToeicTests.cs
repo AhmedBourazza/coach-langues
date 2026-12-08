@@ -157,6 +157,29 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task La_grammaire_liste_ses_fiches_par_theme_et_sert_chaque_fiche_avec_ses_voisines()
+    {
+        var user = await NewUserAsync();
+        var themes = await user.GetAsync<List<GrammarThemeView>>($"{Base}/grammar");
+        Assert.Equal(Catalog.Grammar.Count, themes.Count);
+        var ids = themes.SelectMany(t => t.Sheets).Select(s => s.Id).ToList();
+        Assert.Equal(Catalog.GrammarSheets.Count(), ids.Count);
+        Assert.Contains("present-perfect", ids);
+
+        var first = await user.GetAsync<GrammarSheetView>($"{Base}/grammar/{ids[0]}");
+        Assert.Null(first.Previous);
+        Assert.Equal(ids[1], first.Next!.Id);
+        Assert.NotEmpty(first.Sections);
+        var perfect = await user.GetAsync<GrammarSheetView>($"{Base}/grammar/present-perfect");
+        Assert.Equal("verb", perfect.Skill);
+        Assert.Contains("l-p5-verbs", perfect.Lessons);
+        Assert.Equal(themes[0].Title, perfect.Theme);
+        Assert.NotEmpty(perfect.Checks);
+        Assert.NotEmpty(perfect.Mistakes);
+        await AssertError(await user.Http.GetAsync($"{Base}/grammar/inconnue"), HttpStatusCode.NotFound, "Fiche introuvable.");
+    }
+
+    [Fact]
     public async Task Une_lecon_corrige_chaque_reponse_et_la_verification_la_valide()
     {
         var user = await NewUserAsync();

@@ -1,0 +1,119 @@
+{
+  "id": "verb-patterns",
+  "title": "Verbe + verbe : -ing ou to",
+  "summary": "Gérondif ou infinitif après un verbe, une préposition ou un adjectif : des constructions à connaître.",
+  "sheets": [
+    {
+      "id": "gerund-infinitive",
+      "title": "Gérondif (-ing) ou infinitif (to + base) après un verbe",
+      "summary": "Avoid doing, plan to do, stop doing / stop to do : chaque verbe impose sa construction.",
+      "level": "B1",
+      "skill": "gerund-inf",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "Verbes suivis de -ing",
+          "body": "Ces verbes sont suivis du gérondif (verbe + -ing).",
+          "points": [
+            "avoid, consider, recommend, suggest, finish, keep, mind, enjoy, postpone, delay, involve, include, risk, deny, admit, practice, imagine, miss, resume, discuss, appreciate, can't help.",
+            "Exemples : We are considering opening a new branch. Would you mind waiting a moment? The job involves traveling abroad."
+          ]
+        },
+        {
+          "title": "Verbes suivis de to + base",
+          "body": "Ces verbes sont suivis de l'infinitif complet (to + base verbale).",
+          "points": [
+            "agree, aim, arrange, attempt, choose, decide, deserve, expect, fail, hope, intend, manage, need, offer, plan, prepare, promise, refuse, seek, tend, want, wish, afford, hesitate.",
+            "Avec une personne entre les deux : ask, advise, allow, encourage, enable, expect, invite, permit, remind, require, urge, want + personne + to (The policy allows employees to work remotely)."
+          ]
+        },
+        {
+          "title": "Les verbes qui changent de sens",
+          "table": {
+            "head": ["Verbe", "+ -ing", "+ to + base"],
+            "rows": [
+              ["stop", "arrêter de faire (He stopped smoking.)", "s'arrêter pour faire (He stopped to call her.)"],
+              ["remember", "se souvenir d'avoir fait (I remember signing it.)", "penser à faire (Remember to lock the door.)"],
+              ["forget", "oublier qu'on a fait (I'll never forget meeting her.)", "oublier de faire (I forgot to send it.)"],
+              ["try", "essayer pour voir (Try restarting it.)", "s'efforcer de (We tried to fix it.)"],
+              ["regret", "regretter d'avoir fait (I regret leaving early.)", "avoir le regret de (We regret to inform you…)"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The company has decided to relocate its headquarters.", "fr": "L'entreprise a décidé de déménager son siège." },
+            { "en": "Please avoid using the elevator during the inspection.", "fr": "Merci d'éviter d'utiliser l'ascenseur pendant l'inspection." },
+            { "en": "We regret to inform you that the event has been cancelled.", "fr": "Nous avons le regret d'annoncer que l'événement est annulé." },
+            { "en": "The new software enables users to share files instantly.", "fr": "Le nouveau logiciel permet aux utilisateurs de partager des fichiers instantanément." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "We suggest to book early.", "right": "We suggest booking early.", "why": "Suggest est suivi de -ing (ou de that + base)." },
+        { "wrong": "They refused signing the contract.", "right": "They refused to sign the contract.", "why": "Refuse est suivi de to + base." },
+        { "wrong": "The manager allowed us leaving early.", "right": "The manager allowed us to leave early.", "why": "Allow + personne + to + base." }
+      ],
+      "toeic": "Mémorise les verbes les plus testés : avoid, consider, recommend, finish + -ing ; plan, decide, expect, agree, intend + to. Avec une personne au milieu, presque toujours to.",
+      "checks": [
+        { "sentence": "The committee has agreed ___ the proposal at the next meeting.", "options": ["discussing", "to discuss", "discuss", "discussed"], "answer": 1, "why": "Agree + to + base." },
+        { "sentence": "We recommend ___ your seats at least two weeks in advance.", "options": ["to reserve", "reserve", "reserving", "reserved"], "answer": 2, "why": "Recommend + -ing (sans personne entre les deux)." },
+        { "sentence": "The training program encourages employees ___ new skills.", "options": ["develop", "to develop", "developing", "developed"], "answer": 1, "why": "Encourage + personne + to + base." }
+      ]
+    },
+    {
+      "id": "preposition-ing",
+      "title": "Préposition + -ing, et le piège de to",
+      "summary": "Après une préposition, le verbe prend -ing ; et dans look forward to, to est une préposition.",
+      "level": "B1",
+      "skill": "gerund-inf",
+      "lessons": ["l-p5-links"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Après une préposition (in, on, at, for, of, about, by, without, before, after, instead of, in addition to…), un verbe se met toujours à la forme -ing. Le français met souvent un infinitif (« sans attendre ») ; l'anglais dit without waiting.",
+          "examples": [
+            { "en": "Thank you for choosing our hotel.", "fr": "Merci d'avoir choisi notre hôtel." },
+            { "en": "You can save time by booking online.", "fr": "Tu peux gagner du temps en réservant en ligne." },
+            { "en": "Before leaving, please turn off the lights.", "fr": "Avant de partir, merci d'éteindre les lumières." },
+            { "en": "Instead of hiring new staff, we trained our team.", "fr": "Au lieu d'embaucher, nous avons formé notre équipe." }
+          ]
+        },
+        {
+          "title": "Quand to est une préposition",
+          "body": "Dans certaines expressions, to n'est pas la marque de l'infinitif mais une préposition : il est donc suivi de -ing (ou d'un nom). Le test : peux-tu mettre un nom après to ? (I look forward to the meeting → I look forward to meeting you.)",
+          "points": [
+            "look forward to + -ing (avoir hâte de)",
+            "be / get used to + -ing (être habitué à)",
+            "be committed / dedicated to + -ing (s'engager à)",
+            "object to + -ing (s'opposer à)",
+            "contribute to, lead to, in addition to, with a view to + -ing"
+          ],
+          "examples": [
+            { "en": "We look forward to hearing from you.", "fr": "Dans l'attente de ta réponse.", "note": "Formule de fin de lettre très fréquente." },
+            { "en": "Our company is committed to reducing waste.", "fr": "Notre entreprise s'engage à réduire ses déchets." }
+          ]
+        },
+        {
+          "title": "Adjectif + préposition + -ing",
+          "points": [
+            "interested in, responsible for, capable of, good at, familiar with, tired of, afraid of + -ing.",
+            "She is responsible for training new employees. Are you interested in joining the team?"
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "I look forward to meet you.", "right": "I look forward to meeting you.", "why": "To est ici une préposition : -ing." },
+        { "wrong": "She left without to say goodbye.", "right": "She left without saying goodbye.", "why": "Après without, -ing." },
+        { "wrong": "He is used to work at night.", "right": "He is used to working at night.", "why": "Be used to = être habitué à : -ing. (Used to work, sans be, veut dire « travaillait autrefois ».)" }
+      ],
+      "toeic": "Quand le trou suit une préposition (for, by, before, after, without, instead of) ou look forward to / committed to, choisis la forme en -ing.",
+      "checks": [
+        { "sentence": "Ms. Ito is responsible for ___ the annual budget.", "options": ["prepare", "to prepare", "preparing", "prepared"], "answer": 2, "why": "Après la préposition for : -ing." },
+        { "sentence": "We look forward to ___ you at the opening ceremony.", "options": ["welcome", "welcoming", "be welcomed", "welcomed"], "answer": 1, "why": "Look forward to + -ing." },
+        { "sentence": "Customers can reduce their bills by ___ to the annual plan.", "options": ["switch", "switched", "to switch", "switching"], "answer": 3, "why": "Après la préposition by : -ing." }
+      ]
+    }
+  ]
+}

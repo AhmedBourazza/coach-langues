@@ -27,6 +27,11 @@ public record LessonSummary(string Id, string Title, string Objective, int? Part
 public record ChapterView(string Id, string Title, List<LessonSummary> Lessons);
 public record ModuleView(string Id, string Title, string Summary, List<ChapterView> Chapters, int Mastered, int Total);
 public record CourseView(List<ModuleView> Modules, string? Next);
+public record GrammarSheetSummary(string Id, string Title, string Summary, string Level, string? Skill, List<string> Lessons);
+public record GrammarThemeView(string Id, string Title, string Summary, List<GrammarSheetSummary> Sheets);
+public record GrammarSheetView(string Id, string Title, string Summary, string Level, string? Skill, List<string> Lessons, string Theme,
+    List<GrammarSection> Sections, List<GrammarMistake> Mistakes, string? Toeic, List<GrammarCheck> Checks,
+    GrammarSheetSummary? Previous, GrammarSheetSummary? Next);
 public record LessonBlockView(string Type, string? Title, string? Body, List<string>? Points, ItemView? Example);
 public record LessonView(string Id, string Title, string Objective, int? Part, List<string> Skills, int Minutes, List<LessonBlockView> Blocks,
     int PracticeCount, int CheckCount, bool Timed, string Status, int? BestCheck, string? Next);
@@ -122,6 +127,25 @@ public class ExamInsights(AppDbContext db, ToeicCatalog catalog)
 
     private static LessonSummary Summary(Lesson l, Dictionary<string, LessonProgress> progress) =>
         new(l.Id, l.Title, l.Objective, l.Part, l.Skills, l.Minutes, progress.GetValueOrDefault(l.Id)?.Status ?? "new", progress.GetValueOrDefault(l.Id)?.BestCheck);
+
+    // ---------- Grammaire ----------
+
+    private static GrammarSheetSummary Summary(GrammarSheet s) => new(s.Id, s.Title, s.Summary, s.Level, s.Skill, s.Lessons ?? []);
+
+    public List<GrammarThemeView> Grammar() =>
+        catalog.Grammar.Select(t => new GrammarThemeView(t.Id, t.Title, t.Summary, t.Sheets.Select(Summary).ToList())).ToList();
+
+    public GrammarSheetView GrammarSheet(string id)
+    {
+        var sheets = catalog.GrammarSheets.ToList();
+        var index = sheets.FindIndex(s => s.Id == id);
+        if (index < 0) throw new ExamException("Fiche introuvable.", 404);
+        var sheet = sheets[index];
+        var theme = catalog.Grammar.First(t => t.Sheets.Contains(sheet));
+        return new GrammarSheetView(sheet.Id, sheet.Title, sheet.Summary, sheet.Level, sheet.Skill, sheet.Lessons ?? [], theme.Title,
+            sheet.Sections, sheet.Mistakes ?? [], sheet.Toeic, sheet.Checks ?? [],
+            index > 0 ? Summary(sheets[index - 1]) : null, index < sheets.Count - 1 ? Summary(sheets[index + 1]) : null);
+    }
 
     public async Task<LessonView> LessonAsync(Guid userId, string id, CancellationToken ct)
     {

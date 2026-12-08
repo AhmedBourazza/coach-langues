@@ -101,6 +101,33 @@ public record Course(List<CourseModule> Modules)
     public IEnumerable<Lesson> Lessons => Modules.SelectMany(m => m.Chapters).SelectMany(c => c.Lessons);
 }
 
+// ---------- Grammaire : thèmes → fiches (référence consultable à tout moment) ----------
+
+/// <summary>Une phrase d'exemple en anglais, sa traduction et, au besoin, ce qu'elle montre.</summary>
+public record GrammarExample(string En, string Fr, string? Note = null);
+
+/// <summary>Une erreur fréquente : la phrase fautive, la phrase correcte et pourquoi.</summary>
+public record GrammarMistake(string Wrong, string Right, string Why);
+
+/// <summary>Un tableau (conjugaison, formes) : en-têtes puis lignes de même longueur.</summary>
+public record GrammarTable(List<string> Head, List<List<string>> Rows);
+
+/// <summary>Une partie de fiche : un paragraphe, une liste de règles, un tableau et des exemples (tous facultatifs).</summary>
+public record GrammarSection(string Title, string? Body = null, List<string>? Points = null, GrammarTable? Table = null,
+    List<GrammarExample>? Examples = null);
+
+/// <summary>Une question pour se vérifier, corrigée sur place : phrase à trou (___), options, indice de la bonne, pourquoi.</summary>
+public record GrammarCheck(string Sentence, List<string> Options, int Answer, string Why);
+
+/// <summary>
+/// Une fiche de grammaire. <paramref name="Skill"/> : la notion d'entraînement correspondante (pour s'exercer) ;
+/// <paramref name="Lessons"/> : les leçons du parcours qui y renvoient.
+/// </summary>
+public record GrammarSheet(string Id, string Title, string Summary, string Level, string? Skill, List<GrammarSection> Sections,
+    List<GrammarMistake>? Mistakes = null, string? Toeic = null, List<GrammarCheck>? Checks = null, List<string>? Lessons = null);
+
+public record GrammarTheme(string Id, string Title, string Summary, List<GrammarSheet> Sheets);
+
 /// <summary>Examen blanc ou diagnostic : liste ordonnée de questions écrites pour lui.</summary>
 public record ExamForm(string Id, string Kind, IReadOnlyList<string> ItemIds);
 

@@ -1,0 +1,284 @@
+{
+  "id": "voice-modals",
+  "title": "Voix, modaux et conditions",
+  "summary": "Le passif, les modaux (obligation, possibilité, conseil), les conditionnelles et les tournures de demande.",
+  "sheets": [
+    {
+      "id": "passive",
+      "title": "La voix passive",
+      "summary": "Quand le sujet subit l'action : be + participe passé, à tous les temps.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Comment reconnaître le passif",
+          "body": "À la voix active, le sujet fait l'action (The manager approved the request). À la voix passive, le sujet subit l'action (The request was approved by the manager). Le passif se forme avec be, conjugué au temps voulu, suivi du participe passé. Celui qui fait l'action est introduit par by, ou n'est pas mentionné du tout.",
+          "table": {
+            "head": ["Temps", "Construction", "Exemple"],
+            "rows": [
+              ["Présent simple", "am / is / are + participe", "The offices are cleaned every evening."],
+              ["Présent continu", "am / is / are being + participe", "The website is being redesigned."],
+              ["Prétérit", "was / were + participe", "The order was shipped yesterday."],
+              ["Present perfect", "have / has been + participe", "Your application has been received."],
+              ["Past perfect", "had been + participe", "The tickets had been sold out."],
+              ["Futur", "will be + participe", "The results will be announced on Friday."],
+              ["Avec un modal", "modal + be + participe", "All forms must be signed."]
+            ]
+          }
+        },
+        {
+          "title": "Le test simple",
+          "points": [
+            "Demande-toi : le sujet peut-il faire l'action ? Un rapport ne peut pas « envoyer » : The report must be sent. Un employé peut envoyer : The employee must send the report.",
+            "Si le verbe est suivi d'un complément d'objet (send the report), c'est l'actif. S'il n'y a pas de complément et que le sujet est une chose, c'est souvent le passif.",
+            "Certains verbes ne se mettent pas au passif car ils n'ont pas de complément : arrive, happen, occur, rise, fall, remain. On dit « The problem occurred », jamais « was occurred »."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Visitors are required to sign in at the front desk.", "fr": "Les visiteurs sont priés de s'enregistrer à l'accueil.", "note": "Be required to : tournure très fréquente." },
+            { "en": "The meeting has been postponed until further notice.", "fr": "La réunion est reportée jusqu'à nouvel ordre." },
+            { "en": "The bridge is expected to be completed next spring.", "fr": "Le pont devrait être achevé au printemps prochain." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The invoice was send last week.", "right": "The invoice was sent last week.", "why": "Le passif demande le participe passé." },
+        { "wrong": "The new policy will announce tomorrow.", "right": "The new policy will be announced tomorrow.", "why": "Une politique ne s'annonce pas elle-même : passif, will be + participe." },
+        { "wrong": "The accident was happened at noon.", "right": "The accident happened at noon.", "why": "Happen n'a pas de complément : pas de passif possible." }
+      ],
+      "toeic": "Le piège classique : une option active en -ing (is sending) face à une option passive (is sent). Si le sujet est un objet ou un document, choisis le passif.",
+      "checks": [
+        { "sentence": "All expense reports must ___ by the 5th of each month.", "options": ["submit", "be submitted", "submitting", "have submitted"], "answer": 1, "why": "Les rapports ne se soumettent pas eux-mêmes : modal + be + participe." },
+        { "sentence": "The conference room ___ at the moment, so please use Room B.", "options": ["is renovating", "renovates", "is being renovated", "has renovated"], "answer": 2, "why": "Action en cours subie par la salle : passif continu (is being renovated)." },
+        { "sentence": "A significant increase in sales ___ in the third quarter.", "options": ["was occurred", "occurred", "was occurring by", "has been occurred"], "answer": 1, "why": "Occur n'a pas de passif : prétérit actif." }
+      ]
+    },
+    {
+      "id": "modals",
+      "title": "Les modaux : can, must, should, may…",
+      "summary": "Capacité, permission, obligation, conseil, possibilité : choisir le bon modal et le bon verbe après.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "La règle de construction",
+          "body": "Un modal est suivi de la base verbale, sans to (must sign, can attend). Il ne prend jamais de -s (she can, pas she cans) et n'a pas d'auxiliaire do (Can you… ?, She should not…). Have to, need to et be able to, eux, se conjuguent comme des verbes normaux.",
+          "table": {
+            "head": ["Modal", "Sens", "Exemple"],
+            "rows": [
+              ["can / could", "capacité, permission, demande", "Can you send me the file?"],
+              ["be able to", "capacité (à tous les temps)", "We will be able to deliver on Monday."],
+              ["must", "obligation forte, déduction", "Employees must wear a badge."],
+              ["have to", "obligation (souvent extérieure)", "I have to finish this by noon."],
+              ["must not", "interdiction", "You must not share your password."],
+              ["do not have to", "absence d'obligation", "You do not have to bring a laptop."],
+              ["should / ought to", "conseil, ce qui est souhaitable", "You should book early."],
+              ["may / might", "possibilité, permission polie", "The flight may be delayed."],
+              ["would", "politesse, hypothèse", "Would you like some coffee?"]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "Passengers may use the lounge before boarding.", "fr": "Les passagers peuvent utiliser le salon avant l'embarquement.", "note": "Permission." },
+            { "en": "The figures might change after the final audit.", "fr": "Les chiffres pourraient changer après l'audit final.", "note": "Possibilité incertaine." },
+            { "en": "Applicants should include two references.", "fr": "Les candidats doivent (devraient) joindre deux références." },
+            { "en": "You don't have to attend, but you must register if you do.", "fr": "Tu n'es pas obligé de venir, mais tu dois t'inscrire si tu viens.", "note": "Ne pas confondre don't have to (pas obligé) et must not (interdit)." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "You must to complete the form.", "right": "You must complete the form.", "why": "Pas de to après un modal." },
+        { "wrong": "She cans speak three languages.", "right": "She can speak three languages.", "why": "Un modal ne prend jamais de -s." },
+        { "wrong": "We will can finish on time.", "right": "We will be able to finish on time.", "why": "Deux modaux ne se suivent pas : au futur, will be able to." }
+      ],
+      "toeic": "Après un modal (must, should, can, will, may), le trou se remplit avec une base verbale : élimine les formes en -s, -ing, -ed et to + verbe.",
+      "checks": [
+        { "sentence": "Participants should ___ their badges at all times during the event.", "options": ["wear", "wearing", "to wear", "wears"], "answer": 0, "why": "Après should, base verbale sans to." },
+        { "sentence": "Staff ___ park in the visitor spaces; they are reserved for guests.", "options": ["do not have to", "must not", "need", "could"], "answer": 1, "why": "Les places sont réservées : c'est interdit, must not." },
+        { "sentence": "Thanks to the new software, we ___ process orders twice as fast next year.", "options": ["can to", "will can", "will be able to", "are able"], "answer": 2, "why": "Capacité au futur : will be able to + base." }
+      ]
+    },
+    {
+      "id": "modals-past",
+      "title": "Les modaux au passé : should have, could have, must have",
+      "summary": "Regret, reproche, possibilité passée et déduction : modal + have + participe passé.",
+      "level": "B2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Construction et sens",
+          "body": "Pour parler du passé avec un modal, on ajoute have + participe passé : should have done, could have done, might have done, must have done. Have ne change jamais (pas de has, pas de had).",
+          "table": {
+            "head": ["Forme", "Sens", "Exemple"],
+            "rows": [
+              ["should have + participe", "reproche, regret (ce qui aurait été bien)", "We should have ordered more stock."],
+              ["could have + participe", "possibilité passée non réalisée", "The delay could have been avoided."],
+              ["might / may have + participe", "hypothèse sur le passé", "He might have missed the train."],
+              ["must have + participe", "déduction presque certaine", "The package must have been lost."],
+              ["cannot / could not have + participe", "impossibilité logique", "She cannot have left already; her coat is here."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "You should have told me the deadline had changed.", "fr": "Tu aurais dû me dire que la date limite avait changé." },
+            { "en": "The supplier must have sent the wrong part.", "fr": "Le fournisseur a dû envoyer la mauvaise pièce." },
+            { "en": "We could have saved money by booking earlier.", "fr": "Nous aurions pu économiser en réservant plus tôt." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "She should has called.", "right": "She should have called.", "why": "Après un modal, have reste invariable." },
+        { "wrong": "They must have forget.", "right": "They must have forgotten.", "why": "Have est suivi du participe passé." }
+      ],
+      "toeic": "Si la phrase parle d'un fait passé (yesterday, last week) et propose un modal, cherche modal + have + participe passé.",
+      "checks": [
+        { "sentence": "The shipment ___ delayed by the storm, as it has not arrived yet.", "options": ["must have been", "must be", "should", "must had been"], "answer": 0, "why": "Déduction sur un fait passé, au passif : must have been." },
+        { "sentence": "We ___ the venue earlier; now all the large rooms are taken.", "options": ["should book", "should have booked", "should booked", "should have book"], "answer": 1, "why": "Regret sur le passé : should have + participe passé." },
+        { "sentence": "The error ___ avoided if the data had been checked.", "options": ["could have been", "can be", "could has been", "could be have"], "answer": 0, "why": "Possibilité passée non réalisée, au passif : could have been." }
+      ]
+    },
+    {
+      "id": "conditionals",
+      "title": "Les conditionnelles (if, unless, provided that)",
+      "summary": "Condition réelle, hypothèse, regret : quel temps après if, quel temps dans l'autre partie.",
+      "level": "B1",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Les quatre types",
+          "table": {
+            "head": ["Type", "Après if", "Dans l'autre partie", "Exemple"],
+            "rows": [
+              ["Vérité générale", "présent", "présent", "If you press this button, the machine stops."],
+              ["Condition possible (futur)", "présent", "will / can / may + base", "If sales continue to grow, we will hire more staff."],
+              ["Hypothèse (présent irréel)", "prétérit (were)", "would / could + base", "If we had more space, we would expand."],
+              ["Regret (passé irréel)", "had + participe", "would have + participe", "If we had known, we would have called."]
+            ]
+          }
+        },
+        {
+          "title": "Les points à retenir",
+          "points": [
+            "Jamais de will ni de would directement après if : If it rains, pas If it will rain.",
+            "Au type hypothèse, were s'emploie pour toutes les personnes dans un registre soigné : If I were you, I would accept.",
+            "Unless = if not : Unless you register (= If you do not register), you cannot attend.",
+            "Provided that, providing, as long as, on condition that = à condition que ; in case = au cas où (précaution).",
+            "Inversion soutenue, fréquente dans les e-mails : Should you have any questions, please call us (= If you have…). Had we known, we would have acted (= If we had known)."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "If the item is defective, we will replace it free of charge.", "fr": "Si l'article est défectueux, nous le remplacerons gratuitement." },
+            { "en": "If the budget were larger, we could hire a consultant.", "fr": "Si le budget était plus important, nous pourrions engager un consultant." },
+            { "en": "If the team had tested the software, the problem would not have occurred.", "fr": "Si l'équipe avait testé le logiciel, le problème ne se serait pas produit." },
+            { "en": "Should you require further assistance, please contact our help desk.", "fr": "Pour toute aide supplémentaire, merci de contacter notre assistance." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "If the order will arrive late, we will call you.", "right": "If the order arrives late, we will call you.", "why": "Après if (condition future), présent simple." },
+        { "wrong": "If I would have more time, I would join the club.", "right": "If I had more time, I would join the club.", "why": "Après if, pas de would : prétérit pour une hypothèse." },
+        { "wrong": "Unless you don't confirm, the booking will be cancelled.", "right": "Unless you confirm, the booking will be cancelled.", "why": "Unless contient déjà la négation." }
+      ],
+      "toeic": "Regarde l'autre moitié de la phrase : will appelle le présent après if, would le prétérit, would have le past perfect. Et pense à Should you… en début de phrase.",
+      "checks": [
+        { "sentence": "If the client ___ the proposal, we will begin work next week.", "options": ["will approve", "approves", "approved", "would approve"], "answer": 1, "why": "L'autre partie a will : présent simple après if." },
+        { "sentence": "___ you need to reschedule, please let us know 24 hours in advance.", "options": ["Unless", "Should", "Had", "Were"], "answer": 1, "why": "Should you need… = If you need… (inversion de politesse)." },
+        { "sentence": "If we had left earlier, we ___ the opening speech.", "options": ["would not miss", "will not miss", "would not have missed", "did not miss"], "answer": 2, "why": "If + had + participe (regret) : would have + participe dans l'autre partie." }
+      ]
+    },
+    {
+      "id": "subjunctive",
+      "title": "Après recommend, suggest, require that : la base verbale",
+      "summary": "It is essential that he be on time : une tournure formelle très présente dans les documents professionnels.",
+      "level": "B2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "La règle",
+          "body": "Après certains verbes et adjectifs qui expriment une demande, une recommandation ou une nécessité, suivis de that, l'anglais formel met le verbe à la base verbale, sans -s et sans temps, pour toutes les personnes. À la négative, not se place devant la base (that he not be late). Ce n'est pas une faute d'accord : c'est le subjonctif.",
+          "points": [
+            "Verbes : recommend, suggest, request, require, ask, insist, propose, demand, advise, urge.",
+            "Adjectifs : essential, important, necessary, vital, imperative, crucial + that.",
+            "Équivalent courant, aussi correct : should + base (We recommend that she should apply)."
+          ]
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The manager requested that every employee attend the briefing.", "fr": "Le directeur a demandé que chaque employé assiste à la réunion d'information.", "note": "Attend, pas attends ni attended." },
+            { "en": "It is essential that the contract be signed before Friday.", "fr": "Il est essentiel que le contrat soit signé avant vendredi.", "note": "Be, au passif." },
+            { "en": "We suggest that he contact the IT department directly.", "fr": "Nous suggérons qu'il contacte directement le service informatique." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "The doctor recommended that she takes a week off.", "right": "The doctor recommended that she take a week off.", "why": "Après recommend that, base verbale sans -s." },
+        { "wrong": "It is necessary that all visitors are registered.", "right": "It is necessary that all visitors be registered.", "why": "Après necessary that, base verbale : be." }
+      ],
+      "toeic": "Quand tu vois recommend / request / require / essential that + sujet + trou, choisis la base verbale, même avec un sujet singulier.",
+      "checks": [
+        { "sentence": "The board has requested that Mr. Jones ___ a detailed budget proposal.", "options": ["submits", "submitted", "submit", "submitting"], "answer": 2, "why": "Requested that + sujet : base verbale (submit)." },
+        { "sentence": "It is important that all safety procedures ___ followed.", "options": ["are being", "be", "were", "is"], "answer": 1, "why": "Important that : base verbale be (passif)." },
+        { "sentence": "We recommend that each department ___ its own training schedule.", "options": ["prepares", "prepare", "will prepare", "prepared"], "answer": 1, "why": "Recommend that : base verbale, sans -s malgré each department." }
+      ]
+    },
+    {
+      "id": "causative",
+      "title": "Faire faire : have, get, make, let",
+      "summary": "Have something done, make someone do, let someone do : des structures fixes à connaître.",
+      "level": "B2",
+      "skill": "verb",
+      "lessons": ["l-p5-verbs"],
+      "sections": [
+        {
+          "title": "Les structures",
+          "table": {
+            "head": ["Structure", "Sens", "Exemple"],
+            "rows": [
+              ["have + objet + participe passé", "faire faire par un professionnel", "We had the carpets cleaned."],
+              ["get + objet + participe passé", "même sens, plus courant", "I need to get my visa renewed."],
+              ["have + personne + base", "charger quelqu'un de faire", "I'll have my assistant send you the file."],
+              ["get + personne + to + base", "convaincre quelqu'un de faire", "We got the supplier to lower the price."],
+              ["make + personne + base", "obliger, forcer", "The delay made us change our plans."],
+              ["let + personne + base", "laisser, permettre", "Please let me know if you have questions."],
+              ["help + personne + (to) + base", "aider à", "This tool helps you (to) track expenses."]
+            ]
+          }
+        },
+        {
+          "title": "Exemples",
+          "examples": [
+            { "en": "The hotel had our luggage taken to the room.", "fr": "L'hôtel a fait monter nos bagages dans la chambre." },
+            { "en": "Let me check the schedule and get back to you.", "fr": "Laisse-moi vérifier le planning et je reviens vers toi." },
+            { "en": "The new policy will make employees think twice before booking.", "fr": "La nouvelle règle obligera les employés à réfléchir avant de réserver." }
+          ]
+        }
+      ],
+      "mistakes": [
+        { "wrong": "Please let me to know your decision.", "right": "Please let me know your decision.", "why": "Let + personne + base, sans to." },
+        { "wrong": "We had the printer repair.", "right": "We had the printer repaired.", "why": "Have + objet + participe passé : l'imprimante est réparée par quelqu'un d'autre." },
+        { "wrong": "The manager made us to work late.", "right": "The manager made us work late.", "why": "Make + personne + base, sans to (à l'actif)." }
+      ]
+      ,
+      "toeic": "Let et make sont suivis de la base verbale ; have / get + chose sont suivis du participe passé. Get + personne prend to.",
+      "checks": [
+        { "sentence": "Please let us ___ if you would like a printed copy.", "options": ["to know", "knowing", "know", "known"], "answer": 2, "why": "Let + personne + base verbale." },
+        { "sentence": "The company is having its headquarters ___ by an international firm.", "options": ["redesign", "redesigned", "to redesign", "redesigning"], "answer": 1, "why": "Have + chose + participe passé." },
+        { "sentence": "Ms. Ford finally got the bank ___ the late fee.", "options": ["waive", "to waive", "waived", "waiving"], "answer": 1, "why": "Get + personne + to + base." }
+      ]
+    }
+  ]
+}
