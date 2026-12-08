@@ -7,6 +7,17 @@ import { I18n } from '../core/i18n';
 import { sceneImage, sceneSrcset } from '../core/scenes';
 import { ForgotPasswordPage, ResetPasswordPage, readToken } from './password.pages';
 
+describe('Jeton de réinitialisation', () => {
+  it('lit le jeton dans le fragment, jamais ailleurs', () => {
+    expect(readToken('token=abc.123.def')).toBe('abc.123.def');
+    expect(readToken('autre=1&token=xyz')).toBe('xyz');
+    expect(readToken(null)).toBe('');
+    expect(readToken('')).toBe('');
+  });
+});
+
+// Chaque test de ce bloc appelle setup() : il a son propre TestBed et son propre contrôleur HTTP,
+// quel que soit l'ordre (aléatoire) d'exécution.
 describe('Mot de passe oublié et nouveau mot de passe', () => {
   let http: HttpTestingController;
 
@@ -25,21 +36,16 @@ describe('Mot de passe oublié et nouveau mot de passe', () => {
   }
 
   afterEach(() => {
-    http.verify();
-    TestBed.inject(I18n).set('en');
+    // La langue est gardée dans localStorage : on la remet en anglais même si verify() échoue,
+    // pour ne pas changer les autres tests.
+    try { http.verify(); }
+    finally { TestBed.inject(I18n).set('en'); }
   });
 
   async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
     await fixture.whenStable();
     fixture.detectChanges();
   }
-
-  it('lit le jeton dans le fragment, jamais ailleurs', () => {
-    expect(readToken('token=abc.123.def')).toBe('abc.123.def');
-    expect(readToken('autre=1&token=xyz')).toBe('xyz');
-    expect(readToken(null)).toBe('');
-    expect(readToken('')).toBe('');
-  });
 
   it('retire le jeton de la barre d’adresse dès qu’il est lu', () => {
     setup({ fragment: 'token=jeton-secret' });
