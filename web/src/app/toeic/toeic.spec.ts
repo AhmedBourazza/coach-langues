@@ -1,7 +1,8 @@
 import { TOEIC_AR, TOEIC_EN, TOEIC_FR } from '../core/i18n/toeic';
+import { GUIDE_AR, GUIDE_EN, GUIDE_FR } from '../core/i18n/toeic-guide';
 import {
   ABILITIES, AttemptView, ItemView, PARTS, QuestionClock, SKILLS, answerKey, blanks, chatLine, clock, firstReadingSet,
-  lastHeard, modeOf, resumeSet, slots, startLink, voiceInfo, weakest,
+  lastHeard, levelOf, modeOf, resumeSet, slots, startLink, voiceInfo, weakest,
 } from './toeic';
 
 const item = (id: string, part: number, questions = 1): ItemView => ({
@@ -163,6 +164,39 @@ describe('TOEIC : traductions', () => {
       expect(params((TOEIC_FR as Record<string, string>)[k])).withContext(`fr ${k}`).toBe(params(v));
       expect(params((TOEIC_AR as Record<string, string>)[k])).withContext(`ar ${k}`).toBe(params(v));
     }
+  });
+});
+
+describe('TOEIC : page « L\'examen »', () => {
+  it('a les mêmes textes en anglais, en français et en arabe, avec les mêmes paramètres', () => {
+    const en = Object.keys(GUIDE_EN).sort();
+    expect(Object.keys(GUIDE_FR).sort()).toEqual(en);
+    expect(Object.keys(GUIDE_AR).sort()).toEqual(en);
+    const params = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
+    for (const [k, v] of Object.entries(GUIDE_EN)) {
+      for (const dict of [GUIDE_FR, GUIDE_AR] as Record<string, string>[]) {
+        expect(dict[k].trim()).withContext(k).not.toBe('');
+        expect(params(dict[k])).withContext(k).toBe(params(v));
+      }
+    }
+  });
+
+  it('décrit chacune des 7 parties et répond à chaque question fréquente', () => {
+    const keys = new Set(Object.keys(GUIDE_EN));
+    const needed = PARTS.flatMap(p => ['see', 'do', 'tip'].map(f => `guide.part.${p.part}.${f}`));
+    for (let n = 1; n <= 12; n++) needed.push(`guide.faq.${n}.q`, `guide.faq.${n}.a`);
+    expect(needed.filter(k => !keys.has(k))).toEqual([]);
+  });
+});
+
+describe('TOEIC : niveaux du CECRL', () => {
+  it('situe un score sur les repères minimaux d\'ETS, sans niveau sous A1', () => {
+    expect(levelOf(100)).toBeNull();
+    expect(levelOf(120)).toBe('A1');
+    expect(levelOf(550)).toBe('B1');
+    expect(levelOf(784)).toBe('B1');
+    expect(levelOf(785)).toBe('B2');
+    expect(levelOf(990)).toBe('C1');
   });
 });
 

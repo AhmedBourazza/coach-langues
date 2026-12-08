@@ -79,6 +79,22 @@ public class ToeicContentTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Chaque_partie_est_annoncee_a_voix_haute_au_listening_et_imprimee_au_reading()
+    {
+        Assert.DoesNotContain(ExamDirections.ItemId, Catalog.Items.Keys); // identifiant réservé dans l'adresse de l'audio
+        Assert.True(ExamAudio.Voices.ContainsKey(ExamDirections.Voice));
+        foreach (var part in ToeicExam.Parts)
+        {
+            var d = Assert.Single(ExamDirections.All, x => x.Number == part.Number);
+            Assert.Equal(part.Number <= 4, d.Spoken);
+            Assert.Equal(d.Spoken, ExamDirections.Audio(part.Number) is not null);
+        }
+        Assert.Contains("{minutes}", ExamDirections.All.Single(d => d.Number == ExamDirections.ReadingTimed).Text);
+        Assert.All(ExamDirections.All.Where(d => d.Number != ExamDirections.ReadingTimed), d => Assert.DoesNotContain("{", d.Text));
+        Assert.Equal(ExamDirections.All.Count, ExamDirections.All.Select(d => d.Number).Distinct().Count());
+    }
+
+    [Fact]
     public void Chaque_voix_des_questions_existe_dans_le_service_audio()
     {
         foreach (var item in Catalog.Items.Values.Where(i => i.Part <= 4))

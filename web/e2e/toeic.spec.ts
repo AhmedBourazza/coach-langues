@@ -14,13 +14,17 @@ test.describe('TOEIC', () => {
     await blockAi(page);
     await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { get: () => undefined }));  });
 
-  test("objectif, entraînement corrigé aussitôt, bilan", async ({ page, baseURL }) => {
+  test("niveau et objectif, entraînement corrigé aussitôt, bilan", async ({ page, baseURL }) => {
     const problems = watch(page, baseURL!);
     await page.goto('/toeic');
     await ready(page);
-    const save = page.getByRole('button', { name: 'Enregistrer mon objectif' });
-    if (await save.isVisible()) { // premier passage : l'objectif, puis le test de positionnement est proposé
-      await save.click();
+    const start = page.getByRole('link', { name: 'Commencer par mon niveau' });
+    if (await start.isVisible()) { // premier passage : le niveau et l'objectif, puis le test de positionnement est proposé
+      await start.click();
+      await expect(page).toHaveURL(/\/toeic\/niveau$/);
+      await ready(page);
+      await expect(page.getByRole('radio', { name: /Je ne sais pas/ })).toHaveAttribute('aria-checked', 'true');
+      await page.getByRole('button', { name: 'Enregistrer mon objectif' }).click();
       await expect(page).toHaveURL(/\/toeic\/diagnostic$/);
     }
 
@@ -57,19 +61,33 @@ test.describe('TOEIC', () => {
     await expect(page).toHaveURL(/\/toeic\/seance\//);
     await page.getByRole('button', { name: 'Commencer le Listening' }).click();
 
+    // Comme le jour J : le Listening est annoncé, puis chaque partie. Sans voix, la consigne reste affichée jusqu'au clic.
+    const directions = page.locator('.tx-directions');
+    await expect(directions.getByRole('heading', { name: 'Épreuve de Listening' })).toBeVisible();
+    await expect(directions).toContainText('Listening section.');
+    await directions.getByRole('button', { name: 'Commencer' }).click();
+    await expect(directions.getByRole('heading', { name: 'Part 1 · Photographies' })).toBeVisible();
+    await directions.getByRole('button', { name: 'Commencer' }).click();
+
     // Sans voix : un message clair, et l'on peut passer à l'enregistrement suivant (jamais de blocage).
     const status = page.locator('.tx-listen-status');
     await expect(status).toContainText('pas de voix anglaise');
     await page.getByRole('radiogroup').first().getByRole('radio').first().click();
-    // « Passer » jusqu'à la fin de l'écoute. Le message est redessiné à chaque enregistrement et disparaît après le
-    // dernier : un clic peut tomber au mauvais moment, on réessaie alors au lieu d'attendre un bouton parti.
+    // « Passer » jusqu'à la fin de l'écoute, et « Commencer » à chaque annonce de partie. Le message est redessiné à
+    // chaque enregistrement et disparaît après le dernier : un clic peut tomber au mauvais moment, on réessaie alors au
+    // lieu d'attendre un bouton parti.
     const listeningDone = page.getByRole('heading', { name: 'Listening terminé' });
     await expect(async () => {
-      if (!(await listeningDone.isVisible())) await status.getByRole('button', { name: 'Passer' }).click({ timeout: 2_000 });
+      if (!(await listeningDone.isVisible())) {
+        if (await directions.isVisible()) await directions.getByRole('button', { name: 'Commencer' }).click({ timeout: 2_000 });
+        else await status.getByRole('button', { name: 'Passer' }).click({ timeout: 2_000 });
+      }
       await expect(listeningDone).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 90_000 });
     await page.getByRole('button', { name: 'Commencer le Reading' }).click();
     await expect(page.locator('.tx-sentence, .tx-item').first()).toBeVisible();
+    // Au Reading, la consigne de la section et celle de la partie sont imprimées en tête, comme dans le livret.
+    await expect(page.locator('.tx-directions-print').first()).toContainText('Reading section.');
     await answerAndFlag(page);
     await expectNoHorizontalOverflow(page);
     await expectAccessible(page);

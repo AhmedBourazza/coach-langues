@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Services.Exams;
 
-public record ExamProfileView(int? TargetScore, DateOnly? ExamDate, int MinutesPerDay, int? DaysLeft);
-public record ExamProfileRequest(int? TargetScore, DateOnly? ExamDate, int MinutesPerDay);
+/// <param name="Level">Niveau déclaré (A1 à C1) ; null quand l'apprenant ne le connaît pas.</param>
+/// <param name="KnownScore">Dernier score officiel déclaré, s'il en a un.</param>
+public record ExamProfileView(int? TargetScore, DateOnly? ExamDate, int MinutesPerDay, int? DaysLeft, string? Level, int? KnownScore);
+public record ExamProfileRequest(int? TargetScore, DateOnly? ExamDate, int MinutesPerDay, string? Level = null, int? KnownScore = null);
 /// <param name="Percent">null tant qu'il y a trop peu de réponses pour l'afficher.</param>
 public record MasteryView(string Key, int? Percent, int Answers, int Correct, bool Weak);
 public record TrendPoint(Guid Id, string Kind, DateTime At, int? Listening, int? Reading, int? Total);
@@ -45,12 +47,17 @@ public class ExamInsights(AppDbContext db, ToeicCatalog catalog)
 
     private static ExamProfileView? View(ExamProfile? p) => p is null ? null
         : new ExamProfileView(p.TargetScore, p.ExamDate, p.MinutesPerDay,
-            p.ExamDate is { } d ? Math.Max(0, d.DayNumber - DateOnly.FromDateTime(Now).DayNumber) : null);
+            p.ExamDate is { } d ? Math.Max(0, d.DayNumber - DateOnly.FromDateTime(Now).DayNumber) : null, p.Level, p.KnownScore);
+
+    /// <summary>Niveaux qu'on peut déclarer : ceux pour lesquels ETS publie un seuil TOEIC L&amp;R (pas de C2).</summary>
+    public static readonly string[] Levels = ["A1", "A2", "B1", "B2", "C1"];
 
     public async Task<ExamProfileView> SaveProfileAsync(Guid userId, ExamProfileRequest req, CancellationToken ct)
     {
         if (req.TargetScore is { } t && (t < 10 || t > 990 || t % 5 != 0)) throw new ExamException("Score visé entre 10 et 990, par pas de 5.");
         if (req.MinutesPerDay is < 5 or > 240) throw new ExamException("Temps d'étude entre 5 et 240 minutes par jour.");
+        if (req.Level is { } level && !Levels.Contains(level)) throw new ExamException("Niveau inconnu.");
+        if (req.KnownScore is { } k && (k < 10 || k > 990 || k % 5 != 0)) throw new ExamException("Score TOEIC entre 10 et 990, par pas de 5.");
         var today = DateOnly.FromDateTime(Now);
         if (req.ExamDate is { } d && (d < today || d > today.AddYears(2))) throw new ExamException("Date d'examen invalide.");
         var profile = await db.ExamProfiles.FirstOrDefaultAsync(p => p.UserId == userId && p.Exam == Exam, ct);
@@ -62,6 +69,8 @@ public class ExamInsights(AppDbContext db, ToeicCatalog catalog)
         profile.TargetScore = req.TargetScore;
         profile.ExamDate = req.ExamDate;
         profile.MinutesPerDay = req.MinutesPerDay;
+        profile.Level = req.Level;
+        profile.KnownScore = req.KnownScore;
         profile.UpdatedAt = Now;
         await db.SaveChangesAsync(ct);
         return View(profile)!;

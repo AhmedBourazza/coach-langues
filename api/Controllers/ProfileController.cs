@@ -129,7 +129,7 @@ public class ProfileController(AppDbContext db) : ControllerBase
 
         // Préparation aux examens : objectif, séances avec chaque réponse, maîtrise et questions à revoir.
         var examProfiles = await db.ExamProfiles.AsNoTracking().Where(p => p.UserId == userId)
-            .Select(p => new { p.Exam, p.TargetScore, p.ExamDate, p.MinutesPerDay, p.CreatedAt, p.UpdatedAt })
+            .Select(p => new { p.Exam, p.TargetScore, p.ExamDate, p.MinutesPerDay, p.Level, p.KnownScore, p.CreatedAt, p.UpdatedAt })
             .ToListAsync(ct);
         var examAnswers = (await db.ExamAnswers.AsNoTracking().Where(a => a.UserId == userId)
                 .OrderBy(a => a.AnsweredAt)

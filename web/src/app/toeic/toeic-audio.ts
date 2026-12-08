@@ -15,6 +15,8 @@ const MAX_CLIPS = 80;
 /** Délai pour que la voix du navigateur commence à parler ; au-delà, la lecture est en échec (et non bloquée). */
 const START_MS = 6000;
 const NO_VOICE = 'no-voice';
+/** Identifiant réservé aux annonces d'examen dans l'adresse de l'audio (même que l'API). */
+const DIRECTIONS_ID = 'directions';
 
 /**
  * Lecture des questions d'écoute. Chaque passage est demandé au serveur (audio synthétisé une fois pour tout le site) ;
@@ -71,6 +73,39 @@ export class ToeicAudio implements OnDestroy {
       this.failure.set({ itemId: item.id, reason: e instanceof Error && e.message === NO_VOICE ? 'voice' : 'audio' });
       return false;
     }
+  }
+
+  /**
+   * Joue une annonce d'examen (début du Listening, d'une partie…), lue par la voix fixe du surveillant.
+   * Rend vrai à la fin, faux si elle a été arrêtée ou n'a pas pu être lue (état « error »).
+   */
+  async playDirections(number: number): Promise<boolean> {
+    const run = ++this.run;
+    this.halt();
+    this.state.set('loading');
+    this.failure.set(null);
+    try {
+      const clip = await this.load(DIRECTIONS_ID, number);
+      if (run !== this.run) return false;
+      this.current.set({ itemId: DIRECTIONS_ID, segment: number });
+      this.state.set('playing');
+      await this.playClip(clip, DIRECTIONS_ID, number);
+      if (run !== this.run) return false;
+      this.state.set('idle');
+      this.current.set(null);
+      return true;
+    } catch (e) {
+      if (run !== this.run) return false;
+      this.state.set('error');
+      this.current.set(null);
+      this.failure.set({ itemId: DIRECTIONS_ID, reason: e instanceof Error && e.message === NO_VOICE ? 'voice' : 'audio' });
+      return false;
+    }
+  }
+
+  /** Charge une annonce sans la jouer. */
+  prefetchDirections(number: number) {
+    this.load(DIRECTIONS_ID, number).catch(() => {});
   }
 
   stop() {

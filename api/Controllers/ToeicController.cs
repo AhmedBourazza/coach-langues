@@ -47,6 +47,10 @@ public class ToeicController(ExamSessions sessions, ExamInsights insights) : Con
     [HttpGet("mocks")]
     public Task<List<MockView>> Mocks(CancellationToken ct) => insights.MocksAsync(User.UserId(), ct);
 
+    /// <summary>Annonces faites avant chaque partie (lues au Listening, imprimées au Reading).</summary>
+    [HttpGet("directions")]
+    public IReadOnlyList<ExamDirection> Directions() => ExamDirections.All;
+
     /// <summary>Séances terminées (50 dernières), éventuellement d'un seul type.</summary>
     [HttpGet("attempts")]
     public Task<List<AttemptSummary>> History([FromQuery] string? kind, CancellationToken ct) => insights.HistoryAsync(User.UserId(), kind, ct);
@@ -94,6 +98,7 @@ public class ToeicController(ExamSessions sessions, ExamInsights insights) : Con
     private async Task<AudioSegment?> SegmentAsync(string itemId, int segment, CancellationToken ct)
     {
         if (itemId.Length > 48) return null;
+        if (itemId == ExamDirections.ItemId) return ExamDirections.Audio(segment);
         var item = (await sessions.ItemsAsync([itemId], ct)).GetValueOrDefault(itemId);
         if (item is null || item.Part > 4) return null;
         var segments = ExamAudio.Segments(item);

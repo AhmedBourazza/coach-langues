@@ -5,7 +5,7 @@ import { I18n } from '../core/i18n';
 import { ToeicAudio } from './toeic-audio';
 import { ToeicItemComponent } from './toeic-item.component';
 import { ToeicSessionPage } from './toeic-session.page';
-import { AnswerView, AttemptView, ItemView, ToeicService, answerKey } from './toeic';
+import { AnswerView, AttemptView, Direction, ItemView, ToeicService, answerKey } from './toeic';
 
 const part2: ItemView = {
   id: 'p2-01', part: 2, difficulty: 1, topic: 'offices', kind: null, photo: null, text: null, passages: null, graphic: null,
@@ -34,9 +34,24 @@ class FakeAudio {
     if (this.noVoice) { this.state.set('error'); this.failure.set({ itemId: item.id, reason: 'voice' }); }
     return Promise.resolve(!this.noVoice);
   }
+  playDirections(n: number) {
+    this.played.push(`directions/${n}`);
+    if (this.noVoice) { this.state.set('error'); this.failure.set({ itemId: 'directions', reason: 'voice' }); }
+    return Promise.resolve(!this.noVoice);
+  }
   prefetch() {}
   stop() {}
 }
+
+/** Annonces d'examen (mêmes numéros que l'API) : parlées au Listening, imprimées au Reading. */
+const DIRECTIONS: Direction[] = [
+  { number: 0, spoken: true, text: 'Listening section.' },
+  { number: 2, spoken: true, text: 'Part two.' },
+  { number: 5, spoken: false, text: 'Part five.' },
+  { number: 8, spoken: true, text: 'End of the Listening section.' },
+  { number: 9, spoken: false, text: 'Reading section: {minutes} minutes.' },
+  { number: 10, spoken: false, text: 'Reading section.' },
+];
 
 describe('ToeicItemComponent', () => {
   let fixture: ComponentFixture<ToeicItemComponent>;
@@ -115,8 +130,9 @@ describe('ToeicSessionPage', () => {
   });
 
   const setup = (a: AttemptView) => {
-    api = jasmine.createSpyObj<ToeicService>('ToeicService', ['attempt', 'answer', 'startReading', 'submit']);
+    api = jasmine.createSpyObj<ToeicService>('ToeicService', ['attempt', 'answer', 'startReading', 'submit', 'directions']);
     api.attempt.and.resolveTo(a);
+    api.directions.and.resolveTo([]);
     audio = new FakeAudio();
     TestBed.configureTestingModule({
       imports: [ToeicSessionPage],
@@ -268,5 +284,79 @@ describe('ToeicSessionPage', () => {
     expect(audio.played).toEqual(['p2-01', 'p2-01', 'p2-02']);
     fixture.destroy();
     TestBed.inject(I18n).set('en');
+  }));
+
+  it("comme le jour J, annonce chaque partie du Listening avant ses enregistrements, puis imprime les consignes du Reading", fakeAsync(() => {
+    const p2b = { ...part2, id: 'p2-02' };
+    setup(attempt({ kind: 'placement', feedback: false, timed: false, phase: 'listening', items: [part2, p2b, part5], questions: 3 }));
+    api.directions.and.resolveTo(DIRECTIONS);
+    api.startReading.and.resolveTo(attempt({ kind: 'placement', feedback: false, phase: 'reading', items: [part2, p2b, part5], questions: 3 }));
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(el().querySelector('.tx-intro')!.textContent).toContain('recorded announcement');
+
+    (el().querySelector('.tx-intro .primary') as HTMLButtonElement).click();
+    flushMicrotasks();
+    fixture.detectChanges();
+    // Seule la Part 2 est au programme du Listening : pas d'annonce d'ouverture (elle décrit les quatre parties).
+    expect(audio.played).toEqual(['directions/2', 'p2-01']);
+
+    tick(6000);
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(audio.played).toEqual(['directions/2', 'p2-01', 'p2-02']); // même partie : pas de nouvelle annonce
+
+    tick(6000);
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(audio.played.at(-1)).toBe('directions/8'); // fin du Listening annoncée, puis la pause
+    expect(el().querySelector('.tx-intro h1')).not.toBeNull();
+
+    (el().querySelector('.tx-intro .primary') as HTMLButtonElement).click();
+    flushMicrotasks();
+    fixture.detectChanges();
+    const printed = [...el().querySelectorAll('.tx-directions-print')].map(e => e.textContent ?? '');
+    expect(printed.length).toBe(2);
+    expect(printed[0]).toContain('Reading section.');
+    expect(printed[1]).toContain('Part five.');
+    fixture.destroy();
+  }));
+
+  it("sans voix, l'annonce reste affichée jusqu'au clic : les enregistrements attendent", fakeAsync(() => {
+    setup(attempt({ kind: 'mock', ref: 'mock-1', feedback: false, timed: true, readingSeconds: 4500, phase: 'listening', items: [part2, part5], questions: 2 }));
+    api.directions.and.resolveTo(DIRECTIONS);
+    audio.noVoice = true;
+    TestBed.inject(I18n).set('fr');
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+    (el().querySelector('.tx-intro .primary') as HTMLButtonElement).click();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const card = el().querySelector('.tx-directions')!;
+    expect(card.querySelector('h1')!.textContent).toContain('Part 2 · Questions-réponses');
+    expect(card.textContent).toContain('Part two.');
+    expect(card.textContent).toContain('voix anglaise');
+    expect(audio.played).toEqual(['directions/2']);
+
+    (card.querySelector('button') as HTMLButtonElement).click();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(el().querySelector('.tx-directions')).toBeNull();
+    expect(audio.played).toEqual(['directions/2', 'p2-01']);
+    fixture.destroy();
+    TestBed.inject(I18n).set('en');
+  }));
+
+  it("au Reading d'un examen blanc, la consigne de la section donne la durée", fakeAsync(() => {
+    setup(attempt({ kind: 'mock', ref: 'mock-1', feedback: false, timed: true, readingSeconds: 4500, readingRemaining: 4500, items: [part2, part5], questions: 2 }));
+    api.directions.and.resolveTo(DIRECTIONS);
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(el().querySelector('.tx-directions-print')!.textContent).toContain('Reading section: 75 minutes.');
+    fixture.destroy();
   }));
 });

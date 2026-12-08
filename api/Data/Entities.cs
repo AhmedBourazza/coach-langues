@@ -261,6 +261,10 @@ public class ExamProfile
     public int? TargetScore { get; set; }
     public DateOnly? ExamDate { get; set; }
     public int MinutesPerDay { get; set; } = 20;
+    /// <summary>Niveau déclaré par l'apprenant (A1 à C1), quand il le connaît ; null : à mesurer.</summary>
+    public string? Level { get; set; }
+    /// <summary>Dernier score TOEIC officiel déclaré (10 à 990), s'il en a déjà passé un.</summary>
+    public int? KnownScore { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

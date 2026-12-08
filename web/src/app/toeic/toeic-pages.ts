@@ -5,8 +5,9 @@ import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import {
-  AttemptSummary, CourseView, GENERATED_PARTS, MockView, Overview, PARTS, SKILLS, StartRequest, ToeicService, domainName, kindName,
+  AttemptSummary, CourseView, GENERATED_PARTS, LessonSummary, MockView, Overview, PARTS, SKILLS, StartRequest, ToeicService, domainName, kindName,
   partName, skillName, tk, scrollTop } from './toeic';
+import { ToeicPartArtComponent } from './toeic-art';
 import { ToeicBarComponent, ToeicModeComponent, ToeicNavComponent, ToeicScoreComponent, ToeicTrendComponent } from './toeic-ui';
 
 /** Démarre une séance puis ouvre l'écran de séance ; l'erreur éventuelle (rien à réviser…) reste affichée. */
@@ -35,7 +36,13 @@ abstract class Starter {
 
 const masteryOf = (o: Overview | null, key: string) => [...(o?.parts ?? []), ...(o?.skills ?? [])].find(m => m.key === key) ?? null;
 
-// ---------- Parcours ----------
+// ---------- Apprendre ----------
+
+/**
+ * Les points sur lesquels les candidats travaillent d'abord : la nature des mots, les verbes et les liens logiques
+ * (Parts 5 et 6), les questions en Wh- (Part 2), la lecture de documents (Part 7) et la gestion du temps.
+ */
+export const POPULAR_LESSONS = ['l-p5-forms', 'l-p5-verbs', 'l-p2-wh', 'l-p7-single', 'l-p5-links', 'l-time'];
 
 @Component({
   selector: 'app-toeic-course',
@@ -47,6 +54,29 @@ const masteryOf = (o: Overview | null, key: string) => [...(o?.parts ?? []), ...
     </header>
     <app-toeic-nav />
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (popular().length) {
+      <section class="tx-section">
+        <h2>{{ i18n.t('toeic.course.popular') }}</h2>
+        <p class="muted">{{ i18n.t('toeic.course.popularSub') }}</p>
+        <ul class="tx-popular">
+          @for (l of popular(); track l.id) {
+            <li>
+              <a [routerLink]="['/toeic/lecon', l.id]" class="tx-popular-card" [attr.data-status]="l.status">
+                <span class="tx-popular-head">
+                  @if (l.part) { <span class="tx-part-chip">Part {{ l.part }}</span> } @else { <span class="tx-part-chip">{{ i18n.t('toeic.course.strategy') }}</span> }
+                  @if (l.status === 'mastered') { <app-icon name="check" [size]="16" /> }
+                  <span class="sr-only">{{ i18n.t(tk('toeic.status.' + l.status)) }}</span>
+                </span>
+                <strong>{{ l.title }}</strong>
+                <small class="muted">{{ l.objective }}</small>
+                <small class="tx-popular-meta">{{ i18n.t('toeic.course.shape') }} · {{ i18n.t('toeic.minutes', { n: l.minutes }) }}@if (l.bestCheck !== null) { · {{ l.bestCheck }} % }</small>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+      <h2 class="tx-all-title">{{ i18n.t('toeic.course.all') }}</h2>
+    }
     @for (m of course()?.modules ?? []; track m.id) {
       <section class="card tx-module">
         <div class="tx-section-head">
@@ -86,6 +116,13 @@ export class ToeicCoursePage implements OnInit {
   course = signal<CourseView | null>(null);
   error = signal<string | null>(null);
 
+  /** Les cours les plus demandés, dans l'ordre où on les conseille. */
+  popular = computed(() => {
+    const all = new Map<string, LessonSummary>();
+    for (const m of this.course()?.modules ?? []) for (const c of m.chapters) for (const l of c.lessons) all.set(l.id, l);
+    return POPULAR_LESSONS.map(id => all.get(id)).filter((l): l is LessonSummary => !!l);
+  });
+
   async ngOnInit() {
     scrollTop();
     try { this.course.set(await this.api.course()); }
@@ -97,7 +134,7 @@ export class ToeicCoursePage implements OnInit {
 
 @Component({
   selector: 'app-toeic-practice',
-  imports: [IconComponent, ToeicNavComponent, ToeicBarComponent, ToeicModeComponent, CostComponent],
+  imports: [RouterLink, IconComponent, ToeicNavComponent, ToeicBarComponent, ToeicModeComponent, CostComponent, ToeicPartArtComponent],
   template: `
     <header class="tx-head page-head">
       <h1>{{ i18n.t('toeic.practice.title') }}</h1>
@@ -107,23 +144,38 @@ export class ToeicCoursePage implements OnInit {
 
     <div class="tx-practice">
       <section class="tx-section">
-        <h2>{{ i18n.t('toeic.practice.byPart') }}</h2>
-        <div class="tx-pick-grid" role="radiogroup" [attr.aria-label]="i18n.t('toeic.practice.byPart')">
-          <button type="button" role="radio" class="tx-pick" [class.selected]="ref() === null" [attr.aria-checked]="ref() === null" (click)="ref.set(null)">
-            <strong>{{ i18n.t('toeic.practice.mixed') }}</strong><small class="muted">{{ i18n.t('toeic.practice.mixedHint') }}</small>
+        <div class="tx-section-head">
+          <h2>{{ i18n.t('toeic.practice.byPart') }}</h2>
+          <a routerLink="/toeic/examen" class="link small">{{ i18n.t('toeic.practice.howParts') }}</a>
+        </div>
+        <div role="radiogroup" [attr.aria-label]="i18n.t('toeic.practice.byPart')">
+          <button type="button" role="radio" class="tx-pick tx-pick-mixed" [class.selected]="ref() === null" [attr.aria-checked]="ref() === null" (click)="ref.set(null)">
+            <span class="tx-pick-icon" aria-hidden="true"><app-icon name="target" [size]="20" /></span>
+            <span><strong>{{ i18n.t('toeic.practice.mixed') }}</strong><small class="muted">{{ i18n.t('toeic.practice.mixedHint') }}</small></span>
           </button>
-          @for (p of parts; track p.part) {
-            @let m = mastery('part:' + p.part);
-            <button type="button" role="radio" class="tx-pick" [class.selected]="ref() === 'part:' + p.part" [attr.aria-checked]="ref() === 'part:' + p.part" (click)="ref.set('part:' + p.part)">
-              <strong>Part {{ p.part }}</strong><small>{{ i18n.t(partName(p.part)) }}</small>
-              <app-tx-bar [value]="m?.percent ?? null" [weak]="m?.weak ?? false" [label]="'Part ' + p.part" />
-            </button>
+          @for (g of groups; track g.section) {
+            <h3 class="tx-chapter">{{ i18n.t(g.title) }}</h3>
+            <div class="tx-part-picks">
+              @for (p of g.parts; track p.part) {
+                @let m = mastery('part:' + p.part);
+                <button type="button" role="radio" class="tx-part-pick" [attr.data-section]="p.section" [class.selected]="ref() === 'part:' + p.part"
+                        [attr.aria-checked]="ref() === 'part:' + p.part" (click)="ref.set('part:' + p.part)">
+                  <app-tx-part-art [part]="p.part" />
+                  <span class="tx-part-pick-text">
+                    <strong><span class="tx-part-chip">Part {{ p.part }}</span> {{ i18n.t(partName(p.part)) }}</strong>
+                    <small class="muted">{{ i18n.t(tk('toeic.practice.partHint.' + p.part)) }}</small>
+                    <small class="tx-count">{{ i18n.t('toeic.practice.examCount', { n: p.questions }) }}</small>
+                  </span>
+                  <app-tx-bar [value]="m?.percent ?? null" [weak]="m?.weak ?? false" [label]="'Part ' + p.part" />
+                </button>
+              }
+            </div>
           }
         </div>
       </section>
 
-      <section class="tx-section">
-        <h2>{{ i18n.t('toeic.practice.bySkill') }}</h2>
+      <details class="tx-section tx-skills-box" [open]="ref()?.startsWith('skill:')">
+        <summary>{{ i18n.t('toeic.practice.skillsToggle') }}</summary>
         @for (d of domains; track d) {
           <h3 class="tx-chapter">{{ i18n.t(domainName(d)) }}</h3>
           <div class="tx-chips">
@@ -135,9 +187,9 @@ export class ToeicCoursePage implements OnInit {
             }
           </div>
         }
-      </section>
+      </details>
 
-      <section class="card tx-section tx-launch">
+      <section class="card tx-section tx-launch" id="tx-launch">
         <app-toeic-mode mode="practice" [detail]="selectionLabel()" />
         <fieldset>
           <legend>{{ i18n.t('toeic.practice.count') }}</legend>
@@ -174,7 +226,11 @@ export class ToeicPracticePage extends Starter implements OnInit {
   protected readonly partName = partName;
   protected readonly skillName = skillName;
   protected readonly domainName = domainName;
-  readonly parts = PARTS;
+  protected readonly tk = tk;
+  readonly groups = [
+    { section: 'listening', title: tk('toeic.practice.listeningParts'), parts: PARTS.filter(p => p.section === 'listening') },
+    { section: 'reading', title: tk('toeic.practice.readingParts'), parts: PARTS.filter(p => p.section === 'reading') },
+  ];
   readonly domains = ['listening', 'grammar', 'vocabulary', 'reading'] as const;
   readonly counts = [5, 10, 20];
 
@@ -289,6 +345,10 @@ export class ToeicReviewPage extends Starter implements OnInit {
     </header>
     <app-toeic-nav />
     @if (startError()) { <p class="error" role="alert">{{ startError() }}</p> }
+    <p class="tx-guide-note tx-exams-note">
+      <app-icon name="volume" [size]="18" />
+      <span>{{ i18n.t('toeic.exams.asOnDay') }} <a routerLink="/toeic/examen" class="link">{{ i18n.t('toeic.exams.guideLink') }}</a></span>
+    </p>
 
     <div class="tx-exam-grid">
       @for (m of mocks(); track m.id; let i = $index) {
@@ -305,6 +365,7 @@ export class ToeicReviewPage extends Starter implements OnInit {
               <ul class="tx-rules">
                 <li>{{ i18n.t('toeic.exams.rule.listening') }}</li>
                 <li>{{ i18n.t('toeic.exams.rule.reading') }}</li>
+                <li>{{ i18n.t('toeic.exams.rule.directions') }}</li>
                 <li>{{ i18n.t('toeic.exams.rule.answerAll') }}</li>
                 <li>{{ i18n.t('toeic.exams.rule.resume') }}</li>
                 <li>{{ i18n.t('toeic.exams.rule.score') }}</li>
@@ -390,7 +451,7 @@ export class ToeicPlacementPage extends Starter {
 
 @Component({
   selector: 'app-toeic-stats',
-  imports: [RouterLink, ToeicNavComponent, ToeicBarComponent, ToeicScoreComponent, ToeicTrendComponent],
+  imports: [RouterLink, IconComponent, ToeicNavComponent, ToeicBarComponent, ToeicScoreComponent, ToeicTrendComponent],
   template: `
     <header class="tx-head page-head">
       <h1>{{ i18n.t('toeic.stats.title') }}</h1>
@@ -405,6 +466,39 @@ export class ToeicPlacementPage extends Starter {
         <div><dt>{{ i18n.t('toeic.stats.days') }}</dt><dd>{{ d.stats.activeDays }}</dd></div>
         <div><dt>{{ i18n.t('toeic.stats.minutes') }}</dt><dd>{{ d.stats.studyMinutes }}</dd></div>
       </dl>
+
+      <div class="tx-dash">
+        <section class="card tx-section">
+          <h2>{{ i18n.t('toeic.home.parts') }}</h2>
+          <ul class="tx-rows">
+            @for (p of d.parts; track p.key) {
+              <li>
+                <a class="tx-row-link" routerLink="/toeic/entrainement" [queryParams]="{ ref: p.key }">
+                  <span><b>Part {{ partNumber(p.key) }}</b> <small class="muted">{{ i18n.t(partName(partNumber(p.key))) }}</small></span>
+                  <app-tx-bar [value]="p.percent" [weak]="p.weak" [label]="'Part ' + partNumber(p.key)" />
+                  <span class="tx-num-cell">{{ p.percent === null ? '—' : p.percent + ' %' }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+          <p class="muted small">{{ i18n.t('toeic.home.masteryNote') }}</p>
+        </section>
+        <section class="card tx-section">
+          <h2>{{ i18n.t('toeic.home.errors') }}</h2>
+          @if (d.errors.length) {
+            <ul class="tx-errors">
+              @for (e of d.errors.slice(0, 6); track e.skill) {
+                <li><a routerLink="/toeic/entrainement" [queryParams]="{ ref: 'skill:' + e.skill }">
+                  <span>{{ i18n.t(skillName(e.skill)) }}</span><small class="muted">{{ i18n.t('toeic.home.wrongOf', { wrong: e.wrong, total: e.total }) }}</small></a></li>
+              }
+            </ul>
+          } @else { <p class="muted">{{ i18n.t('toeic.home.noErrors') }}</p> }
+          <a routerLink="/toeic/revision" class="tx-review-cta" [class.due]="d.reviewsDue > 0">
+            <app-icon name="repeat" />
+            <span>{{ d.reviewsDue ? i18n.plural('toeic.home.reviewsDue', d.reviewsDue) : i18n.t('toeic.home.noReviews') }}</span>
+          </a>
+        </section>
+      </div>
 
       <div class="tx-dash">
         <section class="card tx-section">
@@ -473,8 +567,10 @@ export class ToeicStatsPage implements OnInit {
   protected readonly kindName = kindName;
   protected readonly skillName = skillName;
   protected readonly domainName = domainName;
+  protected readonly partName = partName;
   readonly domains = ['listening', 'grammar', 'vocabulary', 'reading'] as const;
   o = signal<Overview | null>(null);
+  partNumber = (key: string) => Number(key.split(':')[1]);
   history = signal<AttemptSummary[]>([]);
   error = signal<string | null>(null);
 

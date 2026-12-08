@@ -131,7 +131,8 @@ Tout est supprimé avec le compte (cascade) et inclus dans l'export RGPD.
 | Méthode | Route | Rôle |
 |---|---|---|
 | GET | `overview` | Tableau de bord : profil, estimation, maîtrise par partie, tendance, temps moyen, erreurs récurrentes, priorités, plan du jour. |
-| PUT | `profile` | Score visé, date, minutes par jour. |
+| PUT | `profile` | Score visé, date, minutes par jour, niveau du CECRL déclaré (A1 à C1, ou aucun) et dernier score TOEIC connu. |
+| GET | `directions` | Annonces d'examen : 0 début du Listening, 1 à 7 les parties (lues au Listening, imprimées au Reading), 8 fin du Listening, 9 et 10 début du Reading avec ou sans chrono. Textes originaux : la consigne officielle d'ETS est protégée. |
 | GET | `course` / `lessons/{id}` | Parcours avec l'état de chaque leçon ; contenu d'une leçon. |
 | GET | `mocks` | Examens blancs et leur état. |
 | POST | `attempts` | Démarre une séance (type, référence, partie, notions, chronométrée, questions neuves). |
@@ -142,19 +143,32 @@ Tout est supprimé avec le compte (cascade) et inclus dans l'export RGPD.
 | GET | `attempts/{id}/result` | Correction détaillée et analyse. |
 | GET | `audio/{item}/{segment}` | Audio d'un segment (MP3) ; 503 → voix du navigateur. |
 | GET | `audio/{item}/{segment}/text` | Texte d'un segment, seulement pour la voix du navigateur quand le serveur n'a pas de voix. |
+| GET | `audio/directions/{n}` | Annonce parlée n° n (voix fixe du surveillant) ; 404 pour une consigne seulement imprimée. |
 
 ### Écrans (`/toeic`)
 
-- **Accueil TOEIC** : premier passage → objectif puis diagnostic ; ensuite tableau de bord : « Aujourd'hui » (prochaine
-  leçon, révisions dues, exercice conseillé), estimation et écart au score visé, maîtrise des 7 parties, tendance,
-  erreurs récurrentes, priorités.
-- **Parcours** : modules et leçons avec leur état (à faire, en cours, maîtrisée).
+- **Accueil TOEIC**, volontairement simple : premier passage → « Commencer par mon niveau » ou « Découvrir l'examen » ;
+  ensuite niveau, objectif, jours restants, estimation, la prochaine étape, puis six rubriques (Mon niveau, L'examen,
+  S'entraîner, Apprendre, Examens) et les liens vers la révision et les statistiques.
+- **Mon niveau** : niveau du CECRL avec ce qu'on sait faire et la fourchette TOEIC (repères minimaux d'ETS), ancien
+  score, ou « je ne sais pas » → test de positionnement ; objectif (score, date, temps par jour) ; niveau mesuré.
+- **L'examen** : chiffres clés, déroulé minuté (formalités, Listening au rythme de l'enregistrement, Reading avec la
+  répartition conseillée 10 / 8 / 55 min présentée comme un repère), les 7 parties illustrées (ce qu'on a, ce qu'on
+  fait, une astuce), le jour J (avant, en salle, pendant), après (résultats, relevé, validité, CECRL), 12 questions
+  fréquentes et les sources ETS. Illustrations dessinées pour l'application (photos interdites en salle, documents ETS
+  protégés).
+- **Statistiques** : maîtrise des 7 parties, tendance, erreurs récurrentes, historique.
+- **Apprendre** : les cours les plus demandés (nature des mots, verbes, questions en Wh-, Part 7, liens logiques,
+  gestion du temps), puis modules et leçons avec leur état (à faire, en cours, maîtrisée).
 - **Leçon** : étapes Comprendre → Stratégie → Exemple → S'exercer → Vérifier.
 - **Séance** (leçon, entraînement, révision) : une question à la fois, correction immédiate détaillée.
 - **Examen** (diagnostic, vérification, mini-examen, examen blanc) : chrono, palette des questions, marquage, navigation
-  libre en Reading, écoute cadencée sans retour en Listening, confirmation de remise.
+  libre en Reading, écoute cadencée sans retour en Listening, confirmation de remise. Au diagnostic, au mini-examen et
+  à l'examen blanc, une voix fixe annonce le Listening puis chaque partie (annonce affichée, qu'on peut passer ; sans
+  voix, elle reste affichée jusqu'au clic) et la fin du Listening ; au Reading, la consigne de la section et de chaque
+  partie est imprimée en tête, comme dans le livret.
 - **Résultat** : estimation, CECRL, capacités ETS, parties, temps, correction question par question.
-- **Entraînement**, **Révision**, **Examens blancs** : choix de la séance.
+- **Entraînement** (une carte illustrée par partie, notions repliées), **Révision**, **Examens** : choix de la séance.
 
 ## 5. Coût IA
 

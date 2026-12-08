@@ -86,6 +86,8 @@ public static partial class ApiText
         ("Le temps est écoulé.", "Time is up.", "انتهى الوقت."),
         ("Cette séance n'est pas encore terminée.", "This session isn't finished yet.", "لم تنتهِ هذه الحصة بعد."),
         ("Score visé entre 10 et 990, par pas de 5.", "Target score between 10 and 990, in steps of 5.", "النتيجة المستهدفة بين 10 و990، بخطوات من 5."),
+        ("Niveau inconnu.", "Unknown level.", "مستوى غير معروف."),
+        ("Score TOEIC entre 10 et 990, par pas de 5.", "TOEIC score between 10 and 990, in steps of 5.", "نتيجة TOEIC بين 10 و990، بخطوات من 5."),
         ("Temps d'étude entre 5 et 240 minutes par jour.", "Study time between 5 and 240 minutes a day.", "وقت الدراسة بين 5 و240 دقيقة يوميًا."),
         ("Date d'examen invalide.", "Invalid exam date.", "تاريخ الامتحان غير صالح."),
         ("Partie non disponible pour la génération.", "New questions can't be created for this part.", "لا يمكن إنشاء أسئلة جديدة لهذا الجزء."),

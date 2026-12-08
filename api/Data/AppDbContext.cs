@@ -44,6 +44,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             {
                 t.HasCheckConstraint("CK_ExamProfiles_Minutes", "\"MinutesPerDay\" BETWEEN 5 AND 240");
                 t.HasCheckConstraint("CK_ExamProfiles_Target", "\"TargetScore\" IS NULL OR \"TargetScore\" BETWEEN 10 AND 990");
+                t.HasCheckConstraint("CK_ExamProfiles_Level", "\"Level\" IS NULL OR \"Level\" IN ('A1', 'A2', 'B1', 'B2', 'C1')");
+                t.HasCheckConstraint("CK_ExamProfiles_KnownScore", "\"KnownScore\" IS NULL OR \"KnownScore\" BETWEEN 10 AND 990");
             });
         });
         b.Entity<ExamAttempt>(a =>

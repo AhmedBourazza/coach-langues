@@ -42,9 +42,10 @@ justement ça.
    conseil. La correction complète de chaque phrase reste dans la conversation.
 6. **Tu joues** (7 jeux : messagerie vocale, qui suis-je, détective des fautes…) et **tu révises** les mots nouveaux
    dans ton carnet, en cartes, au bon moment pour ne pas les oublier.
-7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : un test de positionnement, un parcours de leçons sur les
-   7 parties de l'examen, de l'entraînement corrigé question par question, la révision de tes erreurs, des
-   examens blancs complets et une estimation de ton score, toujours présentée comme indicative.
+7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : tu indiques ton niveau (ou tu le mesures avec un test de
+   positionnement), une page explique l'examen partie par partie avec la FAQ des candidats, puis tu t'entraînes sur
+   chaque partie, tu suis les cours les plus demandés, tu révises tes erreurs et tu passes des examens blancs où chaque
+   partie est annoncée comme le jour J. L'estimation de ton score est toujours présentée comme indicative.
 
 Le niveau s'adapte (de A1 débutant à C1 autonome) et l'interface existe en français, en anglais et en arabe.
 
@@ -226,7 +227,10 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   sources dans [docs/toeic/recherche.md](docs/toeic/recherche.md)) : modes séparés et toujours signalés (apprendre,
   s'entraîner, revoir ses erreurs, s'évaluer, examen blanc, statistiques) ; maîtrise par partie et par notion mise à
   jour à chaque réponse ; erreurs revues à 1, 3, 7, 14 puis 30 jours ; plan du jour selon l'objectif, la date
-  d'examen et le temps disponible.
+  d'examen et le temps disponible. Accueil volontairement simple (où j'en suis, prochaine étape, six rubriques) :
+  Mon niveau (niveau du CECRL déclaré, ancien score ou « je ne sais pas »), L'examen (déroulé minuté, 7 parties
+  illustrées, jour J, résultats, correspondance CECRL, FAQ, sources ETS), S'entraîner (une carte par partie),
+  Apprendre (les cours les plus demandés puis tout le parcours) et Examens.
 
 ### Interface
 
@@ -302,12 +306,16 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   mémoire ; sans voix du serveur, le navigateur lit le passage ; sans voix anglaise non plus, un message clair permet
   de réessayer ou de passer. La transcription n'apparaît qu'après la réponse (sauf exemple guidé d'une leçon). Examen
   blanc : écoute cadencée jouée une fois, Reading de 75 min chronométré par le serveur, palette des questions,
-  questions marquées, remise confirmée, correction détaillée et estimation par section. L'estimation est une
+  questions marquées, remise confirmée, correction détaillée et estimation par section. Comme le jour J, une voix fixe
+  de surveillant annonce le Listening puis chaque partie (annonce qu'on peut passer) et chaque partie du Reading
+  commence par sa consigne imprimée ; ces consignes sont écrites pour l'application (le texte officiel d'ETS est
+  protégé). Les illustrations de la page « L'examen » sont dessinées pour l'application : les photos sont interdites en
+  salle et les documents d'ETS sont protégés. L'estimation est une
   fourchette indicative : ETS ne publie pas sa table de conversion. Questions neuves sur demande (`exam_generate`,
   2 crédits) : écrites par le modèle, vérifiées à l'aveugle par un second appel, puis marquées « générée par IA » et
   réutilisées par tous ; tout le reste (correction, score, révision, plan) se calcule sans IA. Endpoints sous
-  `/api/exams/toeic` : tableau de bord, profil, parcours, leçons, séances (`attempts` : réponses, Reading, remise,
-  résultat), audio et génération.
+  `/api/exams/toeic` : tableau de bord, profil (objectif, niveau déclaré, ancien score), parcours, leçons, séances
+  (`attempts` : réponses, Reading, remise, résultat), annonces (`directions`), audio et génération.
 - **Compte** : mot de passe oublié (lien par email, `/mot-de-passe-oublie` puis `/nouveau-mot-de-passe`), changement
   du mot de passe et déconnexion de tous les appareils depuis le profil ; un compte créé avec Google peut recevoir
   un lien pour choisir un mot de passe. Endpoints : `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`,
@@ -342,8 +350,8 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 339 tests sur un PostgreSQL jetable (Docker doit être démarré)
-cd web; npm run test:ci              # Front : 91 tests dans Chrome sans interface
+dotnet test                          # API : 341 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 97 tests dans Chrome sans interface
 cd web; npm run e2e                  # Bout en bout : 156 tests sur 3 formats d’écran (API locale démarrée, voir docs/exploitation.md)
 ```
 
@@ -371,8 +379,9 @@ web/src/app/
                     loaders contextuels, voix, corrections, i18n (fr, en, ar)
   pages/            accueil, login, mot de passe oublié / nouveau, onboarding, scènes + écran d'appel, jeux, oral,
                     carnet, compte, pages légales, page 404
-  toeic/            module TOEIC : tableau de bord, parcours et leçons, entraînement, révision, examens, séance
-                    (écoute cadencée, chrono, palette), bilan, statistiques, lecture audio
+  toeic/            module TOEIC : accueil, mon niveau, l'examen (guide illustré), parcours et leçons, entraînement,
+                    révision, examens, séance (annonces, écoute cadencée, chrono, palette), bilan, statistiques,
+                    lecture audio, illustrations
 web/e2e/            tests de bout en bout (Playwright) : pages, accessibilité, parcours, sécurité
 tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 perf/               tests de charge (k6) et résultats

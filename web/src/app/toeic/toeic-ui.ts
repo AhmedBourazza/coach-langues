@@ -44,13 +44,15 @@ export class ToeicModeComponent {
 export class ToeicNavComponent {
   i18n = inject(I18n);
   protected tk = tk;
+  /** Six rubriques, dans l'ordre d'une préparation : où j'en suis, comment se passe l'examen, s'entraîner, apprendre,
+   *  s'évaluer. La révision et les statistiques s'ouvrent depuis l'accueil. */
   links = [
-    { path: '/toeic', label: 'toeic.nav.home', icon: 'target', mode: 'home', exact: true },
-    { path: '/toeic/parcours', label: 'toeic.nav.course', icon: 'book', mode: 'learn', exact: false },
+    { path: '/toeic', label: 'toeic.nav.home', icon: 'home', mode: 'home', exact: true },
+    { path: '/toeic/niveau', label: 'toeic.nav.level', icon: 'level', mode: 'stats', exact: false },
+    { path: '/toeic/examen', label: 'toeic.nav.guide', icon: 'info', mode: 'learn', exact: false },
     { path: '/toeic/entrainement', label: 'toeic.nav.practice', icon: 'cards', mode: 'practice', exact: false },
-    { path: '/toeic/revision', label: 'toeic.nav.review', icon: 'repeat', mode: 'review', exact: false },
+    { path: '/toeic/parcours', label: 'toeic.nav.course', icon: 'book', mode: 'learn', exact: false },
     { path: '/toeic/examens', label: 'toeic.nav.exams', icon: 'trophy', mode: 'mock', exact: false },
-    { path: '/toeic/statistiques', label: 'toeic.nav.stats', icon: 'chart', mode: 'stats', exact: false },
   ];
 }
 

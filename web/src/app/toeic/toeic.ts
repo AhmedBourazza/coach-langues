@@ -54,7 +54,10 @@ export interface ResultView {
   id: string; kind: SessionKind; ref: string | null; startedAt: string; submittedAt: string; result: AttemptResult; items: CorrectionView[];
 }
 
-export interface ExamProfile { targetScore: number | null; examDate: string | null; minutesPerDay: number; daysLeft: number | null }
+export interface ExamProfile {
+  targetScore: number | null; examDate: string | null; minutesPerDay: number; daysLeft: number | null; level: Level | null; knownScore: number | null;
+}
+export interface ProfileRequest { targetScore: number | null; examDate: string | null; minutesPerDay: number; level: Level | null; knownScore: number | null }
 export interface MasteryView { key: string; percent: number | null; answers: number; correct: number; weak: boolean }
 export interface TrendPoint { id: string; kind: SessionKind; at: string; listening: number | null; reading: number | null; total: number | null }
 export interface ErrorView { skill: string; wrong: number; total: number }
@@ -87,6 +90,8 @@ export interface LessonView {
 export interface MockView { id: string; questions: number; last: AttemptSummary | null; open: AttemptSummary | null }
 export interface GenerateResult { generated: number; available: number; spent: boolean }
 export interface SegmentText { text: string; voice: string; locale: string; female: boolean }
+/** Annonce d'une partie : lue par le surveillant (Listening) ou imprimée (Reading). Voir DIRECTION. */
+export interface Direction { number: number; spoken: boolean; text: string }
 
 export interface StartRequest { kind: SessionKind; ref?: string | null; count?: number; timed?: boolean; fresh?: boolean }
 
@@ -98,9 +103,15 @@ export class ToeicService {
   private http = inject(HttpClient);
 
   overview() { return firstValueFrom(this.http.get<Overview>(BASE)); }
-  saveProfile(p: { targetScore: number | null; examDate: string | null; minutesPerDay: number }) {
+  saveProfile(p: ProfileRequest) {
     return firstValueFrom(this.http.put<ExamProfile>(`${BASE}/profile`, p));
   }
+  /** Annonces des parties : les mêmes pour tous, gardées après le premier chargement. */
+  directions(): Promise<Direction[]> {
+    return (this.directionsCache ??= firstValueFrom(this.http.get<Direction[]>(`${BASE}/directions`))
+      .catch(e => { this.directionsCache = null; throw e; }));
+  }
+  private directionsCache: Promise<Direction[]> | null = null;
   course() { return firstValueFrom(this.http.get<CourseView>(`${BASE}/course`)); }
   lesson(id: string) { return firstValueFrom(this.http.get<LessonView>(`${BASE}/lessons/${encodeURIComponent(id)}`)); }
   mocks() { return firstValueFrom(this.http.get<MockView[]>(`${BASE}/mocks`)); }
@@ -134,6 +145,28 @@ export const PARTS = [
   { part: 6, section: 'reading', questions: 16, options: 4 },
   { part: 7, section: 'reading', questions: 54, options: 4 },
 ] as const;
+
+/** Numéros des annonces (mêmes que l'API) : début et fin du Listening, début du Reading avec ou sans chrono. */
+export const DIRECTION = { listeningStart: 0, listeningEnd: 8, readingTimed: 9, readingUntimed: 10 } as const;
+/** Séances qui se déroulent comme l'examen : chaque partie y est annoncée. */
+export const ANNOUNCED_KINDS: SessionKind[] = ['mock', 'mini', 'placement'];
+
+/**
+ * Niveaux du CECRL et score TOEIC L&R minimal recommandé par ETS pour chacun (total des seuils Listening + Reading :
+ * A1 60+60, A2 110+115, B1 275+275, B2 400+385, C1 490+455). Des repères, pas des seuils rigides ; pas de C2.
+ */
+export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+export const LEVELS: { level: Level; min: number; max: number }[] = [
+  { level: 'A1', min: 120, max: 220 },
+  { level: 'A2', min: 225, max: 545 },
+  { level: 'B1', min: 550, max: 780 },
+  { level: 'B2', min: 785, max: 940 },
+  { level: 'C1', min: 945, max: 990 },
+];
+/** Niveau qui correspond à un score total (null sous le seuil A1). */
+export function levelOf(score: number): Level | null {
+  return [...LEVELS].reverse().find(l => score >= l.min)?.level ?? null;
+}
 
 /** Parties pour lesquelles on peut demander des questions neuves (la Part 1 demande des photos). */
 export const GENERATED_PARTS = [2, 3, 4, 5, 6, 7];

@@ -71,6 +71,27 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task L_apprenant_indique_son_niveau_ou_son_dernier_score_ou_dit_qu_il_ne_sait_pas()
+    {
+        var user = await NewUserAsync();
+        var profile = await user.PutAsync<ExamProfileView>($"{Base}/profile", new { targetScore = 785, minutesPerDay = 20, level = "B1", knownScore = 605 });
+        Assert.Equal(("B1", 605), (profile.Level, profile.KnownScore!.Value));
+        Assert.Equal("B1", (await user.GetAsync<OverviewView>(Base)).Profile!.Level);
+
+        // « Je ne sais pas » : ni niveau ni score, le test de positionnement le mesurera.
+        profile = await user.PutAsync<ExamProfileView>($"{Base}/profile", new { targetScore = 785, minutesPerDay = 20 });
+        Assert.Null(profile.Level);
+        Assert.Null(profile.KnownScore);
+
+        await AssertError(await user.Http.PutAsJsonAsync($"{Base}/profile", new { targetScore = 785, minutesPerDay = 20, level = "C2" }),
+            HttpStatusCode.BadRequest, "Niveau inconnu.");
+        await AssertError(await user.Http.PutAsJsonAsync($"{Base}/profile", new { targetScore = 785, minutesPerDay = 20, knownScore = 993 }),
+            HttpStatusCode.BadRequest, "Score TOEIC entre 10 et 990, par pas de 5.");
+        await AssertError(await user.Http.PutAsJsonAsync($"{Base}/profile?lang=en", new { targetScore = 785, minutesPerDay = 20, level = "Z9" }),
+            HttpStatusCode.BadRequest, "Unknown level.");
+    }
+
+    [Fact]
     public async Task Le_diagnostic_ne_revele_rien_avant_la_remise_puis_donne_niveau_et_lacunes()
     {
         var user = await NewUserAsync();
@@ -344,6 +365,18 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
         Assert.Equal(HttpStatusCode.NotFound, (await user.Http.GetAsync($"{Base}/audio/p2-wh-01/9")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await user.Http.GetAsync($"{Base}/audio/inconnu/0")).StatusCode);
 
+        // Annonces d'examen : celles du Listening sont lues par la voix fixe du surveillant, celles du Reading sont
+        // seulement imprimées (pas d'audio).
+        var directions = await user.GetAsync<List<ExamDirection>>($"{Base}/directions");
+        Assert.Equal(Enumerable.Range(0, 11), directions.Select(d => d.Number));
+        var part1 = directions.Single(d => d.Number == 1);
+        Assert.Equal(HttpStatusCode.NoContent, (await user.Http.GetAsync($"{Base}/audio/{ExamDirections.ItemId}/1")).StatusCode);
+        var spoken = await user.GetAsync<SegmentTextDto>($"{Base}/audio/{ExamDirections.ItemId}/1/text");
+        Assert.Equal((part1.Text, ExamDirections.Voice), (spoken.Text, spoken.Voice));
+        Assert.StartsWith("en-", spoken.Locale);
+        Assert.Equal(HttpStatusCode.NotFound, (await user.Http.GetAsync($"{Base}/audio/{ExamDirections.ItemId}/5")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await user.Http.GetAsync($"{Base}/audio/{ExamDirections.ItemId}/42")).StatusCode);
+
         // Enchaîner les enregistrements (et précharger les suivants) ne bute pas sur la limite de la synthèse à la demande :
         // 100 passages en rafale, audio puis texte, comme un examen blanc parcouru vite.
         for (var i = 0; i < 50; i++)
@@ -475,7 +508,7 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
     public async Task Les_donnees_toeic_sont_exportees_et_effacees_avec_le_compte()
     {
         var user = await NewUserAsync();
-        await user.PutAsync<ExamProfileView>($"{Base}/profile", new { targetScore = 650, minutesPerDay = 20 });
+        await user.PutAsync<ExamProfileView>($"{Base}/profile", new { targetScore = 650, minutesPerDay = 20, level = "A2", knownScore = 450 });
         var practice = await StartAsync(user, "practice", "part:5", count: 3);
         var item = practice.Items[0].Id;
         await AnswerAsync(user, practice.Id, item, 0, Wrong(item, 0));
@@ -483,6 +516,8 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var export = await user.Http.GetFromJsonAsync<JsonElement>("/api/profile/export");
         var exams = export.GetProperty("exams");
         Assert.Equal(650, exams.GetProperty("profiles")[0].GetProperty("targetScore").GetInt32());
+        Assert.Equal("A2", exams.GetProperty("profiles")[0].GetProperty("level").GetString());
+        Assert.Equal(450, exams.GetProperty("profiles")[0].GetProperty("knownScore").GetInt32());
         Assert.Equal(item, exams.GetProperty("attempts")[0].GetProperty("answers")[0].GetProperty("itemId").GetString());
         Assert.Equal(item, exams.GetProperty("reviews")[0].GetProperty("itemId").GetString());
         Assert.True(exams.GetProperty("mastery").GetArrayLength() > 0);

@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'coach', redirectTo: 'scenes' }, // ancienne adresse
   // Préparation au TOEIC Listening & Reading
   { path: 'toeic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-home.page').then(m => m.ToeicHomePage) },
+  { path: 'toeic/niveau', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-level.page').then(m => m.ToeicLevelPage) },
+  { path: 'toeic/examen', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-guide.page').then(m => m.ToeicGuidePage) },
   { path: 'toeic/parcours', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicCoursePage) },
   { path: 'toeic/lecon/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-lesson.page').then(m => m.ToeicLessonPage) },
   { path: 'toeic/entrainement', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPracticePage) },

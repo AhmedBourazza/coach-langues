@@ -6,8 +6,8 @@ import { apiError } from '../core/models';
 import { ToeicAudio } from './toeic-audio';
 import { ToeicItemComponent } from './toeic-item.component';
 import {
-  AnswerView, AttemptView, ItemView, QuestionClock, ToeicService, answerKey, answerWindow, clock, firstReadingSet, kindName, modeOf,
-  lastHeard, resumeSet, slots, scrollTop } from './toeic';
+  ANNOUNCED_KINDS, AnswerView, AttemptView, DIRECTION, Direction, ItemView, QuestionClock, ToeicService, answerKey, answerWindow, clock,
+  firstReadingSet, kindName, modeOf, lastHeard, partName, resumeSet, slots, scrollTop } from './toeic';
 import { ToeicModeComponent } from './toeic-ui';
 
 type Stage = 'loading' | 'intro' | 'listen' | 'break' | 'work' | 'error';
@@ -22,6 +22,8 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
  *   entendue une seule fois, puis Reading en navigation libre avec palette, marquage et chrono tenu par le serveur ;
  *   correction à la remise seulement.
  * Chaque réponse est enregistrée aussitôt : la séance se reprend où on l'a laissée.
+ * Examen blanc, mini-examen et positionnement se déroulent comme le jour J : une voix enregistrée annonce le Listening
+ * puis chaque partie (annonce qu'on peut passer), et chaque partie du Reading commence par sa consigne imprimée.
  */
 @Component({
   selector: 'app-toeic-session',
@@ -67,6 +69,7 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
               <li>{{ i18n.t('toeic.session.rule.pace') }}</li>
               @if (hasReading()) { <li>{{ a!.timed && a!.readingSeconds ? i18n.t('toeic.session.rule.readingTimed', { min: (a!.readingSeconds / 60) }) : i18n.t('toeic.session.rule.reading') }}</li> }
               <li>{{ i18n.t('toeic.session.rule.saved') }}</li>
+              @if (announcedKind()) { <li>{{ i18n.t('toeic.exams.rule.directions') }}</li> }
             </ul>
             <p class="muted small">{{ i18n.t('toeic.session.headphones') }}</p>
             <button type="button" class="primary" (click)="beginListening()">
@@ -75,7 +78,24 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
           </section>
         }
         @case ('listen') {
-          @if (item(); as it) {
+          @if (direction(); as d) {
+            <section class="card tx-directions" [attr.data-state]="audio.state()">
+              <p class="eyebrow">{{ i18n.t('toeic.directions.eyebrow') }}</p>
+              <h1>{{ directionTitle(d.number) }}</h1>
+              <div class="tx-directions-status" aria-live="polite">
+                @switch (audio.state()) {
+                  @case ('playing') { <span class="tx-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> <strong>{{ i18n.t('toeic.directions.playing') }}</strong> }
+                  @case ('error') { <span class="error">{{ i18n.t(audio.failure()?.reason === 'voice' ? 'toeic.audio.noVoice' : 'toeic.audio.error') }}</span> }
+                  @default { <span class="muted">{{ i18n.t('toeic.audio.loading') }}</span> }
+                }
+              </div>
+              <p class="tx-directions-text" lang="en">{{ d.text }}</p>
+              <p class="muted small">{{ i18n.t('toeic.directions.note') }}</p>
+              <button type="button" [class]="audio.state() === 'error' ? 'primary' : 'secondary'" (click)="skipDirection()">
+                {{ audio.state() === 'error' ? i18n.t('toeic.directions.start') : i18n.t('toeic.directions.skip') }} <app-icon class="tx-flip" name="next" [size]="16" />
+              </button>
+            </section>
+          } @else if (item(); as it) {
             <div class="tx-listen-status" [attr.data-state]="listenView()" aria-live="polite">
               @switch (listenView()) {
                 @case ('playing') { <span class="tx-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> <strong>{{ i18n.t('toeic.session.listening') }}</strong> }
@@ -115,6 +135,12 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
             <div class="tx-work" [class.with-palette]="!a!.feedback">
               <div class="tx-work-main">
                 @if (a!.feedback && it.part <= 4 && audio.browserVoice()) { <p class="muted small tx-note">{{ i18n.t('toeic.audio.browserVoice') }}</p> }
+                @for (d of printed(); track d.number) {
+                  <section class="tx-directions-print" [attr.aria-label]="i18n.t('toeic.directions.eyebrow')">
+                    <h2>{{ directionTitle(d.number) }}</h2>
+                    <p lang="en">{{ d.text }}</p>
+                  </section>
+                }
                 <app-toeic-item [item]="it" [number]="numberOf()[set()]" [answers]="answers()"
                                 [audio]="a!.feedback ? 'free' : 'none'" [reveal]="a!.feedback ? 'answered' : 'none'"
                                 [flaggable]="!a!.feedback" [interactive]="!listeningLocked(it)"
@@ -218,6 +244,9 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   private windowTimer: ReturnType<typeof setInterval> | null = null;
   private listenRun = 0;
   private interacted = false;
+  /** Annonces déjà faites pendant cette visite : un nouvel essai après une erreur audio ne les rejoue pas. */
+  private announced = new Set<number>();
+  private skipDirectionNow: (() => void) | null = null;
   private keepButton = viewChild<ElementRef<HTMLButtonElement>>('keep');
   private paletteBtn = viewChild<ElementRef<HTMLButtonElement>>('paletteBtn');
   private injector = inject(Injector);
@@ -225,6 +254,31 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   items = computed(() => this.attempt()?.items ?? []);
   item = computed<ItemView | undefined>(() => this.items()[this.set()]);
   readingStart = computed(() => firstReadingSet(this.items()));
+  /** Séance qui se déroule comme l'examen : annonces parlées au Listening, consignes imprimées au Reading. */
+  announcedKind = computed(() => {
+    const a = this.attempt();
+    return !!a && !a.feedback && ANNOUNCED_KINDS.includes(a.kind);
+  });
+  directionList = signal<Direction[]>([]);
+  /** Annonce en cours au Listening (null : on écoute les questions). */
+  direction = signal<Direction | null>(null);
+  /** Consignes imprimées en tête de la partie affichée au Reading (et de la section, à son premier ensemble). */
+  printed = computed<Direction[]>(() => {
+    const a = this.attempt();
+    const it = this.item();
+    const i = this.set();
+    if (!a || !it || !this.announcedKind() || this.stage() !== 'work' || it.part < 5) return [];
+    if (i > 0 && this.items()[i - 1].part === it.part) return [];
+    const list: Direction[] = [];
+    if (i === this.readingStart()) {
+      const timed = a.timed && a.readingSeconds;
+      const d = this.findDirection(timed ? DIRECTION.readingTimed : DIRECTION.readingUntimed);
+      if (d) list.push({ ...d, text: d.text.replace('{minutes}', String(Math.round((a.readingSeconds ?? 0) / 60))) });
+    }
+    const part = this.findDirection(it.part);
+    if (part) list.push(part);
+    return list;
+  });
   hasReading = computed(() => this.readingStart() < this.items().length);
   allSlots = computed(() => slots({ items: this.items() }));
   numberOf = computed(() => {
@@ -256,6 +310,7 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
       const attempt = await this.api.attempt(id);
       if (attempt.submitted) { this.router.navigate(['/toeic/resultat', id], { replaceUrl: true }); return; }
       this.load(attempt);
+      if (this.announcedKind()) this.loadDirections();
     } catch (e) {
       this.error.set(apiError(e));
       this.stage.set('error');
@@ -264,8 +319,14 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.listenRun++;
+    this.skipDirectionNow = null;
     this.audio.stop();
     this.stopTimers();
+  }
+
+  /** Textes des annonces. Sans eux (réseau), la séance se déroule simplement sans annonces. */
+  private async loadDirections() {
+    try { this.directionList.set(await this.api.directions()); } catch { /* pas d'annonces */ }
   }
 
   private load(attempt: AttemptView) {
@@ -306,6 +367,12 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
     const index = this.set();
     const it = this.items()[index];
     this.listenState.set('loading');
+    const before = this.directionsBefore(index);
+    if (before.length) this.audio.prefetch(it);
+    for (const n of before) {
+      await this.announceDirection(n);
+      if (run !== this.listenRun) return;
+    }
     const next = this.items()[index + 1];
     if (next && next.part <= 4) this.audio.prefetch(next);
     writeHeard(this.attempt()!.id, index);
@@ -329,11 +396,74 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
     const next = this.set() + 1;
     if (next >= this.readingStart()) {
       writeHeard(this.attempt()!.id, this.readingStart() - 1);
-      this.stage.set('break');
+      this.endListening();
       return;
     }
     this.set.set(next);
     this.playListening();
+  }
+
+  /** Fin du Listening : on l'annonce (l'annonce dit que le Reading commence par la Part 5), puis la pause. */
+  private async endListening() {
+    const run = ++this.listenRun;
+    const end = DIRECTION.listeningEnd;
+    if (this.announcedKind() && this.items()[this.readingStart()]?.part === 5 && !this.announced.has(end) && this.findDirection(end)) {
+      await this.announceDirection(end);
+      if (run !== this.listenRun) return;
+    }
+    this.stage.set('break');
+  }
+
+  // ---------- Annonces (comme le jour de l'examen) ----------
+
+  /** Annonces à faire avant l'ensemble d'écoute n° index : début du Listening, puis début de chaque partie. */
+  private directionsBefore(index: number): number[] {
+    if (!this.announcedKind() || !this.directionList().length) return [];
+    const items = this.items();
+    const it = items[index];
+    const list: number[] = [];
+    // L'annonce d'ouverture décrit les quatre parties : on ne la fait que si la séance les contient toutes.
+    const listening = new Set(items.slice(0, this.readingStart()).map(x => x.part));
+    if (index === 0 && [1, 2, 3, 4].every(p => listening.has(p))) list.push(DIRECTION.listeningStart);
+    if (index === 0 || items[index - 1].part !== it.part) list.push(it.part);
+    return list.filter(n => !this.announced.has(n) && this.findDirection(n)?.spoken);
+  }
+
+  /**
+   * Joue une annonce en affichant son texte. Elle se passe d'un clic ; si elle ne peut pas être lue (pas de voix),
+   * le texte reste affiché jusqu'au clic sur « Commencer ».
+   */
+  private async announceDirection(n: number) {
+    const d = this.findDirection(n);
+    if (!d) return;
+    const run = this.listenRun;
+    this.announced.add(n);
+    this.direction.set(d);
+    this.announce.set(this.directionTitle(n));
+    let skip!: () => void;
+    const skipped = new Promise<true>(resolve => (skip = () => resolve(true)));
+    this.skipDirectionNow = skip;
+    const played = await Promise.race([this.audio.playDirections(n), skipped]);
+    if (!played && run === this.listenRun) await skipped;
+    this.skipDirectionNow = null;
+    this.audio.stop();
+    this.direction.set(null);
+  }
+
+  skipDirection() {
+    this.interacted = true;
+    this.skipDirectionNow?.();
+  }
+
+  directionTitle(n: number): string {
+    if (n === DIRECTION.listeningStart) return this.i18n.t('toeic.directions.listeningStart');
+    if (n === DIRECTION.listeningEnd) return this.i18n.t('toeic.directions.listeningEnd');
+    if (n === DIRECTION.readingTimed || n === DIRECTION.readingUntimed) return this.i18n.t('toeic.directions.readingStart');
+    return `Part ${n} · ${this.i18n.t(partName(n))}`;
+  }
+
+  private findDirection(n: number) {
+    return this.directionList().find(d => d.number === n) ?? null;
   }
 
   async beginReading() {
@@ -450,7 +580,7 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
     if (this.confirmOpen() || (this.stage() !== 'work' && this.stage() !== 'listen')) return;
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
     const it = this.item();
-    if (!it) return;
+    if (!it || this.direction()) return;
     const choice = 'abcd'.indexOf(e.key.toLowerCase());
     if (choice >= 0 && it.questions.length === 1 && choice < it.questions[0].optionCount && !this.listeningLocked(it)) {
       e.preventDefault();
