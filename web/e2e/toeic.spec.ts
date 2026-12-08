@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { STATE, blockAi, expectAccessible, expectNoHorizontalOverflow, ready, watch } from './helpers';
 
 /**
@@ -11,8 +12,7 @@ test.describe('TOEIC', () => {
 
   test.beforeEach(async ({ page }) => {
     await blockAi(page);
-    await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { get: () => undefined }));
-  });
+    await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { get: () => undefined }));  });
 
   test("objectif, entraînement corrigé aussitôt, bilan", async ({ page, baseURL }) => {
     const problems = watch(page, baseURL!);
@@ -49,6 +49,7 @@ test.describe('TOEIC', () => {
 
   test('test de positionnement : écoute cadencée, Reading, remise et bilan', async ({ page, baseURL }) => {
     test.setTimeout(120_000);
+    await submitOpenSessions(page);
     const problems = watch(page, baseURL!);
     await page.goto('/toeic/diagnostic');
     await ready(page);
@@ -60,12 +61,13 @@ test.describe('TOEIC', () => {
     const status = page.locator('.tx-listen-status');
     await expect(status).toContainText('pas de voix anglaise');
     await page.getByRole('radiogroup').first().getByRole('radio').first().click();
-    while (await status.isVisible()) {
-      await status.getByRole('button', { name: 'Passer' }).click();
-      await expect(page.locator('.tx-listen-status, .tx-intro').first()).toBeVisible();
-    }
-
-    await expect(page.getByRole('heading', { name: 'Listening terminé' })).toBeVisible();
+    // « Passer » jusqu'à la fin de l'écoute. Le message est redessiné à chaque enregistrement et disparaît après le
+    // dernier : un clic peut tomber au mauvais moment, on réessaie alors au lieu d'attendre un bouton parti.
+    const listeningDone = page.getByRole('heading', { name: 'Listening terminé' });
+    await expect(async () => {
+      if (!(await listeningDone.isVisible())) await status.getByRole('button', { name: 'Passer' }).click({ timeout: 2_000 });
+      await expect(listeningDone).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 90_000 });
     await page.getByRole('button', { name: 'Commencer le Reading' }).click();
     await expect(page.locator('.tx-sentence, .tx-item').first()).toBeVisible();
     await answerAndFlag(page);
@@ -87,6 +89,25 @@ test.describe('TOEIC', () => {
     expect(problems).toEqual([]);
   });
 });
+
+/**
+ * Les trois formats d'écran partagent un compte : un test de positionnement resté ouvert (format précédent en échec)
+ * serait repris au lieu d'un nouveau. On remet d'abord toute séance ouverte (celle que le tableau de bord propose de
+ * reprendre), pour que chaque format parte de zéro.
+ */
+async function submitOpenSessions(page: Page) {
+  const state = JSON.parse(readFileSync(STATE, 'utf8')) as { origins: { localStorage: { name: string; value: string }[] }[] };
+  const token = state.origins[0].localStorage.find(e => e.name === 'coach.token')!.value;
+  const headers = { Authorization: `Bearer ${token}` };
+  for (let i = 0; i < 5; i++) {
+    const overview = await page.request.get('/api/exams/toeic', { headers });
+    expect(overview.ok()).toBe(true);
+    const { resume } = (await overview.json()) as { resume: { id: string } | null };
+    if (!resume) return;
+    expect((await page.request.post(`/api/exams/toeic/attempts/${resume.id}/submit`, { headers })).ok()).toBe(true);
+  }
+  throw new Error('séances ouvertes toujours proposées après 5 remises');
+}
 
 /** Répond à la première question du Reading, puis la marque pour la revoir. */
 async function answerAndFlag(page: Page) {
