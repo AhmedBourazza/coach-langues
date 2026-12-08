@@ -359,4 +359,17 @@ describe('ToeicSessionPage', () => {
     expect(el().querySelector('.tx-directions-print')!.textContent).toContain('Reading section: 75 minutes.');
     fixture.destroy();
   }));
+
+  it("un test ciblé sur une partie du Reading n'imprime que la consigne de cette partie", fakeAsync(() => {
+    setup(attempt({ kind: 'mini', ref: 'parts:5', feedback: false, timed: true, readingSeconds: 300, readingRemaining: 300, items: [part5], questions: 1 }));
+    api.directions.and.resolveTo(DIRECTIONS);
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+    const printed = [...el().querySelectorAll('.tx-directions-print')].map(e => e.textContent ?? '');
+    expect(printed.length).toBe(1);
+    expect(printed[0]).toContain('Part five.');
+    expect(printed[0]).not.toContain('Reading section');
+    fixture.destroy();
+  }));
 });

@@ -78,6 +78,7 @@ public static partial class ApiText
         ("Examen blanc introuvable.", "Practice test not found.", "الاختبار التجريبي غير موجود."),
         ("Leçon introuvable.", "Lesson not found.", "الدرس غير موجود."),
         ("Entraînement inconnu.", "Unknown practice type.", "نوع التمرين غير معروف."),
+        ("Test inconnu.", "Unknown test.", "اختبار غير معروف."),
         ("Rien à réviser pour le moment : reviens plus tard ou entraîne-toi librement.", "Nothing to review right now: come back later or practice freely.", "لا شيء للمراجعة حاليًا: عُد لاحقًا أو تدرّب بحرية."),
         ("Aucune question disponible pour le moment.", "No questions available right now.", "لا توجد أسئلة متاحة حاليًا."),
         ("Cette séance est terminée.", "This session is over.", "انتهت هذه الحصة."),

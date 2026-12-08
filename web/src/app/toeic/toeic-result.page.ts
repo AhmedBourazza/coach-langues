@@ -7,7 +7,7 @@ import { apiError } from '../core/models';
 import { ToeicItemComponent } from './toeic-item.component';
 import {
   AnswerView, CourseView, ResultView, ToeicService, abilityName, answerKey, clock, domainName, focusLabel, kindName, lessonFor, modeOf, partName,
-  SKILLS, percent, skillName, tk, weakest, scrollTop } from './toeic';
+  SKILLS, SPACE_LABEL, SPACE_PATH, percent, skillName, spaceOf, tk, weakest, scrollTop } from './toeic';
 import { ToeicBarComponent, ToeicModeComponent, ToeicScoreComponent } from './toeic-ui';
 
 type Filter = 'all' | 'wrong' | 'flagged' | 'blank';
@@ -26,6 +26,7 @@ const PAGE = 8;
     @if (data(); as d) {
       @let r = d.result;
       <header class="tx-head">
+        <a [routerLink]="backPath()" class="tx-crumb"><app-icon class="tx-flip" name="back" [size]="16" /> {{ backLabel() }}</a>
         <app-toeic-mode [mode]="mode()" [detail]="focus()" />
         <h1>{{ i18n.t('toeic.result.title') }}</h1>
         <p class="page-sub">{{ date(d.submittedAt) }}</p>
@@ -108,7 +109,7 @@ const PAGE = 8;
           <ul class="tx-rows">
             @for (p of r.parts; track p.part) {
               <li>
-                <span><b>Part {{ p.part }}</b> <small class="muted">{{ i18n.t(partName(p.part)) }}</small></span>
+                <span><b>Part {{ p.part }}</b>&ngsp;<small class="muted">{{ i18n.t(partName(p.part)) }}</small></span>
                 <app-tx-bar [value]="pct(p.correct, p.total)" [label]="'Part ' + p.part" />
                 <span class="tx-num-cell">{{ p.correct }}/{{ p.total }}</span>
                 @if (p.targetSeconds && p.averageSeconds !== null) {
@@ -123,7 +124,7 @@ const PAGE = 8;
             <h2>{{ i18n.t('toeic.result.abilities') }}</h2>
             <ul class="tx-rows">
               @for (ab of r.abilities; track ab.ability) {
-                <li><span><b>{{ ab.ability }}</b> <small class="muted">{{ i18n.t(abilityName(ab.ability)) }}</small></span>
+                <li><span><b>{{ ab.ability }}</b>&ngsp;<small class="muted">{{ i18n.t(abilityName(ab.ability)) }}</small></span>
                   <app-tx-bar [value]="pct(ab.correct, ab.total)" [label]="ab.ability" /><span class="tx-num-cell">{{ ab.correct }}/{{ ab.total }}</span></li>
               }
             </ul>
@@ -153,7 +154,8 @@ const PAGE = 8;
       </section>
 
       <p class="tx-center tx-actions">
-        <a routerLink="/toeic" class="primary">{{ i18n.t('toeic.result.dashboard') }}</a>
+        <a [routerLink]="backPath()" class="primary">{{ i18n.t('toeic.result.backTo', { space: backLabel() }) }}</a>
+        <a routerLink="/toeic" class="secondary">{{ i18n.t('toeic.result.dashboard') }}</a>
       </p>
     } @else if (!error()) { <p class="muted">{{ i18n.t('toeic.loading') }}</p> }
   `,
@@ -180,6 +182,18 @@ export class ToeicResultPage implements OnInit {
   timeUp = signal(false);
 
   mode = computed(() => modeOf(this.data()?.kind ?? 'practice'));
+  /** L'espace d'où vient la séance : une leçon y revient, le reste à son espace (Pratiquer, Se tester, Profil). */
+  backPath = computed(() => {
+    const d = this.data();
+    if (!d) return '/toeic';
+    return (d.kind === 'lesson' || d.kind === 'check') && d.ref ? `/toeic/lecon/${d.ref}` : SPACE_PATH[spaceOf(d.kind)];
+  });
+  backLabel = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    if ((d.kind === 'lesson' || d.kind === 'check') && d.ref) return this.i18n.t('toeic.result.lesson');
+    return this.i18n.t(tk(SPACE_LABEL[spaceOf(d.kind)]));
+  });
   focus = computed(() => {
     const d = this.data();
     return d ? focusLabel(this.i18n, d.kind, d.ref, d.items.map(c => c.item.part)) : null;
@@ -210,16 +224,16 @@ export class ToeicResultPage implements OnInit {
     if (d.kind === 'check' && !r.passed && d.ref)
       out.push({ key: 'redo', icon: 'book', label: t.t('toeic.result.redoLesson'), path: ['/toeic/lecon', d.ref] });
     if (this.wrongCount())
-      out.push({ key: 'review', icon: 'repeat', label: t.plural('toeic.result.reviewMissed', this.wrongCount()), path: ['/toeic/entrainement'], query: { ref: 'review' } });
+      out.push({ key: 'review', icon: 'repeat', label: t.plural('toeic.result.reviewMissed', this.wrongCount()), path: ['/toeic/pratiquer'], query: { ref: 'review' } });
     for (const sk of rc.skills) {
       out.push({ key: 'skill:' + sk.skill, icon: 'target', label: t.t('toeic.result.practiceSkill', { skill: t.t(skillName(sk.skill)) }),
-        score: `${sk.correct}/${sk.total}`, path: ['/toeic/entrainement'], query: { ref: 'skill:' + sk.skill } });
+        score: `${sk.correct}/${sk.total}`, path: ['/toeic/pratiquer'], query: { ref: 'skill:' + sk.skill } });
       const l = this.lessonOf(sk.skill);
       if (l) out.push({ key: 'lesson:' + l.id + ':' + sk.skill, icon: 'book', label: l.title, path: ['/toeic/lecon', l.id], soft: true });
     }
     for (const p of rc.parts)
       out.push({ key: 'part:' + p.part, icon: 'cards', label: t.t('toeic.result.practicePart', { n: p.part }), score: `${p.correct}/${p.total}`,
-        path: ['/toeic/entrainement'], query: { ref: 'part:' + p.part } });
+        path: ['/toeic/pratiquer'], query: { ref: 'part:' + p.part } });
     return out;
   });
   wrongCount = computed(() => this.data()?.items.reduce((n, c) => n + c.answers.filter(a => a.correct === false).length, 0) ?? 0);

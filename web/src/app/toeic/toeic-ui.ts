@@ -43,6 +43,37 @@ export class ToeicBackComponent {
   protected tk = tk;
 }
 
+/**
+ * En-tête commun à toutes les pages du module : retour vers l'espace parent, surtitre, titre et une phrase qui dit à
+ * quoi sert la page. L'illustration éventuelle se place à droite (attribut art).
+ */
+@Component({
+  selector: 'app-tx-top',
+  imports: [RouterLink, IconComponent],
+  host: { class: 'tx-top', '[attr.data-space]': 'space()' },
+  template: `
+    <div class="tx-top-text">
+      @if (back(); as b) {
+        <a [routerLink]="b" [queryParams]="backQuery()" class="tx-crumb"><app-icon class="tx-flip" name="back" [size]="16" /> {{ backLabel() }}</a>
+      }
+      @if (eyebrow()) { <p class="eyebrow">{{ eyebrow() }}</p> }
+      <h1>{{ heading() }}</h1>
+      @if (lead()) { <p class="tx-lead">{{ lead() }}</p> }
+      <ng-content />
+    </div>
+    <ng-content select="[art]" />
+  `,
+})
+export class ToeicTopComponent {
+  back = input<string | null>(null);
+  backQuery = input<Record<string, string> | null>(null);
+  backLabel = input('');
+  eyebrow = input<string | null>(null);
+  heading = input.required<string>();
+  lead = input<string | null>(null);
+  space = input<string | null>(null);
+}
+
 /** Barre de progression étiquetée (maîtrise, réussite). value null : pas encore assez de réponses. */
 @Component({
   selector: 'app-tx-bar',

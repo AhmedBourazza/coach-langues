@@ -18,7 +18,11 @@ public record AnswerView(string ItemId, int Question, int? Choice, bool Flagged,
 public record AttemptView(Guid Id, string Kind, string? Ref, bool Feedback, bool Timed, string Phase, int? ReadingSeconds, int? ReadingRemaining,
     int Questions, List<ItemView> Items, List<AnswerView> Answers, bool Submitted, int? FreshLeft = null);
 
-public record ExamStartRequest(string Kind, string? Ref = null, int? Count = null, bool? Timed = null, bool Fresh = false);
+/// <summary>
+/// Démarrage d'une séance. Difficulty (1 à 3, entraînement seulement) : niveau choisi par l'apprenant ; sans valeur, la
+/// difficulté s'adapte à sa maîtrise. Ref d'un mini-examen : « parts:1,5 » pour un test ciblé sur ces parties.
+/// </summary>
+public record ExamStartRequest(string Kind, string? Ref = null, int? Count = null, bool? Timed = null, bool Fresh = false, int? Difficulty = null);
 public record ExamAnswerRequest(string ItemId, int Question, int? Choice, int Seconds, bool Flagged = false);
 
 // ---------- Bilan ----------
@@ -50,8 +54,22 @@ public static class ExamKinds
     public static readonly string[] All = [Placement, Lesson, Check, Practice, Review, Mini, Mock];
     /// <summary>Séances d'évaluation : correction à la fin seulement.</summary>
     public static bool Assessment(string kind) => kind is Placement or Check or Mini or Mock;
-    /// <summary>Séances qui donnent une estimation de score (indicative).</summary>
-    public static bool Estimated(string kind) => kind is Placement or Mini or Mock;
+    /// <summary>
+    /// Séances qui donnent une estimation de score (indicative). Un test ciblé (mini-examen sur quelques parties) n'en
+    /// donne pas : une estimation de section tirée d'une seule partie serait trompeuse.
+    /// </summary>
+    public static bool Estimated(string kind, string? reference = null) => kind is Placement or Mock || (kind is Mini && reference is null);
+
+    /// <summary>Parties d'un test ciblé (« parts:1,5 »), ou null pour un mini-examen complet.</summary>
+    public static int[]? TargetedParts(string? reference)
+    {
+        if (reference is null) return null;
+        if (!reference.StartsWith("parts:", StringComparison.Ordinal)) throw new ExamException("Test inconnu.");
+        var parts = reference[6..].Split(',').Select(x => int.TryParse(x, out var n) ? n : 0).ToArray();
+        if (parts.Length == 0 || parts.Any(p => p is < 1 or > 7) || parts.Distinct().Count() != parts.Length)
+            throw new ExamException("Test inconnu.");
+        return parts;
+    }
 }
 
 /// <summary>
@@ -226,7 +244,10 @@ public class ExamSessions(AppDbContext db, ToeicCatalog catalog)
                 var candidates = catalog.Practice.Concat(await GeneratedAsync(parts, ct))
                     .Where(i => parts.Contains(i.Part) && (skill is null || i.Skills.Contains(skill))).ToList();
                 var count = Math.Clamp(req.Count ?? 10, 3, 30);
-                var picked = Pick(candidates, count, seen, Target);
+                // Difficulté choisie : les questions de ce niveau d'abord (jamais vues avant), puis les plus proches.
+                var picked = req.Difficulty is >= 1 and <= 3
+                    ? Pick(candidates, count, seen, _ => req.Difficulty.Value, difficultyFirst: true)
+                    : Pick(candidates, count, seen, Target);
                 entries = Ordered(picked).ToList();
                 timed = req.Timed == true;
                 feedback = !timed;
@@ -236,14 +257,15 @@ public class ExamSessions(AppDbContext db, ToeicCatalog catalog)
             case ExamKinds.Review:
                 entries = await ReviewEntriesAsync(userId, mastery, seen, ct);
                 break;
-            default: // Mini
+            default: // Mini : complet (toutes les parties) ou ciblé (« parts:… »)
             {
-                var candidates = catalog.Practice.Concat(await GeneratedAsync([1, 2, 3, 4, 5, 6, 7], ct)).ToList();
+                var targeted = ExamKinds.TargetedParts(req.Ref);
+                var candidates = catalog.Practice.Concat(await GeneratedAsync(targeted ?? [1, 2, 3, 4, 5, 6, 7], ct)).ToList();
                 var picked = new List<ExamItem>();
-                foreach (var (part, sets) in MiniBlueprint)
-                    picked.AddRange(PickSets(candidates.Where(i => i.Part == part && (part != 7 || i.Passages!.Count == 1)), sets, seen, Target));
+                foreach (var (part, sets) in targeted is null ? MiniBlueprint : TargetedBlueprint.Where(b => targeted.Contains(b.Part)))
+                    picked.AddRange(PickSets(candidates.Where(i => i.Part == part && (targeted is not null || part != 7 || i.Passages!.Count == 1)), sets, seen, Target));
                 entries = Ordered(picked).ToList();
-                timed = true;
+                timed = targeted is null || req.Timed != false;
                 break;
             }
         }
@@ -274,6 +296,9 @@ public class ExamSessions(AppDbContext db, ToeicCatalog catalog)
     /// <summary>Mini-examen : environ 37 questions de toutes les parties (nombre d'ensembles par partie).</summary>
     public static readonly (int Part, int Sets)[] MiniBlueprint = [(1, 2), (2, 5), (3, 2), (4, 2), (5, 8), (6, 1), (7, 2)];
 
+    /// <summary>Test ciblé : une dizaine de questions par partie choisie (nombre d'ensembles par partie).</summary>
+    public static readonly (int Part, int Sets)[] TargetedBlueprint = [(1, 5), (2, 10), (3, 3), (4, 3), (5, 12), (6, 2), (7, 3)];
+
     private List<AttemptEntry> Whole(ExamForm form) =>
         form.ItemIds.Select(id => new AttemptEntry(id, Enumerable.Range(0, catalog.Item(id)!.Questions.Count).ToList())).ToList();
 
@@ -287,9 +312,11 @@ public class ExamSessions(AppDbContext db, ToeicCatalog catalog)
     /// difficulté la plus proche de celle qui donne environ 70 % de réussite, hasard pour le reste.
     /// </summary>
     private static List<ExamItem> Pick(IReadOnlyList<ExamItem> candidates, int questions, IReadOnlyDictionary<string, DateTime> seen,
-        Func<ExamItem, int> target)
+        Func<ExamItem, int> target, bool difficultyFirst = false)
     {
-        var ordered = Rank(candidates, seen, target);
+        var ordered = difficultyFirst
+            ? Rank(candidates, seen, target).OrderBy(i => Math.Abs(i.Difficulty - target(i))) // tri stable : l'ordre de Rank reste
+            : Rank(candidates, seen, target);
         var picked = new List<ExamItem>();
         var count = 0;
         foreach (var item in ordered)
@@ -512,7 +539,7 @@ public class ExamSessions(AppDbContext db, ToeicCatalog catalog)
         {
             var list = known.Where(a => ToeicExam.SectionOf(a.Part) == section).ToList();
             if (list.Count == 0) return null;
-            var estimate = ExamKinds.Estimated(attempt.Kind) && list.Count >= 10 ? ToeicExam.Estimate(Correct(list), list.Count) : null;
+            var estimate = ExamKinds.Estimated(attempt.Kind, attempt.Ref) && list.Count >= 10 ? ToeicExam.Estimate(Correct(list), list.Count) : null;
             return new SectionResult(Correct(list), list.Count, estimate, estimate is null ? null : ToeicExam.Cefr(section, estimate.Mid));
         }
         var listening = Section(ToeicExam.Listening);

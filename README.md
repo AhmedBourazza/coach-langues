@@ -42,11 +42,12 @@ justement ça.
    conseil. La correction complète de chaque phrase reste dans la conversation.
 6. **Tu joues** (7 jeux : messagerie vocale, qui suis-je, détective des fautes…) et **tu révises** les mots nouveaux
    dans ton carnet, en cartes, au bon moment pour ne pas les oublier.
-7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : « Mon parcours » te dit où tu en es, ce que tu fais
-   maintenant et comment progresser, puis tout passe par trois intentions : **apprendre** (les cours, partie par
-   partie), **pratiquer** (une partie, une notion ou tes erreurs à revoir, en un seul écran) et **se tester** (examens
-   blancs où chaque partie est annoncée comme le jour J, mini-examens). Ton niveau se mesure avec un test de
-   positionnement ou se déclare ; l'estimation de ton score est toujours présentée comme indicative.
+7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : l'accueil TOEIC ne propose que quatre espaces. **Profil**
+   (niveau, objectif, progression, historique des tests, réglages), **Apprendre** (chaque partie de l'examen pas à
+   pas : comprendre, méthode, stratégies, exemple guidé, application), **Pratiquer** (une partie en un clic, la
+   difficulté et le nombre de questions au choix, tes erreurs récurrentes) et **Se tester** (examens blancs où chaque
+   partie est annoncée comme le jour J, tests ciblés sur les parties de ton choix, mini-examens). Ton niveau se mesure
+   avec un test de positionnement ou se déclare ; l'estimation de ton score est toujours présentée comme indicative.
 
 Le niveau s'adapte (de A1 débutant à C1 autonome) et l'interface existe en français, en anglais et en arabe.
 
@@ -228,17 +229,17 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   sources dans [docs/toeic/recherche.md](docs/toeic/recherche.md)) : modes séparés et toujours signalés (apprendre,
   s'entraîner, revoir ses erreurs, s'évaluer, examen blanc, statistiques) ; maîtrise par partie et par notion mise à
   jour à chaque réponse ; erreurs revues à 1, 3, 7, 14 puis 30 jours ; plan du jour selon l'objectif, la date
-  d'examen et le temps disponible. Pas de seconde barre d'onglets : un tableau de bord « Mon parcours » (objectif et
-  estimation sur une même échelle, la séance à reprendre ou la prochaine étape du plan, puis trois intentions avec un
-  repère tiré des vraies données) et un simple lien de retour sur chaque page. Apprendre : une bibliothèque par
-  compétence et par partie (à faire, en cours, maîtrisée, leçon à reprendre). Pratiquer : un seul écran, Listening et
-  Reading en liste, partie la plus faible ou erreurs à revoir, notion de la partie, nombre de questions, chrono au
-  Reading, conseils de la partie repliés ; le récapitulatif et le bouton restent visibles au bas de l'écran. Se tester :
-  l'examen blanc complet avec le choix du sujet et ses conditions, le mini-examen (format court, signalé) et les
-  derniers résultats. Mon niveau (estimation mesurée, ou test de positionnement, ou niveau déclaré ; objectif résumé et
-  modifiable), Le format de l'examen (déroulé, 7 parties dépliables, jour J, résultats, correspondance CECRL
-  indicative, FAQ repliée) et les statistiques restent accessibles depuis le tableau de bord sans être des onglets.
-  L'ancienne adresse `/toeic/revision` mène à Pratiquer, erreurs à revoir choisies.
+  d'examen et le temps disponible. Une page = un objectif : l'accueil n'affiche que quatre espaces, chacun avec un
+  repère tiré des vraies données et un simple lien de retour. Profil : niveau, objectif, dernier test, progression
+  (estimation face à l'objectif, tendance, 7 parties), historique des tests, réglages, statistiques détaillées
+  repliées. Apprendre : les 7 parties, chacune en parcours (comprendre la partie, ses leçons dans l'ordre,
+  application), et des leçons en cinq étapes affichées une à une (comprendre, méthodologie, stratégies, exemple guidé,
+  application). Pratiquer : séance recommandée en un clic, puis par partie : notion facultative, difficulté (adaptée,
+  facile, moyenne, difficile), nombre de questions, chrono au Reading ; erreurs à revoir et erreurs récurrentes.
+  Se tester : examen blanc complet, test ciblé sur une ou plusieurs parties (chronométré, analyse par partie, sans
+  estimation de score) et mini-examen, chacun avec son écran de lancement. Les anciennes adresses (`/toeic/niveau`,
+  `/toeic/parcours`, `/toeic/entrainement`, `/toeic/revision`, `/toeic/examens`, `/toeic/statistiques`) mènent au
+  nouvel espace correspondant.
 
 ### Interface
 
@@ -387,9 +388,10 @@ web/src/app/
                     loaders contextuels, voix, corrections, i18n (fr, en, ar)
   pages/            accueil, login, mot de passe oublié / nouveau, onboarding, scènes + écran d'appel, jeux, oral,
                     carnet, compte, pages légales, page 404
-  toeic/            module TOEIC : mon parcours, mon niveau, le format de l'examen (guide illustré), apprendre et
-                    leçons, pratiquer (révision comprise), se tester, séance (annonces, écoute cadencée, chrono,
-                    palette), bilan, statistiques, lecture audio, illustrations
+  toeic/            module TOEIC : accueil (quatre espaces), profil (niveau, objectif, historique, statistiques),
+                    apprendre (parties et leçons en étapes), le format de l'examen (guide illustré), pratiquer
+                    (révision comprise), se tester (examen blanc, test ciblé, mini-examen), séance (annonces, écoute
+                    cadencée, chrono, palette), bilan, lecture audio, illustrations
 web/e2e/            tests de bout en bout (Playwright) : pages, accessibilité, parcours, sécurité
 tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 perf/               tests de charge (k6) et résultats

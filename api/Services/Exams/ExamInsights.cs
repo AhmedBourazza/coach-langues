@@ -190,7 +190,7 @@ public class ExamInsights(AppDbContext db, ToeicCatalog catalog)
         // Diagnostic et estimation (la plus récente évaluation qui en donne une).
         var placement = submitted.LastOrDefault(a => a.Kind == ExamKinds.Placement);
         var diagnosis = placement?.ResultJson is { } pj ? JsonSerializer.Deserialize<AttemptResult>(pj, ExamJson.Options)?.Diagnosis : null;
-        var estimated = submitted.Where(a => ExamKinds.Estimated(a.Kind) && a.ResultJson is not null)
+        var estimated = submitted.Where(a => ExamKinds.Estimated(a.Kind, a.Ref) && a.ResultJson is not null)
             .Select(a => (Attempt: a, Result: JsonSerializer.Deserialize<AttemptResult>(a.ResultJson!, ExamJson.Options)))
             .Where(x => x.Result?.Estimate is not null).ToList();
         var latest = estimated.LastOrDefault();
@@ -258,7 +258,8 @@ public class ExamInsights(AppDbContext db, ToeicCatalog catalog)
         var steps = new List<PlanStep>();
         var lessons = catalog.Course.Lessons.Count();
 
-        DateTime? Last(string kind) => submitted.Where(a => a.Kind == kind).Select(a => a.SubmittedAt).Max();
+        // Un test ciblé (mini-examen sur quelques parties) ne remplace pas le mini-examen complet du plan.
+        DateTime? Last(string kind) => submitted.Where(a => a.Kind == kind && (kind != ExamKinds.Mini || a.Ref is null)).Select(a => a.SubmittedAt).Max();
         var examSoon = profile?.DaysLeft is { } days && days <= 28;
         if ((examSoon || lessonsMastered * 2 >= lessons) && (Last(ExamKinds.Mock) is not { } mock || mock < Now.AddDays(-14)))
             steps.Add(new PlanStep("mock", catalog.Mocks.FirstOrDefault()?.Id, 120, "mock"));

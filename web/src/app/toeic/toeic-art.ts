@@ -122,6 +122,19 @@ export class ToeicPartArtComponent {
           <path class="thin" d="M90 33c12-4 28-5 42-3M90 45c12-4 28-5 42-3M90 57c12-4 28-5 42-3M90 69c12-4 20-4 30-3" />
           <path class="accent-line" d="M124 64l5 6 10-14" />
         }
+        @case ('profile') {
+          <rect class="paper" x="14" y="10" width="132" height="80" rx="6" />
+          <circle class="shade" cx="48" cy="44" r="18" />
+          <circle class="ink" cx="48" cy="38" r="7" />
+          <path class="ink" d="M36 58c1-8 6-12 12-12s11 4 12 12z" />
+          <rect class="shade" x="80" y="28" width="52" height="7" rx="3.5" />
+          <rect class="accent" x="80" y="28" width="34" height="7" rx="3.5" />
+          <rect class="shade" x="80" y="44" width="52" height="7" rx="3.5" />
+          <rect class="gold" x="80" y="44" width="42" height="7" rx="3.5" />
+          <rect class="shade" x="80" y="60" width="52" height="7" rx="3.5" />
+          <rect class="sage" x="80" y="60" width="24" height="7" rx="3.5" />
+          <path class="thin" d="M28 76h40" />
+        }
         @case ('practice') {
           <rect class="paper" x="14" y="8" width="132" height="84" rx="6" />
           <path class="thin" d="M26 24h70M26 32h46" />
@@ -149,7 +162,7 @@ export class ToeicPartArtComponent {
   `,
 })
 export class ToeicIntentArtComponent {
-  kind = input.required<'learn' | 'practice' | 'test'>();
+  kind = input.required<'profile' | 'learn' | 'practice' | 'test'>();
 }
 
 /** Feuille de réponses de la version papier : cases A à D à noircir au crayon, une ligne par question. */

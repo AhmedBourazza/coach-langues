@@ -2,7 +2,7 @@ import { TOEIC_AR, TOEIC_EN, TOEIC_FR } from '../core/i18n/toeic';
 import { GUIDE_AR, GUIDE_EN, GUIDE_FR } from '../core/i18n/toeic-guide';
 import {
   ABILITIES, AttemptView, ItemView, PARTS, QuestionClock, SKILLS, answerKey, blanks, chatLine, clock, firstReadingSet,
-  focusLabel, lastHeard, levelOf, modeOf, resumeSet, slots, startLink, voiceInfo, weakest,
+  focusLabel, lastHeard, levelOf, modeOf, partsLabel, resumeSet, slots, spaceOf, startLink, targetedParts, voiceInfo, weakest,
 } from './toeic';
 
 const item = (id: string, part: number, questions = 1): ItemView => ({
@@ -123,8 +123,10 @@ describe('TOEIC : recommandations', () => {
 
   it("ouvre la bonne page pour chaque étape du plan", () => {
     expect(startLink('lesson', 'l-p1')).toEqual({ path: ['/toeic/lecon', 'l-p1'] });
-    expect(startLink('practice', 'skill:verb')).toEqual({ path: ['/toeic/entrainement'], query: { ref: 'skill:verb' } });
-    expect(startLink('mock', 'mock-1').query).toEqual({ mock: 'mock-1' });
+    expect(startLink('practice', 'skill:verb')).toEqual({ path: ['/toeic/pratiquer'], query: { ref: 'skill:verb' } });
+    expect(startLink('review', null)).toEqual({ path: ['/toeic/pratiquer'], query: { ref: 'review' } });
+    expect(startLink('mock', 'mock-1')).toEqual({ path: ['/toeic/se-tester'], query: { type: 'mock', mock: 'mock-1' } });
+    expect(startLink('mini', null)).toEqual({ path: ['/toeic/se-tester'], query: { type: 'mini' } });
     expect(startLink('placement', null).path).toEqual(['/toeic/diagnostic']);
     expect(modeOf('mock')).toBe('mock');
     expect(modeOf('check')).toBe('assess');
@@ -211,6 +213,21 @@ describe('TOEIC : ce sur quoi porte une séance', () => {
     expect(focusLabel(i18n, 'review', null, [1, 7])).toBeNull(); // « Révision · Révision » : rien à ajouter
     expect(focusLabel(i18n, 'mock', 'mock-1', [1, 7])).toBeNull();
     expect(focusLabel(i18n, 'placement', null, [1, 7])).toBe('«toeic.kind.placement»');
+    expect(focusLabel(i18n, 'mini', 'parts:2,5', [2, 5])).toBe('«toeic.kind.targeted» · Parts 2, 5');
+    expect(focusLabel(i18n, 'mini', null, [1, 7])).toBe('«toeic.kind.mini»');
+  });
+
+  it("range chaque séance dans son espace et lit les parties d'un test ciblé", () => {
+    expect(spaceOf('lesson')).toBe('learn');
+    expect(spaceOf('check')).toBe('learn');
+    expect(spaceOf('review')).toBe('practice');
+    expect(spaceOf('placement')).toBe('profile');
+    expect(spaceOf('mini')).toBe('test');
+    expect(targetedParts('parts:1,7')).toEqual([1, 7]);
+    expect(targetedParts('parts:9')).toBeNull();
+    expect(targetedParts('part:1')).toBeNull();
+    expect(targetedParts(null)).toBeNull();
+    expect(partsLabel([5])).toBe('Part 5');
   });
 });
 

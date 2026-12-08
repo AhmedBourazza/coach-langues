@@ -14,31 +14,31 @@ test.describe('TOEIC', () => {
     await blockAi(page);
     await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { get: () => undefined }));  });
 
-  test("niveau et objectif, entraînement corrigé aussitôt, bilan", async ({ page, baseURL }) => {
+  test("objectif dans le Profil, entraînement corrigé aussitôt, bilan", async ({ page, baseURL }) => {
     const problems = watch(page, baseURL!);
     await page.goto('/toeic');
     await ready(page);
-    const start = page.getByRole('link', { name: 'Je connais mon niveau' });
-    if (await start.isVisible()) { // premier passage : l'objectif d'abord, puis le test de positionnement est proposé
-      await expect(page.getByRole('link', { name: 'Passer le test de positionnement' })).toBeVisible(); // l'action principale
-      await start.click();
-      await expect(page).toHaveURL(/\/toeic\/niveau\?declarer=1$/);
-      await ready(page);
+    await page.locator('.tx-spaces').getByRole('link', { name: /^Profil/ }).click();
+    await expect(page).toHaveURL(/\/toeic\/profil$/);
+    await ready(page);
+    await expect(page.getByRole('heading', { name: 'Objectif et réglages' })).toBeVisible();
+    const save = page.getByRole('button', { name: 'Enregistrer mon objectif' });
+    if (await save.isVisible()) { // premier passage : l'objectif d'abord, puis le test de positionnement est proposé
+      await page.getByText('Je connais déjà mon niveau').click();
       await expect(page.getByRole('radio', { name: /Je ne sais pas/ })).toHaveAttribute('aria-checked', 'true');
-      await page.getByRole('button', { name: 'Enregistrer mon objectif' }).click();
+      await save.click();
       await expect(page).toHaveURL(/\/toeic\/diagnostic$/);
     }
 
-    await page.goto('/toeic/entrainement?ref=part:5');
+    await page.goto('/toeic/pratiquer?ref=part:5');
     await ready(page);
-    await page.getByRole('button', { name: '5', exact: true }).click();
-    await expect(page.getByRole('button', { name: '5', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    // Le résumé de la séance et l'action principale restent visibles en bas de l'écran pendant le choix.
-    const launch = page.getByRole('region', { name: 'Ta séance' });
-    await expect(launch).toContainText('Part 5 · Phrases à compléter');
-    await expect(launch).toContainText('5 questions · corrigées aussitôt');
-    await expect(launch.getByRole('button', { name: "Commencer l'entraînement" })).toBeInViewport();
-    await launch.getByRole('button', { name: "Commencer l'entraînement" }).click();
+    const setup = page.getByRole('region', { name: 'Réglages' });
+    await setup.getByRole('button', { name: '5', exact: true }).click();
+    await expect(setup.getByRole('button', { name: '5', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await setup.getByRole('button', { name: 'Difficile' }).click();
+    await expect(setup.locator('.tx-setup-summary')).toContainText('Part 5 · Phrases à compléter');
+    await expect(setup.locator('.tx-setup-summary')).toContainText('5 questions · Difficile');
+    await setup.getByRole('button', { name: "Commencer l'entraînement" }).click();
     await expect(page).toHaveURL(/\/toeic\/seance\//);
     await expect(page.locator('.tx-session-bar')).toContainText('Part 5 · Phrases à compléter'); // ce sur quoi on travaille
 
@@ -55,27 +55,83 @@ test.describe('TOEIC', () => {
     await ready(page);
     await expectNoHorizontalOverflow(page);
     await expectAccessible(page);
+    await page.getByRole('link', { name: 'Retour à Pratiquer' }).click();
+    await expect(page).toHaveURL(/\/toeic\/pratiquer$/);
     expect(problems).toEqual([]);
   });
 
-  test("Mon parcours : trois intentions et un simple retour, sans seconde barre ; l'ancienne révision mène à Pratiquer", async ({ page, baseURL }) => {
+  test("quatre espaces, chacun avec un simple retour ; les anciennes adresses y mènent", async ({ page, baseURL }) => {
     const problems = watch(page, baseURL!);
     await page.goto('/toeic');
     await ready(page);
-    await expect(page.getByRole('heading', { level: 1, name: 'Mon parcours' })).toBeVisible();
-    const intents = page.locator('.tx-intents');
-    for (const [name, url] of [['Apprendre', /\/toeic\/parcours$/], ['Pratiquer', /\/toeic\/entrainement$/], ['Se tester', /\/toeic\/examens$/]] as const) {
-      await intents.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Préparation TOEIC' })).toBeVisible();
+    const spaces = page.locator('.tx-spaces');
+    await expect(spaces.getByRole('link')).toHaveCount(4);
+    for (const [name, url] of [['Profil', /\/toeic\/profil$/], ['Apprendre', /\/toeic\/apprendre$/], ['Pratiquer', /\/toeic\/pratiquer$/],
+      ['Se tester', /\/toeic\/se-tester$/]] as const) {
+      await spaces.getByRole('link', { name: new RegExp(`^${name}`) }).click();
       await expect(page).toHaveURL(url);
       await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-      await expect(page.locator('main nav')).toHaveCount(0); // plus de barre d'onglets TOEIC
-      await page.getByRole('link', { name: 'Mon parcours' }).click();
+      await expect(page.locator('main nav')).toHaveCount(0); // pas de barre d'onglets TOEIC
+      await page.getByRole('link', { name: 'Accueil TOEIC' }).click();
       await expect(page).toHaveURL(/\/toeic$/);
       await ready(page);
     }
-    await page.goto('/toeic/revision');
-    await expect(page).toHaveURL(/\/toeic\/entrainement\?ref=review$/);
+    for (const [from, to] of [['/toeic/revision', /\/toeic\/pratiquer\?ref=review$/], ['/toeic/entrainement?ref=part:3', /\/toeic\/pratiquer\?ref=part:3$/],
+      ['/toeic/niveau', /\/toeic\/profil$/], ['/toeic/statistiques', /\/toeic\/profil$/], ['/toeic/parcours', /\/toeic\/apprendre$/],
+      ['/toeic/examens', /\/toeic\/se-tester$/]] as const) {
+      await page.goto(from);
+      await expect(page).toHaveURL(to);
+    }
     await ready(page);
+    expect(problems).toEqual([]);
+  });
+
+  test("Apprendre : une partie, puis une leçon pas à pas jusqu'à l'application", async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL!);
+    await page.goto('/toeic/apprendre');
+    await ready(page);
+    await page.getByRole('link', { name: /Phrases à compléter/ }).first().click();
+    await expect(page).toHaveURL(/\/toeic\/apprendre\/5$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Phrases à compléter' })).toBeVisible();
+    await expect(page.getByText('Comment se passe la Part 5')).toBeVisible(); // comprendre la partie avant ses leçons
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+
+    await page.goto('/toeic/lecon/l-p5-forms');
+    await ready(page);
+    const panel = page.locator('#tx-step-panel');
+    for (const next of ['Méthode', 'Stratégies', 'Exemple guidé', 'Application']) {
+      await page.getByRole('button', { name: `Suivant : ${next}` }).click();
+      await expect(panel).toContainText(/Étape [2-5] sur 5/);
+    }
+    await expect(panel.getByRole('heading', { name: 'Mettre en pratique' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Commencer les exercices' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Vérifier mes acquis' })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+    expect(problems).toEqual([]);
+  });
+
+  test('Se tester : un test ciblé sur une partie, chronométré, sans consigne de section', async ({ page, baseURL }) => {
+    await submitOpenSessions(page);
+    const problems = watch(page, baseURL!);
+    await page.goto('/toeic/se-tester');
+    await ready(page);
+    await page.locator('.tx-choices').getByRole('link', { name: /Test ciblé/ }).click();
+    await expect(page).toHaveURL(/\/toeic\/se-tester\?type=targeted$/);
+    await page.getByRole('button', { name: /^Part 6/ }).click();
+    await expect(page.getByRole('button', { name: /^Part 6/ })).toHaveAttribute('aria-pressed', 'true');
+    await expectNoHorizontalOverflow(page);
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Commencer le test' }).click();
+    await expect(page).toHaveURL(/\/toeic\/seance\//);
+    await expect(page.locator('.tx-session-bar')).toContainText('Test ciblé · Part 6');
+    const printed = page.locator('.tx-directions-print');
+    await expect(printed).toHaveCount(1);
+    await expect(printed).toContainText('Part six.');
+    await expect(page.getByRole('timer')).toBeVisible();
+    await submitOpenSessions(page);
     expect(problems).toEqual([]);
   });
 

@@ -32,7 +32,7 @@ const SOURCES = [
   imports: [RouterLink, IconComponent, ToeicBackComponent, ToeicPartArtComponent, ToeicAnswerSheetArtComponent, ToeicDeskArtComponent],
   template: `
     <header class="tx-head page-head tx-intent-head" data-mode="learn">
-      <app-tx-back />
+      <app-tx-back to="/toeic/apprendre" label="toeic.nav.course" />
       <h1>{{ g('guide.title') }}</h1>
     </header>
 
@@ -98,7 +98,7 @@ const SOURCES = [
                 <dl class="tx-part-facts">
                   <div><dt>{{ g('guide.parts.see') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.see')) }}</dd></div>
                   <div><dt>{{ g('guide.parts.tip') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.tip')) }}</dd></div>
-                  <div><dd><a class="link" routerLink="/toeic/entrainement" [queryParams]="{ ref: 'part:' + p.part }">{{ g('guide.parts.practice', { n: p.part }) }}</a></dd></div>
+                  <div><dd><a class="link" [routerLink]="['/toeic/apprendre', p.part]">{{ i18n.t('toeic.learn.learnPart', { n: p.part }) }}</a></dd></div>
                 </dl>
               </div>
             </details>
@@ -165,8 +165,8 @@ const SOURCES = [
     </details>
 
     <div class="tx-row-actions tx-guide-cta">
-      <a routerLink="/toeic/entrainement" class="primary"><app-icon name="target" [size]="18" /> {{ g('guide.cta.practice') }}</a>
-      <a routerLink="/toeic/examens" class="secondary"><app-icon name="trophy" [size]="18" /> {{ g('guide.cta.exam') }}</a>
+      <a routerLink="/toeic/pratiquer" class="primary"><app-icon name="target" [size]="18" /> {{ g('guide.cta.practice') }}</a>
+      <a routerLink="/toeic/se-tester" class="secondary"><app-icon name="trophy" [size]="18" /> {{ g('guide.cta.exam') }}</a>
     </div>
 
     <footer class="tx-sources">

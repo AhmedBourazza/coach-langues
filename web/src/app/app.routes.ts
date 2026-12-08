@@ -20,20 +20,25 @@ export const routes: Routes = [
   { path: 'scenes', canActivate: [appGuard], loadComponent: () => import('./pages/scenes.page').then(m => m.ScenesPage) },
   { path: 'scene/:id', canActivate: [appGuard], loadComponent: () => import('./pages/scene.page').then(m => m.ScenePage) },
   { path: 'coach', redirectTo: 'scenes' }, // ancienne adresse
-  // Préparation au TOEIC Listening & Reading
+  // Préparation au TOEIC Listening & Reading : un accueil et quatre espaces (Profil, Apprendre, Pratiquer, Se tester).
   { path: 'toeic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-home.page').then(m => m.ToeicHomePage) },
-  { path: 'toeic/niveau', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-level.page').then(m => m.ToeicLevelPage) },
-  { path: 'toeic/examen', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-guide.page').then(m => m.ToeicGuidePage) },
-  { path: 'toeic/parcours', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicCoursePage) },
+  { path: 'toeic/profil', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-profile.page').then(m => m.ToeicProfilePage) },
+  { path: 'toeic/apprendre', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-learn.page').then(m => m.ToeicLearnPage) },
+  { path: 'toeic/apprendre/:part', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-learn.page').then(m => m.ToeicPartPage) },
   { path: 'toeic/lecon/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-lesson.page').then(m => m.ToeicLessonPage) },
-  { path: 'toeic/entrainement', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPracticePage) },
-  // La révision des erreurs est l'un des choix de « Pratiquer » : l'ancienne adresse y mène, révision choisie.
-  { path: 'toeic/revision', redirectTo: () => inject(Router).createUrlTree(['/toeic/entrainement'], { queryParams: { ref: 'review' } }) },
-  { path: 'toeic/examens', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicExamsPage) },
-  { path: 'toeic/diagnostic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPlacementPage) },
-  { path: 'toeic/statistiques', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicStatsPage) },
+  { path: 'toeic/examen', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-guide.page').then(m => m.ToeicGuidePage) },
+  { path: 'toeic/pratiquer', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-practice.page').then(m => m.ToeicPracticePage) },
+  { path: 'toeic/se-tester', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-test.page').then(m => m.ToeicTestPage) },
+  { path: 'toeic/diagnostic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-placement.page').then(m => m.ToeicPlacementPage) },
   { path: 'toeic/seance/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-session.page').then(m => m.ToeicSessionPage) },
   { path: 'toeic/resultat/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-result.page').then(m => m.ToeicResultPage) },
+  // Anciennes adresses du module : elles mènent à l'espace qui les remplace (paramètres conservés).
+  { path: 'toeic/niveau', redirectTo: 'toeic/profil' },
+  { path: 'toeic/statistiques', redirectTo: 'toeic/profil' },
+  { path: 'toeic/parcours', redirectTo: 'toeic/apprendre' },
+  { path: 'toeic/entrainement', redirectTo: 'toeic/pratiquer' },
+  { path: 'toeic/revision', redirectTo: () => inject(Router).createUrlTree(['/toeic/pratiquer'], { queryParams: { ref: 'review' } }) },
+  { path: 'toeic/examens', redirectTo: 'toeic/se-tester' },
   { path: 'vocabulaire', canActivate: [appGuard], loadComponent: () => import('./pages/vocabulary.page').then(m => m.VocabularyPage) },
   { path: 'profil', canActivate: [appGuard], loadComponent: () => import('./pages/profile.page').then(m => m.ProfilePage) },
   { path: 'compte', redirectTo: 'profil' }, // ancienne adresse

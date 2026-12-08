@@ -7,7 +7,7 @@ import { ToeicAudio } from './toeic-audio';
 import { ToeicItemComponent } from './toeic-item.component';
 import {
   ANNOUNCED_KINDS, AnswerView, AttemptView, DIRECTION, Direction, ItemView, QuestionClock, ToeicService, answerKey, answerWindow, clock,
-  firstReadingSet, focusLabel, kindName, modeOf, lastHeard, partName, resumeSet, slots, scrollTop, tk } from './toeic';
+  SPACE_PATH, attemptName, firstReadingSet, focusLabel, kindName, modeOf, lastHeard, partName, resumeSet, slots, scrollTop, spaceOf, targetedParts, tk } from './toeic';
 import { ToeicModeComponent } from './toeic-ui';
 
 type Stage = 'loading' | 'intro' | 'listen' | 'break' | 'work' | 'error';
@@ -32,7 +32,7 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
     @let a = attempt();
     <div class="tx-session" [class.exam]="a && !a.feedback">
       <header class="tx-session-bar">
-        <a routerLink="/toeic" class="tx-quit" [attr.aria-label]="i18n.t('toeic.session.quit')" [title]="i18n.t('toeic.session.quitTitle')">
+        <a [routerLink]="quitPath()" class="tx-quit" [attr.aria-label]="i18n.t('toeic.session.quit')" [title]="i18n.t('toeic.session.quitTitle')">
           <app-icon name="x" [size]="18" />
         </a>
         @if (a) {
@@ -58,12 +58,12 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
         @case ('error') {
           <div class="card tx-center">
             <p class="error" role="alert">{{ error() }}</p>
-            <a routerLink="/toeic" class="secondary">{{ i18n.t('toeic.back') }}</a>
+            <a [routerLink]="quitPath()" class="secondary">{{ i18n.t('toeic.back') }}</a>
           </div>
         }
         @case ('intro') {
           <section class="card tx-intro">
-            <h1>{{ i18n.t(kindName(a!.kind)) }}</h1>
+            <h1>{{ attemptName(i18n, a!.kind, a!.ref) }}</h1>
             <ul class="tx-rules">
               <li>{{ i18n.t('toeic.session.rule.once') }}</li>
               <li>{{ i18n.t('toeic.session.rule.pace') }}</li>
@@ -220,6 +220,7 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   i18n = inject(I18n);
   protected readonly clock = clock;
   protected readonly kindName = kindName;
+  protected readonly attemptName = attemptName;
   protected readonly tk = tk;
   protected readonly key = answerKey;
 
@@ -254,6 +255,12 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   private injector = inject(Injector);
 
   items = computed(() => this.attempt()?.items ?? []);
+  /** Quitter ramène là d'où l'on vient : la leçon, ou l'espace de la séance (Pratiquer, Se tester, Profil). */
+  quitPath = computed(() => {
+    const a = this.attempt();
+    if (!a) return '/toeic';
+    return (a.kind === 'lesson' || a.kind === 'check') && a.ref ? `/toeic/lecon/${a.ref}` : SPACE_PATH[spaceOf(a.kind)];
+  });
   item = computed<ItemView | undefined>(() => this.items()[this.set()]);
   readingStart = computed(() => firstReadingSet(this.items()));
   /** Séance qui se déroule comme l'examen : annonces parlées au Listening, consignes imprimées au Reading. */
@@ -272,7 +279,9 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
     if (!a || !it || !this.announcedKind() || this.stage() !== 'work' || it.part < 5) return [];
     if (i > 0 && this.items()[i - 1].part === it.part) return [];
     const list: Direction[] = [];
-    if (i === this.readingStart()) {
+    // La consigne de section annonce trois parties : un test ciblé qui n'en contient qu'une ou deux s'en passe.
+    const targeted = a.kind === 'mini' ? targetedParts(a.ref) : null;
+    if (i === this.readingStart() && (!targeted || [5, 6, 7].every(p => targeted.includes(p)))) {
       const timed = a.timed && a.readingSeconds;
       const d = this.findDirection(timed ? DIRECTION.readingTimed : DIRECTION.readingUntimed);
       if (d) list.push({ ...d, text: d.text.replace('{minutes}', String(Math.round((a.readingSeconds ?? 0) / 60))) });

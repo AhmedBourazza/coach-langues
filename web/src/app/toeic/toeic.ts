@@ -93,7 +93,8 @@ export interface SegmentText { text: string; voice: string; locale: string; fema
 /** Annonce d'une partie : lue par le surveillant (Listening) ou imprimée (Reading). Voir DIRECTION. */
 export interface Direction { number: number; spoken: boolean; text: string }
 
-export interface StartRequest { kind: SessionKind; ref?: string | null; count?: number; timed?: boolean; fresh?: boolean }
+/** difficulty : 1 à 3 pour un entraînement à difficulté fixe (sans valeur : adaptée à la maîtrise). */
+export interface StartRequest { kind: SessionKind; ref?: string | null; count?: number; timed?: boolean; fresh?: boolean; difficulty?: number | null }
 
 const BASE = '/api/exams/toeic';
 
@@ -237,6 +238,8 @@ export function focusLabel(i18n: { t: (key: TextKey) => string }, kind: SessionK
     if (distinct.length === 1) return `Part ${distinct[0]} · ${i18n.t(partName(distinct[0]))}`;
     return ref?.startsWith('skill:') ? i18n.t(skillName(ref.slice(6))) : null;
   }
+  const targeted = targetedParts(ref);
+  if (kind === 'mini' && targeted) return `${i18n.t('toeic.kind.targeted')} · ${partsLabel(targeted)}`;
   return kind === 'review' || kind === 'mock' ? null : i18n.t(kindName(kind));
 }
 export const domainName = (domain: string) => tk(`toeic.domain.${domain}`);
@@ -376,14 +379,50 @@ export function lessonFor(course: CourseView | null, skill: string): LessonSumma
   return null;
 }
 
+// ---------- Les quatre espaces du module ----------
+
+/** Profil, Apprendre, Pratiquer, Se tester : les seules entrées du module, chacune avec sa couleur. */
+export type Space = 'profile' | 'learn' | 'practice' | 'test';
+export const SPACE_PATH: Record<Space, string> = {
+  profile: '/toeic/profil', learn: '/toeic/apprendre', practice: '/toeic/pratiquer', test: '/toeic/se-tester',
+};
+export const SPACE_LABEL: Record<Space, string> = {
+  profile: 'toeic.nav.profile', learn: 'toeic.nav.course', practice: 'toeic.nav.practice', test: 'toeic.nav.exams',
+};
+
+/** L'espace d'où vient une séance : on y revient en la quittant ou après son bilan. */
+export function spaceOf(kind: SessionKind): Space {
+  switch (kind) {
+    case 'lesson': case 'check': return 'learn';
+    case 'practice': case 'review': return 'practice';
+    case 'placement': return 'profile';
+    default: return 'test';
+  }
+}
+
+/** Parties d'un test ciblé (« parts:2,5 ») ; null pour toute autre référence. */
+export function targetedParts(ref: string | null | undefined): number[] | null {
+  if (!ref?.startsWith('parts:')) return null;
+  const parts = ref.slice(6).split(',').map(Number).filter(p => p >= 1 && p <= 7);
+  return parts.length ? parts : null;
+}
+/** « Part 5 » ou « Parts 1, 2, 5 ». */
+export const partsLabel = (parts: number[]) => (parts.length === 1 ? `Part ${parts[0]}` : `Parts ${parts.join(', ')}`);
+
+/** Nom d'une séance passée (historique) : « Test ciblé » pour un mini-examen sur quelques parties. */
+export function attemptName(i18n: { t: (key: TextKey) => string }, kind: SessionKind, ref: string | null): string {
+  const targeted = kind === 'mini' ? targetedParts(ref) : null;
+  return targeted ? `${i18n.t('toeic.kind.targeted')} · ${partsLabel(targeted)}` : i18n.t(kindName(kind));
+}
+
 /** Lien de départ d'une étape du plan ou d'une recommandation. */
 export function startLink(kind: SessionKind, ref: string | null): { path: string[]; query?: Record<string, string> } {
   switch (kind) {
     case 'lesson': return { path: ['/toeic/lecon', ref ?? ''] };
-    case 'practice': return { path: ['/toeic/entrainement'], query: ref ? { ref } : undefined };
-    case 'review': return { path: ['/toeic/entrainement'], query: { ref: 'review' } };
-    case 'mock': return { path: ['/toeic/examens'], query: ref ? { mock: ref } : undefined };
-    case 'mini': return { path: ['/toeic/examens'], query: { mini: '1' } };
+    case 'practice': return { path: ['/toeic/pratiquer'], query: ref ? { ref } : undefined };
+    case 'review': return { path: ['/toeic/pratiquer'], query: { ref: 'review' } };
+    case 'mock': return { path: ['/toeic/se-tester'], query: ref ? { type: 'mock', mock: ref } : { type: 'mock' } };
+    case 'mini': return { path: ['/toeic/se-tester'], query: { type: 'mini' } };
     default: return { path: ['/toeic/diagnostic'] };
   }
 }

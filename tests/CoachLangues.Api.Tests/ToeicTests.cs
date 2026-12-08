@@ -322,6 +322,47 @@ public class ToeicTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Le_test_cible_ne_porte_que_sur_les_parties_choisies_sans_estimation_de_score()
+    {
+        var user = await NewUserAsync();
+        var test = await StartAsync(user, "mini", "parts:2,5");
+        Assert.False(test.Feedback);
+        Assert.True(test.Timed);
+        Assert.Equal([2, 5], test.Items.Select(i => i.Part).Distinct().Order());
+        Assert.InRange(test.Questions, 16, 26);
+        Assert.Equal(ToeicExam.ReadingSecondsFor(test.Items.Where(i => i.Part >= 5).SelectMany(i => i.Questions.Select(_ => i.Part))), test.ReadingSeconds);
+
+        // Sans chrono à la demande : le Reading se fait alors à son rythme.
+        var untimed = await StartAsync(user, "mini", "parts:6", timed: false);
+        Assert.False(untimed.Timed);
+        Assert.All(untimed.Items, i => Assert.Equal(6, i.Part));
+
+        // Une seule partie de Reading, même avec beaucoup de questions : pas d'estimation de score (elle serait trompeuse).
+        var part5 = await StartAsync(user, "mini", "parts:5");
+        await user.PostAsync<AttemptView>($"{Base}/attempts/{part5.Id}/reading", new { });
+        foreach (var item in part5.Items)
+            foreach (var q in item.Questions) await AnswerAsync(user, part5.Id, item.Id, q.Index, Key(item.Id, q.Index));
+        var result = (await user.PostAsync<ResultView>($"{Base}/attempts/{part5.Id}/submit", new { })).Result;
+        Assert.True(result.Total >= 10);
+        Assert.Null(result.Reading!.Estimate);
+        Assert.Null(result.Estimate);
+
+        foreach (var bad in new[] { "parts:", "parts:8", "parts:1,1", "part:1", "x" })
+            await AssertError(await StartRawAsync(user, "mini", bad), HttpStatusCode.BadRequest, "Test inconnu.");
+    }
+
+    [Fact]
+    public async Task L_entrainement_respecte_la_difficulte_choisie()
+    {
+        var user = await NewUserAsync();
+        foreach (var level in new[] { 1, 3 })
+        {
+            var practice = await user.PostAsync<AttemptView>($"{Base}/attempts", new { kind = "practice", @ref = "part:5", count = 5, difficulty = level, fresh = true });
+            Assert.All(practice.Items, i => Assert.Equal(level, i.Difficulty));
+        }
+    }
+
+    [Fact]
     public async Task Les_seances_d_un_autre_apprenant_sont_invisibles()
     {
         var alice = await NewUserAsync();
