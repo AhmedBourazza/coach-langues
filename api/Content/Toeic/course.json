@@ -1,0 +1,878 @@
+{
+ "modules": [
+  {
+   "id": "listening",
+   "title": "Compréhension orale (Parts 1 à 4)",
+   "summary": "100 questions en 45 minutes environ, au rythme de l'enregistrement : chaque document n'est entendu qu'une fois.",
+   "chapters": [
+    {
+     "id": "p1",
+     "title": "Part 1 — Photographies",
+     "lessons": [
+      {
+       "id": "l-p1",
+       "title": "Décrire une photo",
+       "objective": "Choisir, parmi 4 phrases entendues, celle qui décrit exactement ce qu'on voit (personnes, actions, objets, position).",
+       "part": 1,
+       "skills": [
+        "photo-people",
+        "photo-objects"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "6 questions. Pour chaque photo, tu entends 4 phrases (A à D), une seule fois ; elles ne sont pas imprimées. Tu choisis celle qui décrit le mieux la photo. Les phrases sont courtes : la difficulté vient de la vitesse et des mots qui se ressemblent."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Pendant les secondes avant l'audio, nomme mentalement en anglais : qui (a woman, two men), fait quoi (is pointing, are shaking hands), où (at a desk, in a café).",
+          "Écoute le verbe de chaque phrase : c'est lui qui décide le plus souvent.",
+          "Garde un doigt sur la meilleure option et change seulement si une suivante est plus exacte.",
+          "Une personne qui « porte » un vêtement : is wearing (état). Qui « le met » : is putting on (action). Ce n'est pas la même chose."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Le bon objet, la mauvaise action : « A woman is drinking from a glass » alors que le verre est seulement posé sur le bureau.",
+          "Les mots qui se ressemblent : « copy » / « coffee », « walk » / « work », « file » / « fill ».",
+          "Les suppositions : la photo ne dit pas ce que les gens vont faire ensuite, ni pourquoi.",
+          "« is being + participe » : « The table is being cleared » suppose que quelqu'un débarrasse en ce moment."
+         ]
+        },
+        {
+         "type": "glossary",
+         "title": "Vocabulaire utile",
+         "points": [
+          "to point at = montrer du doigt",
+          "to shake hands = se serrer la main",
+          "to be seated = être assis",
+          "to face each other = être face à face",
+          "to hand something to someone = tendre quelque chose à quelqu'un",
+          "to stack = empiler",
+          "to hang (hung) = accrocher, être suspendu",
+          "a counter = un comptoir"
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p1-interview-1"
+        }
+       ],
+       "practiceCount": 4,
+       "checkCount": 4
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "title": "Part 2 — Questions-réponses",
+     "lessons": [
+      {
+       "id": "l-p2-wh",
+       "title": "Les questions en Wh-",
+       "objective": "Identifier le mot interrogatif (Where, When, Who, Why, How…) et reconnaître la seule réponse qui y correspond.",
+       "part": 2,
+       "skills": [
+        "qr-wh"
+       ],
+       "minutes": 10,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "25 questions. Tu entends une question ou une phrase, puis 3 réponses (A à C), une seule fois et sans rien d'imprimé. C'est la partie la plus rapide : quelques secondes par question. Tout se joue sur les premiers mots."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Concentre-toi sur les 3 premiers mots de la question : le mot interrogatif et le verbe.",
+          "Associe immédiatement un type de réponse : Where → un lieu ; When → un moment ; Who → une personne ou un service ; Why → une raison ; How long → une durée ; How much → un prix.",
+          "Élimine au fur et à mesure : une réponse qui commence par Yes ou No ne répond pas à une question en Wh-."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "La réponse qui répète un mot de la question (« Sales were up » pour une question sur la « sales conference »).",
+          "Le mot qui sonne pareil : hiring / higher, train / training, copy / coffee.",
+          "La bonne information pour la mauvaise question : un lieu en réponse à When."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p2-wh-01"
+        }
+       ],
+       "practiceCount": 4,
+       "checkCount": 4
+      },
+      {
+       "id": "l-p2-closed",
+       "title": "Questions fermées, choix et demandes",
+       "objective": "Répondre juste aux questions en Yes/No, aux questions à choix (A or B ?) et aux demandes polies.",
+       "part": 2,
+       "skills": [
+        "qr-yesno",
+        "qr-choice",
+        "qr-request"
+       ],
+       "minutes": 10,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Trois familles de questions",
+         "body": "Les questions fermées (Do you… ? Have you… ? Isn't it… ?), les questions à choix (tea or coffee ?) et les demandes ou propositions (Could you… ? Would you mind… ? Why don't we… ?) attendent des réponses différentes. Les reconnaître vite permet d'éliminer deux options sur trois."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Question fermée : Yes / No convient, mais aussi une réponse qui donne l'information (« Only on Saturdays »).",
+          "Question à choix : la bonne réponse choisit (« Coffee, please »), prend les deux, refuse les deux ou propose autre chose ; « Yes » est presque toujours faux.",
+          "Demande : attends une acceptation (Sure, No problem), un refus poli ou une condition.",
+          "« Would you mind… ? » : « Not at all » veut dire « avec plaisir » (ça ne me dérange pas).",
+          "« Why don't we… ? » est une proposition, pas une vraie question sur la cause : « Because… » est un piège."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Le temps qui ne colle pas : « Yes, it was a great meeting » pour une réunion qui n'a pas encore eu lieu.",
+          "Les questions négatives (Didn't you… ?, Isn't it… ?) : réponds comme si la question était positive."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p2-ch-01"
+        }
+       ],
+       "practiceCount": 4,
+       "checkCount": 4
+      },
+      {
+       "id": "l-p2-indirect",
+       "title": "Réponses indirectes et pièges sonores",
+       "objective": "Reconnaître une réponse naturelle mais indirecte, et ne plus tomber dans les pièges de son.",
+       "part": 2,
+       "skills": [
+        "qr-indirect"
+       ],
+       "minutes": 10,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Pourquoi c'est difficile",
+         "body": "Dans une vraie conversation, on répond souvent à côté : « Who's leading the training ? » — « It's been canceled, actually. » Le TOEIC utilise beaucoup ces réponses : elles ne donnent pas l'information demandée, mais elles sont les seules à faire sens."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Pour chaque option, demande-toi : « Est-ce qu'une personne pourrait vraiment répondre cela ? »",
+          "Les réponses indirectes typiques : renvoyer vers quelqu'un (Ask Karen), dire qu'on ne sait pas encore, signaler un changement (It's been postponed), poser une autre question.",
+          "Si deux options semblent fausses pour des raisons de son ou de répétition, la troisième, même surprenante, est souvent la bonne."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Les paires de sons : cost / coast, board / bored, taxi / tax, review / view, factory / fact.",
+          "La réponse qui reprend le même mot dans un autre sens (« Lead and copper » pour « lead the session »)."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p2-in-01"
+        }
+       ],
+       "practiceCount": 4,
+       "checkCount": 4
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "title": "Part 3 — Conversations",
+     "lessons": [
+      {
+       "id": "l-p3-gist",
+       "title": "Sujet, lieu et identité des personnes",
+       "objective": "Comprendre dès les premières répliques de quoi on parle, où, et qui sont les personnes.",
+       "part": 3,
+       "skills": [
+        "gist"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "39 questions : 13 conversations entre 2 ou 3 personnes, 3 questions chacune. Les questions et les options sont imprimées (et lues), la conversation ne l'est jamais et n'est entendue qu'une fois. Certaines questions s'appuient sur un graphique imprimé."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Avant l'audio, lis les 3 questions (pas forcément les options) : tu sais ce qu'il faut écouter.",
+          "La première question porte souvent sur le sujet, le lieu ou le métier : la réponse est dans les deux premières répliques.",
+          "Les métiers et les lieux se devinent au vocabulaire : « table for six » → restaurant ; « toner, supplier » → bureau.",
+          "Réponds dès que tu as entendu l'information et passe à la question suivante."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Le mot entendu pris isolément : « bank » entendu une fois ne veut pas dire que la conversation a lieu dans une banque.",
+          "L'option trop précise : la question générale attend une réponse générale."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p3-04"
+        }
+       ],
+       "practiceCount": 6,
+       "checkCount": 3
+      },
+      {
+       "id": "l-p3-detail",
+       "title": "Détails et action suivante",
+       "objective": "Retrouver un détail précis (date, prix, raison) et prévoir ce qu'une personne va faire ensuite.",
+       "part": 3,
+       "skills": [
+        "detail",
+        "next"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Ce qui est demandé",
+         "body": "Les questions de détail demandent une information précise : une date, une raison, une offre. La dernière question porte souvent sur la suite : « What will the man probably do next? »"
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Souligne mentalement le mot-clé de chaque question (When, Why, offer, problem) avant d'écouter.",
+          "Les réponses arrivent dans l'ordre des questions : si tu en rates une, ne reste pas bloqué.",
+          "La bonne option reformule souvent : « out of toner » → « not working » ; « take ten percent off » → « a discount ».",
+          "Pour la suite, écoute la fin : « I'll… », « Let me… », « Could you… ? » annoncent l'action."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "L'option qui reprend un mot entendu mais dans une autre idée (« a truck broke down » alors que c'est une machine).",
+          "Ce que l'autre personne fait, au lieu de celle qui est demandée dans la question."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p3-06"
+        }
+       ],
+       "practiceCount": 6,
+       "checkCount": 3
+      },
+      {
+       "id": "l-p3-intent",
+       "title": "Intention et graphiques",
+       "objective": "Comprendre pourquoi quelqu'un dit une phrase, et relier ce qu'on entend à un graphique.",
+       "part": 3,
+       "skills": [
+        "intent",
+        "graphic"
+       ],
+       "minutes": 14,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Deux types de questions récents",
+         "body": "Depuis la mise à jour du test, certaines questions citent une phrase (« Why does the woman say… ? ») et d'autres renvoient à un graphique imprimé (tableau, horaire, plan). Ensemble, ils représentent une part importante des questions difficiles."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Question d'intention : avant l'audio, repère la phrase citée ; quand tu l'entends, demande-toi à quoi elle répond.",
+          "La bonne option traduit le sens implicite (« it's usually booked months in advance » → elle doute que la salle soit libre).",
+          "Graphique : regarde les colonnes avant l'audio. On entendra l'information d'une colonne ; la réponse se lit dans l'autre."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Prendre la phrase citée au sens littéral.",
+          "Choisir dans le graphique l'élément mentionné en premier, sans tenir compte d'un changement (« the 9:15 has just left »)."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p3-02"
+        }
+       ],
+       "practiceCount": 6,
+       "checkCount": 3
+      }
+     ]
+    },
+    {
+     "id": "p4",
+     "title": "Part 4 — Exposés",
+     "lessons": [
+      {
+       "id": "l-p4-talks",
+       "title": "Messages, annonces et publicités",
+       "objective": "Comprendre le but d'un exposé et en retenir les détails utiles (lieu, horaires, consignes).",
+       "part": 4,
+       "skills": [
+        "gist",
+        "detail",
+        "next"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "30 questions : 10 exposés d'une seule personne (message téléphonique, annonce, publicité, visite guidée, réunion, bulletin), 3 questions chacun. Questions et options imprimées ; graphiques possibles."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Identifie le type d'exposé dès la première phrase : « This is a message for… », « Attention, passengers… », « Welcome to… ».",
+          "Chaque type a son plan : un message dit qui appelle, pourquoi, et ce qu'il faut faire ; une annonce dit ce qui change et quoi faire ; une publicité vante une offre.",
+          "Les consignes (please, make sure, don't forget) font souvent l'objet d'une question."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Deux chiffres proches dans le même exposé (11:15 et 11:50) : vérifie lequel répond à la question.",
+          "L'option vraie dans l'absolu mais non dite dans l'exposé."
+         ]
+        },
+        {
+         "type": "glossary",
+         "title": "Vocabulaire utile",
+         "points": [
+          "to remind = rappeler (à quelqu'un)",
+          "complimentary = offert, gratuit",
+          "to apologise / apologize = s'excuser",
+          "to rebook = refaire une réservation",
+          "in advance = à l'avance",
+          "a refund = un remboursement"
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p4-01"
+        }
+       ],
+       "practiceCount": 6,
+       "checkCount": 3
+      },
+      {
+       "id": "l-p4-graphic",
+       "title": "Exposés avec graphique et intention",
+       "objective": "Relier un exposé à un graphique et comprendre pourquoi l'orateur dit une phrase.",
+       "part": 4,
+       "skills": [
+        "graphic",
+        "intent"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Ce qui change en Part 4",
+         "body": "Les mêmes questions de graphique et d'intention qu'en Part 3, mais avec une seule voix et un texte plus long : la concentration doit tenir 30 à 40 secondes."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Graphique : repère les éléments qui diffèrent (régions, horaires, prix) et écoute le critère utilisé (« the lowest sales », « closest to the financial district »).",
+          "Intention : une question rhétorique (« How much time does your team lose… ? ») sert à souligner un avantage ou un problème."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Répondre avec l'élément cité dans l'exposé au lieu de celui que désigne le critère."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p4-03"
+        }
+       ],
+       "practiceCount": 3,
+       "checkCount": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reading",
+   "title": "Compréhension écrite (Parts 5 à 7)",
+   "summary": "100 questions en 75 minutes, à ton rythme : la gestion du temps fait la différence.",
+   "chapters": [
+    {
+     "id": "p5",
+     "title": "Part 5 — Phrases à compléter",
+     "lessons": [
+      {
+       "id": "l-p5-forms",
+       "title": "La nature des mots",
+       "objective": "Choisir la bonne forme d'un mot (nom, adjectif, adverbe, verbe) grâce à sa place dans la phrase.",
+       "part": 5,
+       "skills": [
+        "word-form"
+       ],
+       "minutes": 12,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "30 questions : une phrase à trou et 4 options. Quand les options sont la même famille de mots (analyze, analysis, analytical…), il n'est souvent pas nécessaire de comprendre toute la phrase : la place du blanc suffit."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Après un article (a, the) ou un possessif (our, its) et avant un verbe → un nom.",
+          "Entre un article et un nom → un adjectif (a competitive price).",
+          "Devant un adjectif, un participe ou après un verbe complet → un adverbe en -ly (extremely successful, strongly advised).",
+          "Les suffixes aident : -tion, -ment, -ity, -ance → nom ; -ive, -able, -al, -ous → adjectif ; -ly → adverbe ; -ize, -en → verbe."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Le nom de personne au lieu du nom d'action (trainer au lieu de training).",
+          "affect (verbe) / effect (nom) ; advice (nom) / advise (verbe)."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p5-wf-01"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 4
+      },
+      {
+       "id": "l-p5-verbs",
+       "title": "Temps, voix et accord",
+       "objective": "Choisir la forme verbale correcte : temps, actif ou passif, accord avec le sujet.",
+       "part": 5,
+       "skills": [
+        "verb"
+       ],
+       "minutes": 14,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Ce qui est testé",
+         "body": "Les questions de verbe vérifient trois choses : le temps (indices de temps), la voix (le sujet fait-il l'action ?) et l'accord (sujet singulier ou pluriel)."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Cherche l'indice de temps : last week → passé ; since 2015 → present perfect ; by the end of next year → futur antérieur (will have + participe).",
+          "Si le sujet subit l'action (le rapport est envoyé), il faut le passif : be + participe passé.",
+          "Après if (condition réelle), le présent remplace le futur : « If sales continue, we will… ».",
+          "Each, every, the company → verbe au singulier (has, is)."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "La forme -ing seule (is sending) quand le sujet ne peut pas faire l'action.",
+          "will dans la proposition en if."
+         ]
+        },
+        {
+         "type": "glossary",
+         "title": "Repères de grammaire",
+         "points": [
+          "present perfect : has/have + participe (has worked since 2015)",
+          "passif : be + participe (was sent)",
+          "futur antérieur : will have + participe (will have doubled)",
+          "conditionnel passé : if + had + participe, would have + participe"
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p5-vb-02"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 4
+      },
+      {
+       "id": "l-p5-links",
+       "title": "Pronoms, connecteurs et comparaisons",
+       "objective": "Choisir le bon pronom, le bon mot de liaison, la bonne comparaison et la bonne construction (-ing ou to).",
+       "part": 5,
+       "skills": [
+        "pronoun",
+        "connector",
+        "comparison",
+        "gerund-inf"
+       ],
+       "minutes": 14,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Quatre réflexes",
+         "body": "Ces questions se résolvent par un raisonnement court : quel rôle joue le blanc dans la phrase, et quel lien logique relie ses deux parties ?"
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Pronoms : sujet (she), complément (her), possessif (her assistant), réfléchi (by themselves), relatif (whose accounts).",
+          "Connecteurs : because of / despite + nom ; because / although + phrase complète. Unless = sauf si ; provided that = à condition que.",
+          "Comparaisons : than → comparatif (lighter than) ; one of the + superlatif (one of the most popular).",
+          "Verbes + to : decide, plan, agree, hope, offer. Verbes + -ing : consider, avoid, suggest, finish. Look forward to + -ing."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Despite + phrase complète (faux) au lieu de although.",
+          "look forward to + verbe à la base (faux) : to y est une préposition."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p5-cn-01"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 4
+      },
+      {
+       "id": "l-p5-vocab",
+       "title": "Vocabulaire professionnel",
+       "objective": "Choisir le mot juste parmi 4 mots de même nature grâce au sens et aux expressions figées.",
+       "part": 5,
+       "skills": [
+        "vocabulary"
+       ],
+       "minutes": 14,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Ce qui est testé",
+         "body": "Quand les 4 options sont de même nature (4 verbes, 4 noms), c'est le sens et la collocation qui décident. Le vocabulaire reste celui du travail quotidien : aucune connaissance métier n'est demandée."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Lis toute la phrase et cherche le mot qui « va avec » : complete a form, reach an agreement, eligible for, give notice.",
+          "Méfie-toi des faux amis : assist (aider) ≠ assister à (attend) ; actual (réel) ≠ actuel (current) ; eventually (finalement) ≠ éventuellement.",
+          "Apprends les mots par expressions entières, pas isolément."
+         ]
+        },
+        {
+         "type": "glossary",
+         "title": "Expressions à connaître",
+         "points": [
+          "to attend a meeting = assister à une réunion",
+          "to reach an agreement = parvenir à un accord",
+          "to be eligible for = avoir droit à",
+          "to give notice = prévenir (préavis)",
+          "to complete a form = remplir un formulaire",
+          "a 12 percent increase = une hausse de 12 %",
+          "to prevent accidents = éviter les accidents",
+          "to adapt the menu = adapter le menu",
+          "an invoice = une facture",
+          "a shipment = un envoi",
+          "a deadline = une date limite",
+          "a refund = un remboursement"
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p5-vc-04"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 4
+      }
+     ]
+    },
+    {
+     "id": "p6",
+     "title": "Part 6 — Textes à compléter",
+     "lessons": [
+      {
+       "id": "l-p6",
+       "title": "Compléter un texte",
+       "objective": "Compléter un texte professionnel avec le bon mot et la bonne phrase, en tenant compte de tout le contexte.",
+       "part": 6,
+       "skills": [],
+       "minutes": 15,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "16 questions : 4 textes (e-mail, mémo, article, annonce), 4 blancs chacun. Trois blancs ressemblent à la Part 5 ; le quatrième demande d'insérer une phrase entière. Contrairement à la Part 5, la phrase seule ne suffit pas toujours : le temps ou le sens dépend du reste du texte."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Lis le texte du début : la date, l'expéditeur et le sujet donnent le temps et le ton.",
+          "Pour un blanc de grammaire, applique les réflexes de la Part 5, puis vérifie avec la phrase précédente.",
+          "Pour la phrase à insérer, lis la phrase avant ET la phrase après : la bonne phrase fait le lien (pronom, mot de liaison, même sujet)."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "La phrase à insérer qui parle du bon sujet mais contredit le texte (« we cannot accept returns » dans une lettre qui organise un retour).",
+          "La phrase qui serait parfaite ailleurs dans le texte, mais pas à cet endroit."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p6-01"
+        }
+       ],
+       "practiceCount": 8,
+       "checkCount": 4
+      }
+     ]
+    },
+    {
+     "id": "p7",
+     "title": "Part 7 — Lecture de documents",
+     "lessons": [
+      {
+       "id": "l-p7-single",
+       "title": "Documents simples : repérer et déduire",
+       "objective": "Trouver vite une information dans un document et répondre aux questions de déduction, de synonyme et « NOT true ».",
+       "part": 7,
+       "skills": [
+        "locate",
+        "infer",
+        "not-true",
+        "synonym"
+       ],
+       "minutes": 15,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "54 questions : 29 sur 10 documents simples (2 à 4 questions chacun) et 25 sur 5 ensembles de 2 ou 3 documents. Documents variés : e-mails, annonces, articles, formulaires, publicités. C'est la partie qui demande le plus de temps : environ 55 minutes conseillées."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Regarde d'abord le type de document et son titre, puis lis les questions avant le texte.",
+          "Question de détail : cherche le mot-clé ou son synonyme, lis la phrase autour, puis choisis.",
+          "« NOT true / NOT mentioned » : coche dans le texte les 3 options présentes ; la quatrième est la réponse.",
+          "Synonyme : remplace le mot par chaque option dans la phrase du texte.",
+          "« most likely », « suggested » : la réponse se déduit, mais doit s'appuyer sur une phrase précise."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "L'option qui reprend les mots exacts du texte mais pour une autre information.",
+          "L'option vraie en général mais non indiquée dans le document."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p7-05"
+        }
+       ],
+       "practiceCount": 6,
+       "checkCount": 4,
+       "multi": false
+      },
+      {
+       "id": "l-p7-chat",
+       "title": "Messageries et phrase à insérer",
+       "objective": "Comprendre l'intention d'un message dans une discussion et placer une phrase au bon endroit d'un texte.",
+       "part": 7,
+       "skills": [
+        "intent-chat",
+        "text-insert"
+       ],
+       "minutes": 14,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Deux types de questions",
+         "body": "Les discussions par SMS ou messagerie (2 personnes ou plus) comportent une question « What does … mean when … writes … ? ». Certains textes comportent des positions [1] à [4] : il faut y placer une phrase donnée."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Intention : lis le message qui précède la phrase citée ; la phrase y répond (« That's a relief » répond à une bonne nouvelle).",
+          "Phrase à insérer : lis la phrase donnée en premier, repère ce à quoi elle renvoie (It, This, so, also), puis teste chaque position."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Interpréter l'expression citée hors contexte.",
+          "Placer la phrase à côté d'un mot identique au lieu de l'idée à laquelle elle se rattache."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p7-06"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 3,
+       "multi": false
+      },
+      {
+       "id": "l-p7-multi",
+       "title": "Doubles et triples documents",
+       "objective": "Relier les informations de 2 ou 3 documents pour répondre aux questions croisées.",
+       "part": 7,
+       "skills": [
+        "cross"
+       ],
+       "minutes": 18,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Le format",
+         "body": "5 ensembles de 2 ou 3 documents (par exemple une annonce, un bon de commande et un e-mail), 5 questions chacun. Plusieurs questions ne peuvent se résoudre qu'en combinant deux documents."
+        },
+        {
+         "type": "strategy",
+         "title": "La méthode",
+         "points": [
+          "Survole chaque document : type, auteur, destinataire, date. Note mentalement ce que chacun apporte.",
+          "Pour une question croisée, pars de l'information du document qui « pose » la question (l'e-mail), puis cherche la règle ou le chiffre dans l'autre (le planning).",
+          "Les questions suivent en général l'ordre des documents."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Les pièges classiques",
+         "points": [
+          "Répondre avec un seul document quand la question demande de combiner (adresse hors zone + condition de livraison).",
+          "Oublier une condition écrite en petit (dates limites, exceptions)."
+         ]
+        },
+        {
+         "type": "example",
+         "title": "Exemple corrigé pas à pas",
+         "itemId": "p7-m01"
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 5,
+       "multi": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "strategy",
+   "title": "Stratégie d'examen",
+   "summary": "Gérer le temps, répondre à tout, et s'entraîner dans les conditions du jour J.",
+   "chapters": [
+    {
+     "id": "time",
+     "title": "Gestion du temps",
+     "lessons": [
+      {
+       "id": "l-time",
+       "title": "Gérer les 75 minutes du Reading",
+       "objective": "Tenir un rythme d'environ 20 secondes par question en Part 5 pour garder le temps nécessaire à la Part 7.",
+       "part": 5,
+       "skills": [],
+       "minutes": 10,
+       "blocks": [
+        {
+         "type": "text",
+         "title": "Pourquoi c'est décisif",
+         "body": "Le Reading dure 75 minutes pour 100 questions. Beaucoup de candidats n'arrivent pas au bout de la Part 7. Le score dépend du nombre de bonnes réponses et une réponse fausse ne retire pas de point : une question laissée vide est une chance perdue."
+        },
+        {
+         "type": "strategy",
+         "title": "Le plan de temps",
+         "points": [
+          "Repère courant de préparation (pas une règle officielle) : environ 10 minutes pour la Part 5, 8 minutes pour la Part 6, 55 minutes pour la Part 7.",
+          "En Part 5, si tu hésites plus de 30 secondes, choisis l'option la plus probable, marque la question et avance.",
+          "Garde 2 minutes à la fin pour remplir toutes les questions restantes : ne laisse aucune case vide.",
+          "En Listening, réponds dès que possible et utilise le temps restant pour lire les questions suivantes."
+         ]
+        },
+        {
+         "type": "traps",
+         "title": "Ce qui fait perdre du temps",
+         "points": [
+          "Relire toute une phrase de Part 5 alors que la place du blanc suffisait.",
+          "Lire un document de Part 7 en entier avant d'avoir lu les questions."
+         ]
+        }
+       ],
+       "practiceCount": 5,
+       "checkCount": 10,
+       "timed": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

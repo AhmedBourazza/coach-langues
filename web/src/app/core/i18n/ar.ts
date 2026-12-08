@@ -1,7 +1,7 @@
-import { TextKey } from './en';
+import { CoreKey } from './en';
 
 /** Textes de l'interface — arabe (affichage de droite à gauche). */
-export const AR: Record<TextKey, string> = {
+export const AR: Record<CoreKey, string> = {
   'nav.scenes': 'المشاهد',
   'nav.notebook': 'الدفتر',
   'nav.profile': 'الملف الشخصي',
@@ -714,4 +714,6 @@ export const AR: Record<TextKey, string> = {
   'credits.free': 'سباق الكلمات، الدفتر',
   'credits.freeShort': 'مجاني',
   'credits.callSpent': 'الرصيد المستخدم في هذه المكالمة',
+  'nav.toeic': 'TOEIC',
+  'credits.examGenerate': 'أسئلة TOEIC جديدة (يُتحقَّق منها قبل الاستعمال)',
 };

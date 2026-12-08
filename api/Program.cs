@@ -149,6 +149,12 @@ builder.Services.AddSingleton<QuotaGuard>();
 builder.Services.AddScoped<SpeechSynthesizer>();
 builder.Services.AddSingleton<AiUsageLog>();
 builder.Services.AddSingleton<GamePool>();
+// Préparation au TOEIC : contenu chargé et vérifié une fois ; séances, tableau de bord, audio et génération.
+builder.Services.AddSingleton<CoachLangues.Api.Services.Exams.ToeicCatalog>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Exams.ExamSessions>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Exams.ExamInsights>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Exams.ExamAudio>();
+builder.Services.AddScoped<CoachLangues.Api.Services.Exams.ItemGenerator>();
 if (config.GetValue("Privacy:BackgroundCleanup", true))
     builder.Services.AddHostedService<PrivacyMaintenanceService>(); // comptes inactifs ou de démo, traces de connexion périmées
 
@@ -195,6 +201,15 @@ builder.Services.AddRateLimiter(o =>
         _ => new TokenBucketRateLimiterOptions
         {
             TokenLimit = 40, TokensPerPeriod = 40, ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+            QueueLimit = 0, AutoReplenishment = true,
+        }));
+    // "exam-audio" : passages d'écoute du TOEIC. Chacun n'est synthétisé qu'une fois pour tout le site (puis servi depuis
+    // la base ou la mémoire) : la limite freine seulement les abus, sans gêner un examen blanc (~350 passages, préchargés).
+    o.AddPolicy("exam-audio", http => RateLimitPartition.GetTokenBucketLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ClientIp(http),
+        _ => new TokenBucketRateLimiterOptions
+        {
+            TokenLimit = 240, TokensPerPeriod = 240, ReplenishmentPeriod = TimeSpan.FromMinutes(1),
             QueueLimit = 0, AutoReplenishment = true,
         }));
     // "email" : renvoi du lien de vérification, 3 par heure et par compte (chaque envoi coûte et peut servir à spammer).

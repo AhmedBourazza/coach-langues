@@ -9,7 +9,9 @@ import { STATE, blockAi, expectAccessible, expectNoHorizontalOverflow, ready, wa
 const PUBLIC = ['/', '/login', '/login?mode=register', '/mot-de-passe-oublie', '/nouveau-mot-de-passe',
   '/confidentialite', '/conditions', '/mentions-legales', '/une-adresse-qui-n-existe-pas'];
 const PRIVATE = ['/aujourdhui', '/scenes', '/jeux', '/jeux/messagerie', '/jeux/qui-suis-je', '/jeux/devine', '/jeux/interprete',
-  '/jeux/detective', '/jeux/repete', '/jeux/histoire', '/vocabulaire', '/profil'];
+  '/jeux/detective', '/jeux/repete', '/jeux/histoire', '/vocabulaire', '/profil',
+  '/toeic', '/toeic/parcours', '/toeic/lecon/l-p1', '/toeic/lecon/l-p7-single', '/toeic/entrainement', '/toeic/revision',
+  '/toeic/examens', '/toeic/diagnostic', '/toeic/statistiques'];
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`thème ${theme}`, () => {

@@ -1,0 +1,2440 @@
+{
+ "pool": "practice",
+ "items": [
+  {
+   "id": "p1-bank-1",
+   "part": 1,
+   "difficulty": 1,
+   "topic": "offices",
+   "photo": "bank",
+   "voice": "us-m",
+   "questions": [
+    {
+     "options": [
+      "Some people are hanging posters on a wall.",
+      "A man is taking off his glasses.",
+      "A man is pointing at a laptop screen.",
+      "A man is closing his laptop."
+     ],
+     "answer": 2,
+     "explanation": "L'homme en costume tend le bras vers l'écran de l'ordinateur portable : « is pointing at » décrit exactement ce geste.",
+     "why": [
+      "Les affiches sont déjà au mur : personne ne les accroche.",
+      "Les deux hommes portent leurs lunettes ; personne ne les enlève.",
+      null,
+      "L'ordinateur est ouvert et personne ne le ferme."
+     ],
+     "skill": "photo-people",
+     "tip": "Part 1 : repère d'abord qui fait quoi (l'action principale), puis où. Un verbe qui ne correspond à aucune action visible est faux."
+    }
+   ]
+  },
+  {
+   "id": "p1-cafe-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "dining",
+   "photo": "cafe",
+   "voice": "gb-w",
+   "questions": [
+    {
+     "options": [
+      "Some coffee is being poured into cups.",
+      "A group of people is gathered around a table.",
+      "A waiter is clearing the table.",
+      "The chairs are stacked against the wall."
+     ],
+     "answer": 1,
+     "explanation": "Quatre personnes sont assises autour d'une table ronde : « is gathered around a table » est la seule description exacte.",
+     "why": [
+      "Les tasses sont déjà servies ; personne ne verse de café.",
+      null,
+      "Aucun serveur n'apparaît et la table n'est pas débarrassée.",
+      "Les chaises ne sont pas empilées : les personnes sont assises dessus."
+     ],
+     "skill": "photo-people",
+     "tip": "La bonne phrase décrit seulement ce qu'on voit : élimine celles qui supposent une intention, un avant ou un après."
+    }
+   ]
+  },
+  {
+   "id": "p1-complaint-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "offices",
+   "photo": "complaint",
+   "voice": "au-m",
+   "questions": [
+    {
+     "options": [
+      "A woman is putting on her jacket.",
+      "A woman is drinking from a glass.",
+      "Some workers are leaving the office.",
+      "A woman is wearing a headset."
+     ],
+     "answer": 3,
+     "explanation": "Au premier plan, la femme porte un casque avec micro : « is wearing a headset » décrit un état visible.",
+     "why": [
+      "« putting on » est une action (mettre un vêtement) que personne ne fait.",
+      "Il y a un verre sur le bureau, mais personne ne boit.",
+      "Les employés sont assis à leur poste ; personne ne part.",
+      null
+     ],
+     "skill": "photo-people",
+     "tip": "Un mot entendu qui désigne un objet de la photo ne suffit pas : vérifie le sujet et le verbe de la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p1-directions-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "travel",
+   "photo": "directions",
+   "voice": "gb-m",
+   "questions": [
+    {
+     "options": [
+      "A man is holding a map in one hand.",
+      "A man is climbing over a fence.",
+      "A man is reading a newspaper on a bench.",
+      "Some people are repairing a stone wall."
+     ],
+     "answer": 0,
+     "explanation": "L'homme tient un plan (une carte) dans une main et parle : « is holding a map in one hand » est exact.",
+     "why": [
+      null,
+      "Il y a une chaîne au premier plan, mais personne ne l'escalade.",
+      "Il tient un plan, pas un journal, et il est debout.",
+      "Le mur de pierre est en arrière-plan ; personne ne le répare."
+     ],
+     "skill": "photo-people",
+     "tip": "Part 1 : repère d'abord qui fait quoi (l'action principale), puis où. Un verbe qui ne correspond à aucune action visible est faux."
+    }
+   ]
+  },
+  {
+   "id": "p1-doctor-1",
+   "part": 1,
+   "difficulty": 1,
+   "topic": "health",
+   "photo": "doctor",
+   "voice": "us-w",
+   "questions": [
+    {
+     "options": [
+      "Two women are seated facing each other.",
+      "A woman is watering a plant.",
+      "A woman is lying on a sofa.",
+      "Two women are standing by a window."
+     ],
+     "answer": 0,
+     "explanation": "Les deux femmes sont assises l'une en face de l'autre : « are seated facing each other ».",
+     "why": [
+      null,
+      "Une plante est visible, mais personne ne l'arrose.",
+      "La femme est assise sur le canapé, pas allongée (lying).",
+      "Elles sont assises, pas debout."
+     ],
+     "skill": "photo-people",
+     "tip": "La bonne phrase décrit seulement ce qu'on voit : élimine celles qui supposent une intention, un avant ou un après."
+    }
+   ]
+  },
+  {
+   "id": "p1-friends-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "entertainment",
+   "photo": "friends",
+   "voice": "au-w",
+   "questions": [
+    {
+     "options": [
+      "A woman is serving croissants.",
+      "The windows are being cleaned.",
+      "Two men are giving each other a high five.",
+      "Some people are playing a game of chess."
+     ],
+     "answer": 2,
+     "explanation": "Deux hommes lèvent la main et se tapent dans la main : « giving each other a high five ».",
+     "why": [
+      "Les croissants sont sur une assiette ; personne ne les sert.",
+      "« are being cleaned » suppose que quelqu'un nettoie les fenêtres en ce moment.",
+      null,
+      "Il y a un échiquier sur la table, mais personne n'y joue : c'est le piège de l'objet visible."
+     ],
+     "skill": "photo-people",
+     "tip": "Un mot entendu qui désigne un objet de la photo ne suffit pas : vérifie le sujet et le verbe de la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p1-hotel-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "travel",
+   "photo": "hotel",
+   "voice": "us-m2",
+   "questions": [
+    {
+     "options": [
+      "Some flowers are being arranged in a vase.",
+      "A woman is putting on a jacket.",
+      "A man is carrying a suitcase.",
+      "A man is standing at a reception desk."
+     ],
+     "answer": 3,
+     "explanation": "Le client est debout devant le comptoir de la réception, face à la réceptionniste.",
+     "why": [
+      "Les fleurs sont déjà dans le vase ; personne ne les arrange.",
+      "Elle porte déjà une veste (wearing) ; elle ne la met pas (putting on).",
+      "Il porte un sac à dos, pas une valise.",
+      null
+     ],
+     "skill": "photo-people",
+     "tip": "Part 1 : repère d'abord qui fait quoi (l'action principale), puis où. Un verbe qui ne correspond à aucune action visible est faux."
+    }
+   ]
+  },
+  {
+   "id": "p1-interview-1",
+   "part": 1,
+   "difficulty": 1,
+   "topic": "personnel",
+   "photo": "interview",
+   "voice": "gb-w2",
+   "questions": [
+    {
+     "options": [
+      "A man is opening a laptop.",
+      "Two people are shaking hands.",
+      "A woman is writing with a pen.",
+      "Two people are signing a contract."
+     ],
+     "answer": 1,
+     "explanation": "La femme et l'homme se serrent la main au-dessus du bureau : « are shaking hands ».",
+     "why": [
+      "L'ordinateur est déjà ouvert et personne n'y touche.",
+      null,
+      "Le stylo est posé sur la feuille ; personne n'écrit.",
+      "Il y a un document et un stylo sur la table, mais personne ne signe."
+     ],
+     "skill": "photo-people",
+     "tip": "La bonne phrase décrit seulement ce qu'on voit : élimine celles qui supposent une intention, un avant ou un après."
+    }
+   ]
+  },
+  {
+   "id": "p1-restaurant-1",
+   "part": 1,
+   "difficulty": 2,
+   "topic": "dining",
+   "photo": "restaurant",
+   "voice": "au-m2",
+   "questions": [
+    {
+     "options": [
+      "A server is writing on a notepad.",
+      "A waiter is pouring some juice.",
+      "Some customers are paying the bill.",
+      "A man is reading a menu."
+     ],
+     "answer": 0,
+     "explanation": "Le serveur en tablier note la commande sur un petit carnet : « is writing on a notepad ».",
+     "why": [
+      null,
+      "Le jus est déjà dans le verre ; personne ne le verse.",
+      "Aucun client ne paie : ils sont en train de commander.",
+      "Personne ne tient de menu."
+     ],
+     "skill": "photo-people",
+     "tip": "Un mot entendu qui désigne un objet de la photo ne suffit pas : vérifie le sujet et le verbe de la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p1-restaurant-2",
+   "part": 1,
+   "difficulty": 3,
+   "topic": "dining",
+   "photo": "restaurant",
+   "voice": "gb-m2",
+   "questions": [
+    {
+     "options": [
+      "Bottles are being stacked on the shelves.",
+      "A plant is hanging from the ceiling.",
+      "The table has been cleared.",
+      "Cups have been placed on saucers."
+     ],
+     "answer": 3,
+     "explanation": "Les tasses sont posées sur des soucoupes : « have been placed » décrit le résultat d'une action, ce qui convient à des objets.",
+     "why": [
+      "Les bouteilles sont déjà sur les étagères ; personne ne les range (« are being stacked » = action en cours).",
+      "La plante est posée sur la table ; ce sont les lampes qui sont suspendues.",
+      "La table est couverte de tasses et d'assiettes : elle n'a pas été débarrassée.",
+      null
+     ],
+     "skill": "photo-objects",
+     "tip": "Pour les objets, vérifie la position (on, next to, under) et l'état (is open, has been placed)."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-01",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "offices",
+   "voice": "gb-w",
+   "lines": [
+    {
+     "voice": "us-m",
+     "text": "Where should I leave these reports?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "On my desk, please.",
+      "Yes, I reported it.",
+      "Around three o'clock."
+     ],
+     "answer": 0,
+     "explanation": "Where demande un lieu : « On my desk » indique où laisser les rapports.",
+     "why": [
+      null,
+      "On ne répond pas Yes à une question en Where, et « reported » reprend le son de « reports ».",
+      "C'est un moment, qui répondrait à When."
+     ],
+     "skill": "qr-wh",
+     "tip": "Retiens le premier mot de la question (Where, When, Who…) : il annonce le type de réponse attendu."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-02",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "business",
+   "voice": "au-w",
+   "lines": [
+    {
+     "voice": "gb-m",
+     "text": "When does the sales conference start?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Sales were up this year.",
+      "In the main hall.",
+      "Next Tuesday morning."
+     ],
+     "answer": 2,
+     "explanation": "When demande un moment : « Next Tuesday morning ».",
+     "why": [
+      "Répète « sales » sans répondre à la question.",
+      "C'est un lieu (réponse à Where).",
+      null
+     ],
+     "skill": "qr-wh",
+     "tip": "When → un moment ; Where → un lieu ; Who → une personne ou un service. Élimine ce qui ne répond pas à ce mot."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-03",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "personnel",
+   "voice": "us-w",
+   "lines": [
+    {
+     "voice": "au-m",
+     "text": "Who's in charge of hiring the new interns?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "They start in June.",
+      "Ms. Patel in human resources.",
+      "Higher than last year."
+     ],
+     "answer": 1,
+     "explanation": "Who demande une personne : « Ms. Patel in human resources ».",
+     "why": [
+      "Indique quand les stagiaires commencent, pas qui recrute.",
+      null,
+      "« Higher » sonne comme « hiring » : piège sonore."
+     ],
+     "skill": "qr-wh",
+     "tip": "Une réponse qui reprend un mot de la question (ou un mot qui sonne pareil) est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-04",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "purchasing",
+   "voice": "gb-m",
+   "lines": [
+    {
+     "voice": "us-w2",
+     "text": "How many boxes of paper should we order?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Ten should be enough.",
+      "In the supply room.",
+      "Yes, in that order."
+     ],
+     "answer": 0,
+     "explanation": "How many demande une quantité : « Ten should be enough ».",
+     "why": [
+      null,
+      "C'est un lieu.",
+      "Yes ne répond pas à How many, et « order » est repris dans un autre sens (l'ordre)."
+     ],
+     "skill": "qr-wh",
+     "tip": "Retiens le premier mot de la question (Where, When, Who…) : il annonce le type de réponse attendu."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-05",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "travel",
+   "voice": "us-m2",
+   "lines": [
+    {
+     "voice": "gb-w2",
+     "text": "Why was the flight to Denver delayed?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Gate fourteen.",
+      "Because of the snowstorm.",
+      "About two hours."
+     ],
+     "answer": 1,
+     "explanation": "Why demande une raison : « Because of the snowstorm ».",
+     "why": [
+      "C'est un lieu (la porte d'embarquement).",
+      null,
+      "Indique la durée du retard, pas sa cause."
+     ],
+     "skill": "qr-wh",
+     "tip": "When → un moment ; Where → un lieu ; Who → une personne ou un service. Élimine ce qui ne répond pas à ce mot."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-06",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "finance",
+   "voice": "gb-m2",
+   "lines": [
+    {
+     "voice": "au-w2",
+     "text": "Which bank does the company use for payroll?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Every other Friday.",
+      "I'll pay for lunch today.",
+      "We switched to Northgate Bank in May."
+     ],
+     "answer": 2,
+     "explanation": "Which bank demande le nom d'une banque : « We switched to Northgate Bank ».",
+     "why": [
+      "Indique une fréquence (le jour de paie), pas une banque.",
+      "« pay » rappelle « payroll » sans répondre.",
+      null
+     ],
+     "skill": "qr-wh",
+     "tip": "Une réponse qui reprend un mot de la question (ou un mot qui sonne pareil) est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-07",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "technical",
+   "voice": "au-w2",
+   "lines": [
+    {
+     "voice": "us-m",
+     "text": "How long will the system upgrade take?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Most of the afternoon, I'm told.",
+      "The technician upgraded it.",
+      "It's a long cable."
+     ],
+     "answer": 0,
+     "explanation": "How long demande une durée : « Most of the afternoon ».",
+     "why": [
+      null,
+      "Reprend « upgrade » et parle d'une action passée, pas d'une durée.",
+      "Reprend « long » dans un autre sens."
+     ],
+     "skill": "qr-wh",
+     "tip": "Retiens le premier mot de la question (Where, When, Who…) : il annonce le type de réponse attendu."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-08",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "housing",
+   "voice": "us-w",
+   "lines": [
+    {
+     "voice": "gb-m",
+     "text": "Whose car is parked in the loading area?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "It's parked on Elm Street.",
+      "I think it belongs to the new accountant.",
+      "Load it onto the truck."
+     ],
+     "answer": 1,
+     "explanation": "Whose demande à qui appartient la voiture : « it belongs to the new accountant ».",
+     "why": [
+      "Donne un autre lieu et contredit la question.",
+      null,
+      "« Load » reprend « loading » sans répondre."
+     ],
+     "skill": "qr-wh",
+     "tip": "When → un moment ; Where → un lieu ; Who → une personne ou un service. Élimine ce qui ne répond pas à ce mot."
+    }
+   ]
+  },
+  {
+   "id": "p2-wh-09",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "manufacturing",
+   "voice": "gb-w",
+   "lines": [
+    {
+     "voice": "au-m2",
+     "text": "What time does the night shift end?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "It ended up costing more.",
+      "The night manager.",
+      "At six in the morning."
+     ],
+     "answer": 2,
+     "explanation": "What time demande une heure : « At six in the morning ».",
+     "why": [
+      "« ended » rappelle « end » mais parle de coût.",
+      "Désigne une personne (réponse à Who).",
+      null
+     ],
+     "skill": "qr-wh",
+     "tip": "Une réponse qui reprend un mot de la question (ou un mot qui sonne pareil) est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p2-yn-01",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "offices",
+   "voice": "us-m",
+   "lines": [
+    {
+     "voice": "gb-w",
+     "text": "Have you finished the budget report?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "A report on the radio.",
+      "It's a reasonable budget.",
+      "Yes, I sent it this morning."
+     ],
+     "answer": 2,
+     "explanation": "Question fermée : « Yes, I sent it this morning » répond et précise ce qui a été fait.",
+     "why": [
+      "Reprend « report » dans un autre sens.",
+      "Reprend « budget » sans dire si le rapport est fini.",
+      null
+     ],
+     "skill": "qr-yesno",
+     "tip": "Une question fermée n'exige pas « Yes » ou « No » : une réponse qui donne directement l'information convient aussi."
+    }
+   ]
+  },
+  {
+   "id": "p2-yn-02",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "dining",
+   "voice": "au-m",
+   "lines": [
+    {
+     "voice": "us-w2",
+     "text": "Is the cafeteria open on weekends?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "I had the vegetable soup.",
+      "Only on Saturdays.",
+      "Please open the window."
+     ],
+     "answer": 1,
+     "explanation": "« Only on Saturdays » répond sans Yes ni No : la cafétéria n'ouvre que le samedi.",
+     "why": [
+      "Parle du repas, pas des horaires.",
+      null,
+      "Reprend « open » dans un autre sens."
+     ],
+     "skill": "qr-yesno",
+     "tip": "Vérifie que le temps et le sujet de la réponse correspondent à la question."
+    }
+   ]
+  },
+  {
+   "id": "p2-yn-03",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "travel",
+   "voice": "gb-m2",
+   "lines": [
+    {
+     "voice": "au-w",
+     "text": "Didn't you book a room near the airport?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "I tried, but the hotel was full.",
+      "A travel book.",
+      "Room three-oh-four."
+     ],
+     "answer": 0,
+     "explanation": "Question négative : on répond comme à « Did you book… ? ». « I tried, but the hotel was full » = non, et explique pourquoi.",
+     "why": [
+      null,
+      "« book » repris au sens de livre.",
+      "Un numéro de chambre ne dit pas si la réservation a été faite."
+     ],
+     "skill": "qr-yesno",
+     "tip": "Une question fermée n'exige pas « Yes » ou « No » : une réponse qui donne directement l'information convient aussi."
+    }
+   ]
+  },
+  {
+   "id": "p2-ch-01",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "dining",
+   "voice": "gb-w2",
+   "lines": [
+    {
+     "voice": "us-m2",
+     "text": "Would you like tea or coffee?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Yes, I would.",
+      "Coffee, please.",
+      "In the kitchen."
+     ],
+     "answer": 1,
+     "explanation": "Question à choix : on choisit l'une des deux options, « Coffee, please ».",
+     "why": [
+      "Yes ne choisit rien : piège classique des questions à choix.",
+      null,
+      "C'est un lieu."
+     ],
+     "skill": "qr-choice",
+     "tip": "Question à choix (A or B ?) : la bonne réponse choisit l'un, les deux, aucun, ou propose autre chose ; « Yes » ne convient presque jamais."
+    }
+   ]
+  },
+  {
+   "id": "p2-ch-02",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "business",
+   "voice": "au-w2",
+   "lines": [
+    {
+     "voice": "gb-m",
+     "text": "Should we meet in your office or in the conference room?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Yes, we should.",
+      "We met last month.",
+      "The conference room is bigger."
+     ],
+     "answer": 2,
+     "explanation": "Choisir la salle de conférence en donnant une raison est une réponse naturelle au choix proposé.",
+     "why": [
+      "Yes ne choisit pas entre les deux lieux.",
+      "« met » reprend « meet » et parle du passé.",
+      null
+     ],
+     "skill": "qr-choice",
+     "tip": "Question à choix (A or B ?) : la bonne réponse choisit l'un, les deux, aucun, ou propose autre chose ; « Yes » ne convient presque jamais."
+    }
+   ]
+  },
+  {
+   "id": "p2-ch-03",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "purchasing",
+   "voice": "us-w",
+   "lines": [
+    {
+     "voice": "au-m",
+     "text": "Are you paying by card, or would you prefer an invoice?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Please send us an invoice.",
+      "I'd prefer the blue one.",
+      "That was a lovely card."
+     ],
+     "answer": 0,
+     "explanation": "La personne choisit le second moyen de paiement : « Please send us an invoice ».",
+     "why": [
+      null,
+      "Reprend « prefer » sans rapport avec le paiement.",
+      "« card » au sens de carte de vœux."
+     ],
+     "skill": "qr-choice",
+     "tip": "Question à choix (A or B ?) : la bonne réponse choisit l'un, les deux, aucun, ou propose autre chose ; « Yes » ne convient presque jamais."
+    }
+   ]
+  },
+  {
+   "id": "p2-rq-01",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "offices",
+   "voice": "gb-m",
+   "lines": [
+    {
+     "voice": "us-w",
+     "text": "Could you help me move these chairs?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "We moved here in 2019.",
+      "They're comfortable chairs.",
+      "Sure, where do they go?"
+     ],
+     "answer": 2,
+     "explanation": "Demande d'aide : « Sure » accepte, puis la personne demande où mettre les chaises.",
+     "why": [
+      "« moved » au sens de déménager.",
+      "Reprend « chairs » sans répondre à la demande.",
+      null
+     ],
+     "skill": "qr-request",
+     "tip": "Demande ou proposition (Could you… ? Why don't we… ?) : attends une acceptation, un refus poli ou une condition."
+    }
+   ]
+  },
+  {
+   "id": "p2-rq-02",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "business",
+   "voice": "us-m",
+   "lines": [
+    {
+     "voice": "gb-w2",
+     "text": "Why don't we ask the client for more time?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Because the client called.",
+      "That's a good idea.",
+      "About an hour."
+     ],
+     "answer": 1,
+     "explanation": "« Why don't we… ? » est une proposition : « That's a good idea » l'accepte.",
+     "why": [
+      "Répond par une cause comme si c'était une vraie question en Why.",
+      null,
+      "Reprend l'idée de temps sans répondre à la proposition."
+     ],
+     "skill": "qr-request",
+     "tip": "Demande ou proposition (Could you… ? Why don't we… ?) : attends une acceptation, un refus poli ou une condition."
+    }
+   ]
+  },
+  {
+   "id": "p2-rq-03",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "corporate",
+   "voice": "au-m2",
+   "lines": [
+    {
+     "voice": "au-w2",
+     "text": "Would you mind reviewing my presentation before Friday?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "Not at all — send it over.",
+      "It was presented on Friday.",
+      "I enjoyed the view."
+     ],
+     "answer": 0,
+     "explanation": "« Would you mind… ? » → « Not at all » signifie « ça ne me dérange pas » : la personne accepte.",
+     "why": [
+      null,
+      "Reprend « presented » et « Friday » dans une phrase au passé.",
+      "« view » sonne comme « review »."
+     ],
+     "skill": "qr-request",
+     "tip": "Demande ou proposition (Could you… ? Why don't we… ?) : attends une acceptation, un refus poli ou une condition."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-01",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "offices",
+   "voice": "gb-w",
+   "lines": [
+    {
+     "voice": "us-m",
+     "text": "When is the new printer being installed?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "A new model.",
+      "Ask Karen in facilities.",
+      "Print three copies."
+     ],
+     "answer": 1,
+     "explanation": "La personne ne connaît pas la date mais indique qui la connaît : réponse indirecte typique.",
+     "why": [
+      "Ne répond pas à When.",
+      null,
+      "« Print » reprend le son de « printer »."
+     ],
+     "skill": "qr-indirect",
+     "tip": "La réponse la plus naturelle est souvent indirecte (« Let me check », « It's been postponed ») : demande-toi si elle fait avancer l'échange."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-02",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "business",
+   "voice": "us-m2",
+   "lines": [
+    {
+     "voice": "au-w",
+     "text": "Who's going to lead tomorrow's training session?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "By train, probably.",
+      "Twelve participants.",
+      "It's been canceled, actually."
+     ],
+     "answer": 2,
+     "explanation": "La séance est annulée : il n'y a donc personne pour l'animer. C'est la seule réponse logique.",
+     "why": [
+      "« train » sonne comme « training ».",
+      "Indique combien de participants, pas qui anime.",
+      null
+     ],
+     "skill": "qr-indirect",
+     "tip": "Ne cherche pas forcément l'information demandée : une réponse qui explique pourquoi on ne peut pas la donner est souvent la bonne."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-03",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "finance",
+   "voice": "au-w2",
+   "lines": [
+    {
+     "voice": "gb-m2",
+     "text": "Do you know how much the repairs will cost?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "We're still waiting for the estimate.",
+      "He repaired the roof himself.",
+      "Yes, on the coast."
+     ],
+     "answer": 0,
+     "explanation": "La personne ne connaît pas encore le prix : elle attend le devis (estimate).",
+     "why": [
+      null,
+      "Reprend « repair » sans parler du prix.",
+      "« coast » sonne comme « cost »."
+     ],
+     "skill": "qr-indirect",
+     "tip": "La réponse la plus naturelle est souvent indirecte (« Let me check », « It's been postponed ») : demande-toi si elle fait avancer l'échange."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-04",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "personnel",
+   "voice": "gb-m",
+   "lines": [
+    {
+     "voice": "us-w2",
+     "text": "Shouldn't we hire someone to replace Mr. Gomez?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "He's decided to stay after all.",
+      "Higher than usual.",
+      "In his place."
+     ],
+     "answer": 0,
+     "explanation": "Si M. Gomez reste, il n'y a personne à remplacer : la réponse rend la question sans objet.",
+     "why": [
+      null,
+      "« Higher » sonne comme « hire ».",
+      "« In his place » rappelle « replace » sans répondre."
+     ],
+     "skill": "qr-indirect",
+     "tip": "Ne cherche pas forcément l'information demandée : une réponse qui explique pourquoi on ne peut pas la donner est souvent la bonne."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-05",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "travel",
+   "voice": "us-m",
+   "lines": [
+    {
+     "voice": "gb-w",
+     "text": "Where can I get a taxi to the station?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "In the stationery cupboard.",
+      "The front desk can call one for you.",
+      "Tax is included in the price."
+     ],
+     "answer": 1,
+     "explanation": "Plutôt qu'un lieu, la personne propose une solution : la réception peut appeler un taxi.",
+     "why": [
+      "« stationery » (fournitures) sonne comme « station ».",
+      null,
+      "« Tax » sonne comme « taxi »."
+     ],
+     "skill": "qr-indirect",
+     "tip": "La réponse la plus naturelle est souvent indirecte (« Let me check », « It's been postponed ») : demande-toi si elle fait avancer l'échange."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-06",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "corporate",
+   "voice": "us-w",
+   "lines": [
+    {
+     "voice": "au-m",
+     "text": "Are you attending the board meeting this afternoon?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "The board is on the wall.",
+      "Yes, it was a great meeting.",
+      "I wasn't invited."
+     ],
+     "answer": 2,
+     "explanation": "« I wasn't invited » répond non, en expliquant pourquoi.",
+     "why": [
+      "« board » au sens de tableau.",
+      "Le passé ne convient pas : la réunion a lieu cet après-midi.",
+      null
+     ],
+     "skill": "qr-indirect",
+     "tip": "Ne cherche pas forcément l'information demandée : une réponse qui explique pourquoi on ne peut pas la donner est souvent la bonne."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-07",
+   "part": 2,
+   "difficulty": 3,
+   "topic": "purchasing",
+   "voice": "gb-w2",
+   "lines": [
+    {
+     "voice": "us-m2",
+     "text": "We're out of envelopes again."
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "I'll put in an order today.",
+      "Out of the office.",
+      "Again in March."
+     ],
+     "answer": 0,
+     "explanation": "Face à un constat (plus d'enveloppes), la réponse naturelle propose une solution : passer commande.",
+     "why": [
+      null,
+      "Reprend « out of » dans une autre expression.",
+      "Reprend « again » sans rapport."
+     ],
+     "skill": "qr-indirect",
+     "tip": "La réponse la plus naturelle est souvent indirecte (« Let me check », « It's been postponed ») : demande-toi si elle fait avancer l'échange."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-08",
+   "part": 2,
+   "difficulty": 2,
+   "topic": "manufacturing",
+   "voice": "au-w",
+   "lines": [
+    {
+     "voice": "gb-m",
+     "text": "How was the factory inspection?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "By the safety inspector.",
+      "Two factories.",
+      "It's been moved to next week."
+     ],
+     "answer": 2,
+     "explanation": "L'inspection n'a pas encore eu lieu : on ne peut pas dire comment elle s'est passée.",
+     "why": [
+      "Dit qui fait l'inspection, pas comment elle s'est passée.",
+      "Reprend « factory » sans répondre.",
+      null
+     ],
+     "skill": "qr-indirect",
+     "tip": "Ne cherche pas forcément l'information demandée : une réponse qui explique pourquoi on ne peut pas la donner est souvent la bonne."
+    }
+   ]
+  },
+  {
+   "id": "p2-in-09",
+   "part": 2,
+   "difficulty": 1,
+   "topic": "health",
+   "voice": "us-m",
+   "lines": [
+    {
+     "voice": "au-w2",
+     "text": "Is Dr. Lee available this afternoon?"
+    }
+   ],
+   "questions": [
+    {
+     "options": [
+      "I feel much better, thanks.",
+      "She's fully booked until Friday.",
+      "In the waiting room."
+     ],
+     "answer": 1,
+     "explanation": "« She's fully booked until Friday » répond non : son planning est complet.",
+     "why": [
+      "Parle de sa santé, pas de la disponibilité du médecin.",
+      null,
+      "C'est un lieu."
+     ],
+     "skill": "qr-indirect",
+     "tip": "La réponse la plus naturelle est souvent indirecte (« Let me check », « It's been postponed ») : demande-toi si elle fait avancer l'échange."
+    }
+   ]
+  },
+  {
+   "id": "p3-01",
+   "part": 3,
+   "difficulty": 1,
+   "topic": "offices",
+   "lines": [
+    {
+     "voice": "us-w",
+     "text": "Hi, Daniel. Do you know why the printer on our floor isn't working? I need to print the handouts for this afternoon's workshop."
+    },
+    {
+     "voice": "gb-m",
+     "text": "Oh, it's out of toner. I called the supplier this morning, but they can't deliver until Thursday."
+    },
+    {
+     "voice": "us-w",
+     "text": "Thursday? The workshop starts at two o'clock today."
+    },
+    {
+     "voice": "gb-m",
+     "text": "You could use the printer in the marketing department on the fifth floor. I'm sure they won't mind."
+    },
+    {
+     "voice": "us-w",
+     "text": "Good idea. I'll send the file there now and pick up the copies on my way to lunch."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What problem does the woman mention?",
+     "options": [
+      "A printer is not working.",
+      "A workshop has been canceled.",
+      "A file has been deleted.",
+      "A supplier sent the wrong item."
+     ],
+     "answer": 0,
+     "explanation": "Dès la première réplique : « the printer on our floor isn't working ».",
+     "why": [
+      null,
+      "L'atelier a bien lieu cet après-midi.",
+      "Le fichier existe : elle va l'envoyer.",
+      "Le fournisseur n'a encore rien livré."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "When will the supplier deliver?",
+     "options": [
+      "This afternoon",
+      "Tomorrow morning",
+      "On Thursday",
+      "Next week"
+     ],
+     "answer": 2,
+     "explanation": "« they can't deliver until Thursday ».",
+     "why": [
+      "C'est l'heure de l'atelier.",
+      "Non mentionné.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    },
+    {
+     "prompt": "What will the woman probably do next?",
+     "options": [
+      "Call the supplier",
+      "Send a file to another printer",
+      "Reschedule a workshop",
+      "Go to lunch with Daniel"
+     ],
+     "answer": 1,
+     "explanation": "« I'll send the file there now » : elle va imprimer sur l'imprimante du service marketing.",
+     "why": [
+      "C'est déjà fait (par Daniel).",
+      null,
+      "Elle garde l'atelier à deux heures.",
+      "Elle récupérera les copies en allant déjeuner, mais rien ne dit qu'elle déjeune avec Daniel."
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ]
+  },
+  {
+   "id": "p3-02",
+   "part": 3,
+   "difficulty": 2,
+   "topic": "travel",
+   "lines": [
+    {
+     "voice": "au-m",
+     "text": "Excuse me, I'm trying to get to Brighton for a client meeting at eleven thirty. Which train should I take?"
+    },
+    {
+     "voice": "us-w2",
+     "text": "The express trains take about an hour, and the local trains take almost an hour and a half."
+    },
+    {
+     "voice": "au-m",
+     "text": "The nine fifteen has just left, unfortunately. I was stuck in traffic."
+    },
+    {
+     "voice": "us-w2",
+     "text": "Then your best option is the next express. You'll arrive with plenty of time to spare. Do you need a ticket?"
+    },
+    {
+     "voice": "au-m",
+     "text": "Yes, a return ticket, please. Can I pay by card?"
+    },
+    {
+     "voice": "us-w2",
+     "text": "Of course. Just tap your card on the reader here."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Why is the man traveling to Brighton?",
+     "options": [
+      "To start a new job",
+      "To visit a family member",
+      "To attend a client meeting",
+      "To pick up a ticket"
+     ],
+     "answer": 2,
+     "explanation": "« I'm trying to get to Brighton for a client meeting ».",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      null,
+      "Il achète un billet à la gare, ce n'est pas le but du voyage."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Look at the graphic. Which platform will the man most likely go to?",
+     "options": [
+      "Platform 4",
+      "Platform 2",
+      "Platform 6",
+      "Platform 1"
+     ],
+     "answer": 2,
+     "explanation": "Le train de 9 h 15 est parti ; l'employée conseille « the next express » : l'Express 226 de 10 h 05, voie 6.",
+     "why": [
+      "Voie de l'express de 9 h 15, qui vient de partir.",
+      "Voie d'un train local, plus lent.",
+      null,
+      "Voie d'un train local de 10 h 30."
+     ],
+     "skill": "graphic",
+     "tip": "Avec un graphique, l'information entendue sert de clé : la réponse se lit dans l'autre colonne du graphique."
+    },
+    {
+     "prompt": "What will the man probably do next?",
+     "options": [
+      "Take a taxi",
+      "Call his client",
+      "Pay for a ticket",
+      "Check the timetable"
+     ],
+     "answer": 2,
+     "explanation": "Il demande un aller-retour et s'il peut payer par carte ; l'employée lui dit de passer sa carte : il va payer son billet.",
+     "why": [
+      "Il était dans les embouteillages, mais il va prendre le train.",
+      "Non mentionné.",
+      null,
+      "L'employée lui a déjà indiqué le train."
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ],
+   "graphic": {
+    "title": "Departures to Brighton",
+    "rows": [
+     [
+      "Train",
+      "Departs",
+      "Platform"
+     ],
+     [
+      "Express 210",
+      "9:15",
+      "4"
+     ],
+     [
+      "Local 314",
+      "9:40",
+      "2"
+     ],
+     [
+      "Express 226",
+      "10:05",
+      "6"
+     ],
+     [
+      "Local 330",
+      "10:30",
+      "1"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "p3-03",
+   "part": 3,
+   "difficulty": 2,
+   "topic": "personnel",
+   "lines": [
+    {
+     "voice": "gb-w",
+     "text": "Thanks for coming, both of you. As you know, we're opening a second branch in Leeds in March, and we need to decide who will train the new staff."
+    },
+    {
+     "voice": "us-m2",
+     "text": "I'd be happy to do it. I trained the last group of sales assistants, so I already have all the materials."
+    },
+    {
+     "voice": "au-m",
+     "text": "I could help as well, but I'm in the middle of the inventory project until the end of February."
+    },
+    {
+     "voice": "gb-w",
+     "text": "That's fine. The new staff won't start until the first week of March anyway."
+    },
+    {
+     "voice": "au-m",
+     "text": "In that case, count me in."
+    },
+    {
+     "voice": "gb-w",
+     "text": "Great. Raj, could you send Tom the training materials so he can look through them before then?"
+    },
+    {
+     "voice": "us-m2",
+     "text": "Sure, I'll email them this afternoon."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the conversation mainly about?",
+     "options": [
+      "Hiring sales assistants",
+      "Choosing a location for a store",
+      "Completing an inventory",
+      "Training staff for a new branch"
+     ],
+     "answer": 3,
+     "explanation": "La femme annonce le sujet : décider qui formera le personnel de la nouvelle agence de Leeds.",
+     "why": [
+      "Il s'agit de former, pas de recruter.",
+      "Le lieu (Leeds) est déjà choisi.",
+      "L'inventaire n'est qu'un détail sur la disponibilité de Tom.",
+      null
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Why does the woman say, \"The new staff won't start until the first week of March anyway\"?",
+     "options": [
+      "To reassure Tom that he is available in time",
+      "To complain about a delay",
+      "To ask for a change of schedule",
+      "To explain why a project was postponed"
+     ],
+     "answer": 0,
+     "explanation": "Tom est pris jusqu'à fin février ; la femme lui fait comprendre que ce n'est pas un problème puisque la formation commence en mars. Il répond d'ailleurs « count me in ».",
+     "why": [
+      null,
+      "Elle ne se plaint pas : le calendrier lui convient.",
+      "Elle ne demande aucun changement.",
+      "Aucun projet n'est reporté."
+     ],
+     "skill": "intent",
+     "tip": "« Why does the speaker say… » : replace la phrase citée dans son contexte ; c'est le sens implicite qui compte, pas le sens littéral."
+    },
+    {
+     "prompt": "What does the woman ask Raj to do?",
+     "options": [
+      "Contact the new staff",
+      "Finish an inventory",
+      "Send some materials to a colleague",
+      "Visit the Leeds branch"
+     ],
+     "answer": 2,
+     "explanation": "« Raj, could you send Tom the training materials… ».",
+     "why": [
+      "Non demandé.",
+      "C'est le projet de Tom.",
+      null,
+      "Non demandé."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p3-04",
+   "part": 3,
+   "difficulty": 1,
+   "topic": "dining",
+   "lines": [
+    {
+     "voice": "au-w2",
+     "text": "Good afternoon, Bellamy's Bistro. How can I help you?"
+    },
+    {
+     "voice": "us-m",
+     "text": "Hello, I'd like to book a table for six people this Friday evening. It's for a colleague's retirement dinner."
+    },
+    {
+     "voice": "au-w2",
+     "text": "Let me check. We have a table available at seven thirty, but not before that."
+    },
+    {
+     "voice": "us-m",
+     "text": "Seven thirty works. Is there a quiet area? We'll be giving a short speech."
+    },
+    {
+     "voice": "au-w2",
+     "text": "Yes, there's a private room at the back. There's no extra charge for groups of six or more."
+    },
+    {
+     "voice": "us-m",
+     "text": "Perfect. The reservation is under the name Carter."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Why is the man calling?",
+     "options": [
+      "To change a reservation",
+      "To complain about a meal",
+      "To order food for delivery",
+      "To book a table"
+     ],
+     "answer": 3,
+     "explanation": "« I'd like to book a table for six people » dès sa première réplique.",
+     "why": [
+      "Il n'avait pas encore de réservation.",
+      "Aucune plainte.",
+      "Ils dîneront sur place.",
+      null
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "What is the occasion?",
+     "options": [
+      "A birthday",
+      "A product launch",
+      "A retirement",
+      "A job interview"
+     ],
+     "answer": 2,
+     "explanation": "« It's for a colleague's retirement dinner ».",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    },
+    {
+     "prompt": "What does the woman say about the private room?",
+     "options": [
+      "It must be booked a week in advance.",
+      "It is free of charge for the group.",
+      "It is already reserved on Friday.",
+      "It can hold up to ten people."
+     ],
+     "answer": 1,
+     "explanation": "« There's no extra charge for groups of six or more » : la salle privée ne coûte rien de plus.",
+     "why": [
+      "Aucun délai n'est mentionné.",
+      null,
+      "Elle est disponible.",
+      "Aucune capacité n'est indiquée."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p3-05",
+   "part": 3,
+   "difficulty": 3,
+   "topic": "technical",
+   "lines": [
+    {
+     "voice": "gb-m2",
+     "text": "Lucia, have you tried the new expense software yet? I submitted my travel receipts this morning, and it took me about two minutes."
+    },
+    {
+     "voice": "us-w",
+     "text": "Really? I've been trying since yesterday. Every time I upload a photo of a receipt, I get an error message."
+    },
+    {
+     "voice": "gb-m2",
+     "text": "Are you using the mobile app or the website?"
+    },
+    {
+     "voice": "us-w",
+     "text": "The website, on my laptop."
+    },
+    {
+     "voice": "gb-m2",
+     "text": "Ah. I had the same problem until I installed the latest browser update."
+    },
+    {
+     "voice": "us-w",
+     "text": "Oh, so that's it. I'll do that right after lunch. My manager needs my expense report by five."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What are the speakers mainly discussing?",
+     "options": [
+      "A broken laptop",
+      "A business trip",
+      "A new expense program",
+      "A budget meeting"
+     ],
+     "answer": 2,
+     "explanation": "Ils parlent du nouveau logiciel de notes de frais (« the new expense software »).",
+     "why": [
+      "L'ordinateur fonctionne ; c'est le navigateur qui pose problème.",
+      "Le voyage n'est que l'origine des reçus.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "What does the man imply when he says, \"I had the same problem until I installed the latest browser update\"?",
+     "options": [
+      "The woman should contact the IT department.",
+      "The woman's browser may need updating.",
+      "The software is no longer available.",
+      "He has not used the website."
+     ],
+     "answer": 1,
+     "explanation": "Il suggère indirectement la solution : mettre à jour le navigateur. Elle comprend (« so that's it »).",
+     "why": [
+      "Il ne parle pas du service informatique.",
+      null,
+      "Le logiciel fonctionne : il l'a utilisé le matin même.",
+      "Il a eu le même problème, donc il a utilisé le site."
+     ],
+     "skill": "intent",
+     "tip": "« Why does the speaker say… » : replace la phrase citée dans son contexte ; c'est le sens implicite qui compte, pas le sens littéral."
+    },
+    {
+     "prompt": "According to the woman, what must she do by five o'clock?",
+     "options": [
+      "Install an app",
+      "Book a flight",
+      "Submit an expense report",
+      "Call her manager"
+     ],
+     "answer": 2,
+     "explanation": "« My manager needs my expense report by five ».",
+     "why": [
+      "Elle va installer une mise à jour du navigateur, pas une application.",
+      "Non mentionné.",
+      null,
+      "Son responsable attend le rapport, elle ne doit pas l'appeler."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    }
+   ]
+  },
+  {
+   "id": "p3-06",
+   "part": 3,
+   "difficulty": 2,
+   "topic": "manufacturing",
+   "lines": [
+    {
+     "voice": "au-w",
+     "text": "Hi, Marcus. It's Helen from Fairfield Components. I'm calling about your order of two thousand steel brackets."
+    },
+    {
+     "voice": "gb-m",
+     "text": "Oh, hello, Helen. Is everything on schedule? Our assembly line needs them by the fifteenth."
+    },
+    {
+     "voice": "au-w",
+     "text": "That's why I'm calling. One of our machines broke down, so we can only ship half of the order this week. The rest will follow next Wednesday."
+    },
+    {
+     "voice": "gb-m",
+     "text": "Hmm. A thousand should be enough to keep us going until then, I suppose."
+    },
+    {
+     "voice": "au-w",
+     "text": "I'm sorry for the inconvenience. We'll take ten percent off the total price."
+    },
+    {
+     "voice": "gb-m",
+     "text": "I appreciate that. Could you email me the new delivery dates?"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Where most likely does the woman work?",
+     "options": [
+      "At a repair shop",
+      "At a shipping company",
+      "At a parts manufacturer",
+      "At a car dealership"
+     ],
+     "answer": 2,
+     "explanation": "Elle appelle de « Fairfield Components » au sujet de supports en acier et parle de « our machines » : elle travaille chez un fabricant de pièces.",
+     "why": [
+      "Une machine est en panne, mais ce n'est pas un atelier de réparation.",
+      "Elle expédie la commande, mais c'est son entreprise qui fabrique.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Why will part of the order be delayed?",
+     "options": [
+      "A truck broke down.",
+      "A machine is out of order.",
+      "Some materials are missing.",
+      "An address was incorrect."
+     ],
+     "answer": 1,
+     "explanation": "« One of our machines broke down » : une machine est en panne (out of order).",
+     "why": [
+      "« broke down » est bien entendu, mais pour une machine, pas un camion.",
+      null,
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    },
+    {
+     "prompt": "What does the woman offer?",
+     "options": [
+      "A larger order",
+      "Free delivery",
+      "A replacement machine",
+      "A discount"
+     ],
+     "answer": 3,
+     "explanation": "« We'll take ten percent off the total price » = une remise de 10 %.",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      "Non mentionné.",
+      null
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    }
+   ]
+  },
+  {
+   "id": "p3-07",
+   "part": 3,
+   "difficulty": 3,
+   "topic": "housing",
+   "lines": [
+    {
+     "voice": "us-w2",
+     "text": "Thanks for showing me around. As I said on the phone, we're a team of eight, so we need at least sixty square meters."
+    },
+    {
+     "voice": "au-m2",
+     "text": "Then the unit on the third floor would be the smallest option for you. It gets a lot of natural light, too."
+    },
+    {
+     "voice": "us-w2",
+     "text": "That sounds nice, but we're planning to hire two more designers next year. I'd rather take something bigger now than move again."
+    },
+    {
+     "voice": "au-m2",
+     "text": "I understand. The next size up is on the fourth floor. It's still under your budget of three thousand a month."
+    },
+    {
+     "voice": "us-w2",
+     "text": "That's the one, then. When could we move in?"
+    },
+    {
+     "voice": "au-m2",
+     "text": "It's available from the first of next month. I'll prepare the lease agreement this afternoon."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What does the woman say about her company?",
+     "options": [
+      "It plans to hire more staff.",
+      "It is moving to another city.",
+      "It has a small budget.",
+      "It needs a parking space."
+     ],
+     "answer": 0,
+     "explanation": "« we're planning to hire two more designers next year ».",
+     "why": [
+      null,
+      "Elle change de bureaux, pas de ville.",
+      "Son budget est de 3 000 par mois ; rien ne dit qu'il est petit.",
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    },
+    {
+     "prompt": "Look at the graphic. How much will the woman's company most likely pay each month?",
+     "options": [
+      "$1,800",
+      "$2,300",
+      "$2,900",
+      "$3,400"
+     ],
+     "answer": 2,
+     "explanation": "Elle choisit le lot du quatrième étage (« the next size up is on the fourth floor ») : 4B, 2 900 $ par mois.",
+     "why": [
+      "Le lot 2A est trop petit (45 m²).",
+      "C'est le lot 3C, celui du troisième étage qu'elle refuse.",
+      null,
+      "Le lot 5D dépasse son budget de 3 000 $."
+     ],
+     "skill": "graphic",
+     "tip": "Avec un graphique, l'information entendue sert de clé : la réponse se lit dans l'autre colonne du graphique."
+    },
+    {
+     "prompt": "What will the man do this afternoon?",
+     "options": [
+      "Show another unit",
+      "Prepare a contract",
+      "Call the building owner",
+      "Measure an office"
+     ],
+     "answer": 1,
+     "explanation": "« I'll prepare the lease agreement this afternoon » : un bail est un contrat.",
+     "why": [
+      "La visite est terminée.",
+      null,
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ],
+   "graphic": {
+    "title": "Available Office Units",
+    "rows": [
+     [
+      "Unit",
+      "Size (m²)",
+      "Monthly rent"
+     ],
+     [
+      "2A",
+      "45",
+      "$1,800"
+     ],
+     [
+      "3C",
+      "60",
+      "$2,300"
+     ],
+     [
+      "4B",
+      "75",
+      "$2,900"
+     ],
+     [
+      "5D",
+      "90",
+      "$3,400"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "p3-08",
+   "part": 3,
+   "difficulty": 2,
+   "topic": "entertainment",
+   "lines": [
+    {
+     "voice": "us-m",
+     "text": "Jenna, have you seen the weather forecast for Saturday? It's supposed to rain all afternoon."
+    },
+    {
+     "voice": "gb-w2",
+     "text": "Oh no. That's the day of the company picnic. We've already ordered food for a hundred and twenty people."
+    },
+    {
+     "voice": "us-m",
+     "text": "Could we move it indoors? The community center on Park Road has a large hall."
+    },
+    {
+     "voice": "gb-w2",
+     "text": "That's a good thought, but it's usually booked months in advance."
+    },
+    {
+     "voice": "us-m",
+     "text": "Actually, my brother-in-law manages it. I could give him a call and ask if it's free."
+    },
+    {
+     "voice": "gb-w2",
+     "text": "Would you? That would be a huge help. I'll let the caterer know the plans might change."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What event are the speakers planning?",
+     "options": [
+      "A product launch",
+      "A retirement party",
+      "A company picnic",
+      "A sports competition"
+     ],
+     "answer": 2,
+     "explanation": "« That's the day of the company picnic ».",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Why does the woman say, \"it's usually booked months in advance\"?",
+     "options": [
+      "She doubts the hall will be available.",
+      "She wants to make a reservation for next year.",
+      "She thinks the event is too expensive.",
+      "She is surprised by the man's suggestion."
+     ],
+     "answer": 0,
+     "explanation": "Elle trouve l'idée bonne (« That's a good thought, but… ») mais doute que la salle soit libre si tard.",
+     "why": [
+      null,
+      "Elle parle de ce samedi, pas de l'an prochain.",
+      "Le prix n'est pas évoqué.",
+      "Elle trouve l'idée bonne ; c'est la disponibilité qui l'inquiète."
+     ],
+     "skill": "intent",
+     "tip": "« Why does the speaker say… » : replace la phrase citée dans son contexte ; c'est le sens implicite qui compte, pas le sens littéral."
+    },
+    {
+     "prompt": "What will the man probably do next?",
+     "options": [
+      "Order more food",
+      "Check the forecast again",
+      "Visit the park",
+      "Call a family member"
+     ],
+     "answer": 3,
+     "explanation": "« my brother-in-law manages it. I could give him a call » : il va appeler son beau-frère.",
+     "why": [
+      "C'est la femme qui va contacter le traiteur, et pas pour commander plus.",
+      "Il a déjà vu la météo.",
+      "Park Road est l'adresse du centre ; aucune visite n'est prévue.",
+      null
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ]
+  },
+  {
+   "id": "p4-01",
+   "part": 4,
+   "difficulty": 1,
+   "topic": "health",
+   "kind": "message",
+   "lines": [
+    {
+     "voice": "us-w",
+     "text": "Hello, this is a message for Mr. Alan Brooks. This is Karen calling from Westside Dental Clinic. I'm calling to remind you of your appointment with Dr. Hughes tomorrow, Tuesday, at nine forty-five."
+    },
+    {
+     "voice": "us-w",
+     "text": "Please note that our clinic has moved to a new building at 220 Harbor Street, just across from the public library. Parking is available behind the building."
+    },
+    {
+     "voice": "us-w",
+     "text": "If you need to change your appointment, please call us at least twenty-four hours in advance. Thank you, and see you tomorrow."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the purpose of the message?",
+     "options": [
+      "To confirm a payment",
+      "To remind a patient of an appointment",
+      "To announce a new dentist",
+      "To cancel a visit"
+     ],
+     "answer": 1,
+     "explanation": "« I'm calling to remind you of your appointment ».",
+     "why": [
+      "Aucun paiement n'est évoqué.",
+      null,
+      "Le Dr Hughes n'est pas présenté comme nouveau.",
+      "Le rendez-vous est maintenu."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "What has changed?",
+     "options": [
+      "The clinic's location",
+      "The time of the appointment",
+      "The name of the doctor",
+      "The phone number"
+     ],
+     "answer": 0,
+     "explanation": "« our clinic has moved to a new building » : le cabinet a changé d'adresse.",
+     "why": [
+      null,
+      "L'heure est rappelée, pas modifiée.",
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    },
+    {
+     "prompt": "What should the listener do to change an appointment?",
+     "options": [
+      "Send an e-mail",
+      "Visit the library",
+      "Call a day in advance",
+      "Speak to Dr. Hughes"
+     ],
+     "answer": 2,
+     "explanation": "« please call us at least twenty-four hours in advance ».",
+     "why": [
+      "Il faut téléphoner, pas écrire.",
+      "La bibliothèque sert seulement de repère.",
+      null,
+      "Il faut appeler le cabinet."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    }
+   ]
+  },
+  {
+   "id": "p4-02",
+   "part": 4,
+   "difficulty": 2,
+   "topic": "travel",
+   "kind": "announcement",
+   "lines": [
+    {
+     "voice": "gb-m",
+     "text": "Attention, passengers on Northern Rail service 418 to Glasgow. Due to a signal problem near York, this train will depart approximately thirty-five minutes late, at eleven fifty instead of eleven fifteen."
+    },
+    {
+     "voice": "gb-m",
+     "text": "We apologise for the delay. Passengers with connecting services in Edinburgh are advised to speak to a member of staff at the information desk, who can help you rebook if necessary."
+    },
+    {
+     "voice": "gb-m",
+     "text": "Complimentary hot drinks are available at the café on platform three. Please keep your ticket with you, as you will need to show it to receive your drink."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Why is the train delayed?",
+     "options": [
+      "A signal problem",
+      "Bad weather",
+      "A staff shortage",
+      "A late connecting train"
+     ],
+     "answer": 0,
+     "explanation": "« Due to a signal problem near York ».",
+     "why": [
+      null,
+      "Non mentionné.",
+      "Non mentionné.",
+      "Les correspondances sont à Édimbourg, ce n'est pas la cause du retard."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    },
+    {
+     "prompt": "Who should go to the information desk?",
+     "options": [
+      "Passengers without tickets",
+      "Passengers traveling to York",
+      "Passengers with connections in Edinburgh",
+      "Passengers who lost luggage"
+     ],
+     "answer": 2,
+     "explanation": "« Passengers with connecting services in Edinburgh are advised to speak to a member of staff at the information desk ».",
+     "why": [
+      "Il faut au contraire garder son billet.",
+      "York est l'endroit du problème de signalisation.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    },
+    {
+     "prompt": "What must passengers show to get a free drink?",
+     "options": [
+      "A receipt",
+      "A ticket",
+      "An ID card",
+      "A boarding pass"
+     ],
+     "answer": 1,
+     "explanation": "« you will need to show it [your ticket] to receive your drink ».",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Non mentionné.",
+      "On parle de billet de train, pas de carte d'embarquement."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    }
+   ]
+  },
+  {
+   "id": "p4-03",
+   "part": 4,
+   "difficulty": 2,
+   "topic": "business",
+   "kind": "meeting",
+   "lines": [
+    {
+     "voice": "au-w",
+     "text": "Good morning, everyone. Before we start, I'd like to thank the sales team for an excellent quarter. Overall, we sold more units than in any previous quarter."
+    },
+    {
+     "voice": "au-w",
+     "text": "As you can see on the chart, one region did especially well, and that's largely thanks to the new distributor we started working with in January. However, the region with the lowest sales is a concern."
+    },
+    {
+     "voice": "au-w",
+     "text": "Sales there have dropped for two quarters in a row, so I've asked Daniel Kim to visit our stores in that region next week and report back to us on what can be improved."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the speaker pleased about?",
+     "options": [
+      "A new office opening",
+      "A record number of sales",
+      "Lower production costs",
+      "A successful advertising campaign"
+     ],
+     "answer": 1,
+     "explanation": "« we sold more units than in any previous quarter » = un record de ventes.",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Look at the graphic. Which region will Daniel Kim visit?",
+     "options": [
+      "North",
+      "South",
+      "East",
+      "West"
+     ],
+     "answer": 3,
+     "explanation": "Il visitera « the region with the lowest sales » : l'Ouest (7 300 unités).",
+     "why": [
+      "Le Nord a de bonnes ventes.",
+      "Le Sud n'est pas la région la plus faible.",
+      "L'Est est la région la plus forte.",
+      null
+     ],
+     "skill": "graphic",
+     "tip": "Avec un graphique, l'information entendue sert de clé : la réponse se lit dans l'autre colonne du graphique."
+    },
+    {
+     "prompt": "What does the speaker say about the new distributor?",
+     "options": [
+      "It lowered its prices.",
+      "It will be replaced soon.",
+      "It started working with the company in January.",
+      "It is located in the South."
+     ],
+     "answer": 2,
+     "explanation": "« the new distributor we started working with in January ».",
+     "why": [
+      "Non mentionné.",
+      "Au contraire, il a contribué au succès.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    }
+   ],
+   "graphic": {
+    "title": "Quarterly Sales by Region",
+    "rows": [
+     [
+      "Region",
+      "Sales (units)"
+     ],
+     [
+      "North",
+      "12,400"
+     ],
+     [
+      "South",
+      "9,800"
+     ],
+     [
+      "East",
+      "15,100"
+     ],
+     [
+      "West",
+      "7,300"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "p4-04",
+   "part": 4,
+   "difficulty": 3,
+   "topic": "technical",
+   "kind": "advertisement",
+   "lines": [
+    {
+     "voice": "us-m2",
+     "text": "Is your office still printing on machines from ten years ago? At ClearPrint Solutions, we lease the latest high-speed printers to businesses of all sizes, and we take care of all the maintenance for you."
+    },
+    {
+     "voice": "us-m2",
+     "text": "Our technicians will install your printers within forty-eight hours of your order, and if anything goes wrong, we'll repair or replace the machine the same day. And here's the best part: you don't pay anything for the first three months."
+    },
+    {
+     "voice": "us-m2",
+     "text": "Think about it. How much time does your team lose every week waiting for a repair person? Call us today, or visit one of our showrooms to see the printers in action."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is being advertised?",
+     "options": [
+      "A printer rental service",
+      "A repair training course",
+      "An office cleaning company",
+      "A paper supplier"
+     ],
+     "answer": 0,
+     "explanation": "« we lease the latest high-speed printers » : louer (lease) des imprimantes.",
+     "why": [
+      null,
+      "On répare les machines, on ne forme personne.",
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "What does the speaker say is free?",
+     "options": [
+      "The first three months",
+      "Software installation",
+      "Paper delivery",
+      "Visits to the showroom"
+     ],
+     "answer": 0,
+     "explanation": "« you don't pay anything for the first three months ».",
+     "why": [
+      null,
+      "On installe des imprimantes, pas des logiciels, et la gratuité n'est pas évoquée.",
+      "Non mentionné.",
+      "On invite à visiter, sans parler de prix."
+     ],
+     "skill": "detail",
+     "tip": "Lis les 3 questions avant l'écoute et repère les mots-clés (dates, prix, noms) : les réponses arrivent dans l'ordre des questions."
+    },
+    {
+     "prompt": "Why does the speaker ask, \"How much time does your team lose every week waiting for a repair person\"?",
+     "options": [
+      "To introduce a survey",
+      "To emphasize a benefit of the service",
+      "To complain about a technician",
+      "To ask for feedback"
+     ],
+     "answer": 1,
+     "explanation": "La question est rhétorique : elle souligne l'avantage du service (réparation le jour même).",
+     "why": [
+      "Aucune enquête n'est proposée.",
+      null,
+      "Il ne se plaint de personne.",
+      "Il n'attend pas de réponse."
+     ],
+     "skill": "intent",
+     "tip": "« Why does the speaker say… » : replace la phrase citée dans son contexte ; c'est le sens implicite qui compte, pas le sens littéral."
+    }
+   ]
+  },
+  {
+   "id": "p4-05",
+   "part": 4,
+   "difficulty": 2,
+   "topic": "manufacturing",
+   "kind": "tour",
+   "lines": [
+    {
+     "voice": "gb-w2",
+     "text": "Welcome to Brennan Chocolate Works, and thank you for joining today's tour. My name is Fiona, and I'll be your guide for the next hour."
+    },
+    {
+     "voice": "gb-w2",
+     "text": "We'll begin in the roasting room, where the cocoa beans are prepared, and then we'll walk through the packaging area. For safety reasons, please wear the hairnets you were given at the entrance, and don't touch any of the machines."
+    },
+    {
+     "voice": "gb-w2",
+     "text": "At the end of the tour, we'll stop at our gift shop, where you can taste our newest flavor, dark chocolate with sea salt. Visitors on today's tour also get fifteen percent off everything in the shop."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Who is the speaker?",
+     "options": [
+      "A tour guide",
+      "A factory owner",
+      "A shop assistant",
+      "A safety inspector"
+     ],
+     "answer": 0,
+     "explanation": "« I'll be your guide for the next hour ».",
+     "why": [
+      null,
+      "Non mentionné.",
+      "La boutique n'est qu'une étape de la visite.",
+      "Elle donne des consignes de sécurité, mais c'est la guide."
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "What are the listeners asked to do?",
+     "options": [
+      "Wear hairnets",
+      "Take photographs",
+      "Buy tickets",
+      "Sign a form"
+     ],
+     "answer": 0,
+     "explanation": "« please wear the hairnets you were given at the entrance ».",
+     "why": [
+      null,
+      "Non mentionné.",
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "detail",
+     "tip": "La bonne option reformule souvent ce qui est dit (synonyme) ; l'option qui répète un mot entendu est souvent un piège."
+    },
+    {
+     "prompt": "What will happen at the end of the tour?",
+     "options": [
+      "Listeners will meet the owner.",
+      "A film will be shown.",
+      "Visitors can try a new flavor.",
+      "Visitors will receive a certificate."
+     ],
+     "answer": 2,
+     "explanation": "« you can taste our newest flavor » : goûter un nouveau parfum.",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ]
+  },
+  {
+   "id": "p4-06",
+   "part": 4,
+   "difficulty": 3,
+   "topic": "travel",
+   "kind": "broadcast",
+   "lines": [
+    {
+     "voice": "au-m2",
+     "text": "This is Radio Coastline with your morning traffic update. The city council has announced that repair work on four of the city's bridges will take place this week, and one lane will be closed on each bridge in turn."
+    },
+    {
+     "voice": "au-m2",
+     "text": "Commuters who normally cross the river near the financial district should expect the longest delays on Wednesday, when the bridge closest to that area will be closed. Drivers are encouraged to take the ferry that day, which will run every fifteen minutes instead of every thirty."
+    },
+    {
+     "voice": "au-m2",
+     "text": "And don't forget, the city's free shuttle bus to the stadium starts running this weekend. Next, we'll hear from our business reporter about the new shopping center on Ocean Road."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the main topic of the report?",
+     "options": [
+      "Weather conditions",
+      "A new ferry service",
+      "Parking regulations",
+      "Bridge repairs"
+     ],
+     "answer": 3,
+     "explanation": "« repair work on four of the city's bridges ».",
+     "why": [
+      "Non mentionné.",
+      "Le ferry existe déjà ; il circulera seulement plus souvent.",
+      "Non mentionné.",
+      null
+     ],
+     "skill": "gist",
+     "tip": "Le sujet, le lieu ou le métier se comprennent dans les premières répliques : écoute attentivement le début."
+    },
+    {
+     "prompt": "Look at the graphic. Which bridge is closest to the financial district?",
+     "options": [
+      "Kings Bridge",
+      "Mill Bridge",
+      "Harbour Bridge",
+      "Station Bridge"
+     ],
+     "answer": 1,
+     "explanation": "Le pont le plus proche du quartier d'affaires sera fermé mercredi ; d'après le tableau, c'est Mill Bridge.",
+     "why": [
+      "Fermé lundi et mardi.",
+      null,
+      "Fermé jeudi et vendredi.",
+      "Fermé samedi."
+     ],
+     "skill": "graphic",
+     "tip": "Avec un graphique, l'information entendue sert de clé : la réponse se lit dans l'autre colonne du graphique."
+    },
+    {
+     "prompt": "What will the listeners most likely hear next?",
+     "options": [
+      "A sports report",
+      "A weather forecast",
+      "A business report",
+      "A traffic update"
+     ],
+     "answer": 2,
+     "explanation": "« Next, we'll hear from our business reporter » : un sujet économique suit.",
+     "why": [
+      "Le stade n'est cité que pour la navette.",
+      "Non annoncé.",
+      null,
+      "Le point circulation vient d'être donné."
+     ],
+     "skill": "next",
+     "tip": "« What will … do next? » : la réponse est en général à la fin, souvent après « I'll… » ou « Let me… »."
+    }
+   ],
+   "graphic": {
+    "title": "Bridge Lane Closures",
+    "rows": [
+     [
+      "Bridge",
+      "Closed"
+     ],
+     [
+      "Kings Bridge",
+      "Monday–Tuesday"
+     ],
+     [
+      "Mill Bridge",
+      "Wednesday"
+     ],
+     [
+      "Harbour Bridge",
+      "Thursday–Friday"
+     ],
+     [
+      "Station Bridge",
+      "Saturday"
+     ]
+    ]
+   }
+  }
+ ]
+}

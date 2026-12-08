@@ -68,7 +68,59 @@ public sealed class FakeCoachAiService(IConfiguration config) : ICoachAiService
             return Task.FromResult(request.Contains("LEARNER'S LATEST SENTENCE: I goed")
                 ? """{"corrections":[{"original":"goed","corrected":"went","kind":"error","category":"verb-tense","explanation":"Passé irrégulier."}],"natural":"","next":"Suddenly, the lights went out."}"""
                 : """{"corrections":[],"natural":"","next":"It was a dark and quiet night."}""");
+        if (system == CoachLangues.Api.Services.Exams.ItemGenerator.System)
+        {
+            if (config.GetValue("Fake:ExamGenerationError", false)) throw new CoachAiException("Génération indisponible (test).");
+            return Task.FromResult(ExamBatch);
+        }
+        if (system == CoachLangues.Api.Services.Exams.ItemGenerator.SolveSystem)
+            return Task.FromResult(SolveExam(request));
         return Task.FromResult("{}");
+    }
+
+    /// <summary>
+    /// Cinq phrases de Part 5, toujours les mêmes : trois passent toutes les vérifications ; la 4e a une clé que la
+    /// résolution à l'aveugle ne retrouve pas ; la 5e est jugée ambiguë. Un second lot identique n'apporte que des doublons.
+    /// </summary>
+    public const string ExamUnclear = "maybe";
+    private static readonly string ExamBatch = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        items = new object[]
+        {
+            ExamP5("The new printer ____ on the second floor next to the kitchen.", ["is located", "locating", "locate", "location"], 0),
+            ExamP5("Ms. Alvarez asked her assistant to ____ the hotel booking for Tuesday.", ["confirm", "confirmation", "confirming", "confirmed"], 0),
+            ExamP5("All visitors must sign in at the front desk ____ entering the building.", ["before", "during", "between", "among"], 0),
+            ExamP5("The quarterly budget review has been moved ____ Thursday afternoon.", ["to", "at", "by", "of"], 1),
+            ExamP5($"The training session will {ExamUnclear} ____ about two hours in the main hall.", ["last", "lasting", "lasted", "lasts"], 0),
+        },
+    });
+
+    private static object ExamP5(string text, string[] options, int answer) => new
+    {
+        difficulty = 2, topic = "offices", text,
+        questions = new[]
+        {
+            new
+            {
+                options, answer,
+                explanation = $"La bonne réponse est « {options[answer]} » : elle complète la phrase correctement.",
+                why = options.Select((_, i) => i == answer ? "" : "Ne convient pas dans cette phrase.").ToArray(),
+                skill = "vocabulary", tip = "Lisez toute la phrase avant de choisir.",
+            },
+        },
+    };
+
+    /// <summary>Résolution à l'aveugle : toujours la première option ; « ambiguë » quand la phrase contient <see cref="ExamUnclear"/>.</summary>
+    private static string SolveExam(string request)
+    {
+        var sets = request.Split("### SET ", StringSplitOptions.RemoveEmptyEntries).Select(chunk =>
+        {
+            var number = int.Parse(new string(chunk.TakeWhile(char.IsDigit).ToArray()));
+            var questions = chunk.Split('\n').Count(l => l.StartsWith("Question ", StringComparison.Ordinal));
+            var unclear = chunk.Contains($" {ExamUnclear} ", StringComparison.Ordinal);
+            return new { set = number, answers = Enumerable.Range(1, questions).Select(q => new { question = q, answer = 0, ambiguous = unclear }).ToArray() };
+        });
+        return System.Text.Json.JsonSerializer.Serialize(new { sets });
     }
 
     public const string NaturalLine = "I'd like to eat a pizza, please.";

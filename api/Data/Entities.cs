@@ -250,3 +250,123 @@ public class TtsClip
     public required byte[] Wav { get; set; }
     public DateTime LastUsedAt { get; set; } = DateTime.UtcNow;
 }
+
+// ---------- Préparation aux examens (TOEIC pour commencer) : la colonne Exam permet d'en accueillir d'autres ----------
+
+/// <summary>Objectif d'un apprenant pour un examen : score visé, date, temps disponible chaque jour.</summary>
+public class ExamProfile
+{
+    public Guid UserId { get; set; }
+    public required string Exam { get; set; }
+    public int? TargetScore { get; set; }
+    public DateOnly? ExamDate { get; set; }
+    public int MinutesPerDay { get; set; } = 20;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Une séance : diagnostic, leçon, vérification, entraînement, révision, mini-examen ou examen blanc. La liste des
+/// questions est fixée au départ ; le chrono du Reading est tenu par le serveur.
+/// </summary>
+public class ExamAttempt
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Exam { get; set; }
+    /// <summary>placement, lesson, check, practice, review, mini, mock.</summary>
+    public required string Kind { get; set; }
+    /// <summary>Leçon, examen blanc ou partie concernée.</summary>
+    public string? Ref { get; set; }
+    /// <summary>Questions dans l'ordre : [{ "itemId": "p5-001", "questions": [0] }] (questions null = toutes).</summary>
+    public required string EntriesJson { get; set; }
+    /// <summary>Correction après chaque réponse (formatif) ou seulement à la fin (évaluation).</summary>
+    public bool Feedback { get; set; }
+    public bool Timed { get; set; }
+    /// <summary>listening, reading ou done : une fois le Reading commencé, l'écoute est close.</summary>
+    public string Phase { get; set; } = "listening";
+    public int? ReadingSeconds { get; set; }
+    public DateTime? ReadingDeadline { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? SubmittedAt { get; set; }
+    public int? Correct { get; set; }
+    public int? Total { get; set; }
+    public int? ListeningScore { get; set; }
+    public int? ReadingScore { get; set; }
+    /// <summary>Bilan calculé à la remise (estimation, parties, capacités, temps).</summary>
+    public string? ResultJson { get; set; }
+}
+
+/// <summary>Une réponse à une question : base de toutes les statistiques (maîtrise, temps, erreurs récurrentes).</summary>
+public class ExamAnswer
+{
+    public long Id { get; set; }
+    public Guid AttemptId { get; set; }
+    public Guid UserId { get; set; }
+    public required string Exam { get; set; }
+    public required string ItemId { get; set; }
+    public int Question { get; set; }
+    public int Part { get; set; }
+    public required string Skill { get; set; }
+    public int Difficulty { get; set; }
+    /// <summary>Option choisie ; null = sans réponse (temps écoulé).</summary>
+    public int? Choice { get; set; }
+    public bool Correct { get; set; }
+    public bool Flagged { get; set; }
+    /// <summary>Temps passé sur la question, mesuré par le navigateur (borné).</summary>
+    public int Seconds { get; set; }
+    public DateTime AnsweredAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Maîtrise d'une partie (« part:5 ») ou d'une notion (« skill:word-form ») : niveau θ d'un modèle de type Elo.</summary>
+public class ExamMastery
+{
+    public Guid UserId { get; set; }
+    public required string Exam { get; set; }
+    public required string Key { get; set; }
+    public double Theta { get; set; }
+    public int Answers { get; set; }
+    public int Correct { get; set; }
+    /// <summary>Notion faible : date à laquelle la reproposer en révision.</summary>
+    public DateTime? NextDrillAt { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Question ratée à revoir (boîtes de Leitner : 1, 3, 7, 14, 30 jours).</summary>
+public class ExamReview
+{
+    public Guid UserId { get; set; }
+    public required string Exam { get; set; }
+    public required string ItemId { get; set; }
+    public int Question { get; set; }
+    public int Box { get; set; } = 1;
+    public DateTime NextReviewAt { get; set; }
+    public int Lapses { get; set; }
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Question générée par le modèle, validée, partagée entre apprenants (jamais deux fois au même).</summary>
+public class ExamGeneratedItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Exam { get; set; }
+    public int Part { get; set; }
+    public int Difficulty { get; set; }
+    public required string Fingerprint { get; set; }
+    public required string Json { get; set; }
+    /// <summary>ok (servie) ou rejected (gardée pour l'audit de la génération).</summary>
+    public required string Status { get; set; }
+    public string? Report { get; set; }
+    public int Answers { get; set; }
+    public int Correct { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Audio d'une réplique d'examen (clé = voix + texte), synthétisé une fois pour tout le site.</summary>
+public class ExamAudioClip
+{
+    public required string Key { get; set; }
+    public required string ContentType { get; set; }
+    public required byte[] Data { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

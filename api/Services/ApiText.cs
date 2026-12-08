@@ -71,6 +71,25 @@ public static partial class ApiText
         ("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Il est valable 1 heure.", "If an account exists with this address, a link to choose a new password has just been sent. It is valid for 1 hour.", "إذا كان هناك حساب بهذا العنوان، فقد أُرسل للتو رابط لاختيار كلمة مرور جديدة. الرابط صالح لمدة ساعة واحدة."),
         ("Lien invalide, expiré ou déjà utilisé. Demande un nouveau lien.", "Invalid, expired or already used link. Ask for a new link.", "رابط غير صالح أو منتهي الصلاحية أو مستخدم من قبل. اطلب رابطًا جديدًا."),
         ("Ce compte n'a pas de mot de passe : utilise « Mot de passe oublié » pour en recevoir un par email.", "This account has no password: use “Forgot password” to get one by email.", "هذا الحساب ليس له كلمة مرور: استخدم «نسيت كلمة المرور» لتلقي واحدة عبر البريد الإلكتروني."),
+        // Préparation au TOEIC
+        ("Séance introuvable.", "Session not found.", "الحصة غير موجودة."),
+        ("Type de séance inconnu.", "Unknown session type.", "نوع الحصة غير معروف."),
+        ("Test introuvable.", "Test not found.", "الاختبار غير موجود."),
+        ("Examen blanc introuvable.", "Practice test not found.", "الاختبار التجريبي غير موجود."),
+        ("Leçon introuvable.", "Lesson not found.", "الدرس غير موجود."),
+        ("Entraînement inconnu.", "Unknown practice type.", "نوع التمرين غير معروف."),
+        ("Rien à réviser pour le moment : reviens plus tard ou entraîne-toi librement.", "Nothing to review right now: come back later or practice freely.", "لا شيء للمراجعة حاليًا: عُد لاحقًا أو تدرّب بحرية."),
+        ("Aucune question disponible pour le moment.", "No questions available right now.", "لا توجد أسئلة متاحة حاليًا."),
+        ("Cette séance est terminée.", "This session is over.", "انتهت هذه الحصة."),
+        ("La partie écoute est close.", "The listening section is closed.", "قسم الاستماع مغلق."),
+        ("Commence d'abord la partie lecture.", "Start the reading section first.", "ابدأ قسم القراءة أولًا."),
+        ("Le temps est écoulé.", "Time is up.", "انتهى الوقت."),
+        ("Cette séance n'est pas encore terminée.", "This session isn't finished yet.", "لم تنتهِ هذه الحصة بعد."),
+        ("Score visé entre 10 et 990, par pas de 5.", "Target score between 10 and 990, in steps of 5.", "النتيجة المستهدفة بين 10 و990، بخطوات من 5."),
+        ("Temps d'étude entre 5 et 240 minutes par jour.", "Study time between 5 and 240 minutes a day.", "وقت الدراسة بين 5 و240 دقيقة يوميًا."),
+        ("Date d'examen invalide.", "Invalid exam date.", "تاريخ الامتحان غير صالح."),
+        ("Partie non disponible pour la génération.", "New questions can't be created for this part.", "لا يمكن إنشاء أسئلة جديدة لهذا الجزء."),
+        ("Aucune question nouvelle n'a passé les vérifications. Réessaie plus tard.", "No new question passed the checks. Try again later.", "لم يجتز أي سؤال جديد عمليات التحقق. أعد المحاولة لاحقًا."),
     ];
 
     private static readonly (Regex Pattern, string En, string Ar)[] Compiled =

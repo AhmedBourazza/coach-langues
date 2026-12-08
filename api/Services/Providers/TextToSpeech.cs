@@ -71,7 +71,17 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
     /// <summary>Passe à false si le modèle refuse le champ languageCode : on n'envoie plus que la consigne écrite.</summary>
     private static volatile bool _languageCodeAccepted = true;
 
-    public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
+    public Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct) =>
+        SynthesizeWithAsync(Prompt(text, language), Voice, Locales.GetValueOrDefault(language), text.Length, ct);
+
+    /// <summary>
+    /// Voix choisie (nom d'une voix Gemini) et consigne de lecture (accent) : répliques des questions d'examen.
+    /// <paramref name="locale"/> : variante de la langue (en-GB, en-AU…).
+    /// </summary>
+    public Task<byte[]?> SynthesizeVoiceAsync(string text, string voice, string locale, string? instruction, CancellationToken ct) =>
+        SynthesizeWithAsync(instruction is null ? text : $"{instruction}: {text}", voice, locale, text.Length, ct);
+
+    private async Task<byte[]?> SynthesizeWithAsync(string prompt, string voice, string? languageCode, int characters, CancellationToken ct)
     {
         if (!IsConfigured) return null;
         try
@@ -80,12 +90,12 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
             {
                 var speech = new JsonObject
                 {
-                    ["voiceConfig"] = new JsonObject { ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = Voice } },
+                    ["voiceConfig"] = new JsonObject { ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = voice } },
                 };
-                if (withLanguageCode && Locales.TryGetValue(language, out var locale)) speech["languageCode"] = locale;
+                if (withLanguageCode && languageCode is not null) speech["languageCode"] = languageCode;
                 return new JsonObject
                 {
-                    ["contents"] = new JsonArray { new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = Prompt(text, language) } } } },
+                    ["contents"] = new JsonArray { new JsonObject { ["parts"] = new JsonArray { new JsonObject { ["text"] = prompt } } } },
                     ["generationConfig"] = new JsonObject { ["responseModalities"] = new JsonArray { "AUDIO" }, ["speechConfig"] = speech },
                 };
             }
@@ -117,7 +127,7 @@ public class GeminiTextToSpeech(IHttpClientFactory http, AiUsageLog usageLog, IC
             if (data is null) return null;
 
             var wav = Wav(Convert.FromBase64String(data));
-            RecordUsage(doc.RootElement, text.Length);
+            RecordUsage(doc.RootElement, characters);
             return wav;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException && !ct.IsCancellationRequested)
@@ -343,18 +353,28 @@ public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLo
         logger.LogWarning("Voix Google Cloud en flux indisponible ({Error}, voix {Voice}) : génération en une fois", reason, voice);
     }
 
-    public async Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
+    public Task<byte[]?> SynthesizeAsync(string text, string language, CancellationToken ct)
+    {
+        var voice = VoiceFor(language);
+        return SynthesizeWithAsync(text, voice, LocaleOf(voice, language), "LINEAR16", ct);
+    }
+
+    /// <summary>Voix nommée (ex. « en-GB-Chirp3-HD-Leda ») en MP3 : répliques des questions d'examen, gardées en base.</summary>
+    public Task<byte[]?> SynthesizeMp3Async(string text, string voice, CancellationToken ct) =>
+        SynthesizeWithAsync(text, voice, LocaleOf(voice, "en"), "MP3", ct);
+
+    private async Task<byte[]?> SynthesizeWithAsync(string text, string? voice, string locale, string encoding, CancellationToken ct)
     {
         if (!IsConfigured) return null;
-        var voice = VoiceFor(language);
-        var locale = LocaleOf(voice, language);
         var voiceNode = new JsonObject { ["languageCode"] = locale };
         if (voice is not null) voiceNode["name"] = voice;
+        var audioConfig = new JsonObject { ["audioEncoding"] = encoding };
+        if (encoding == "LINEAR16") audioConfig["sampleRateHertz"] = SampleRate;
         var body = new JsonObject
         {
             ["input"] = new JsonObject { ["text"] = text },
             ["voice"] = voiceNode,
-            ["audioConfig"] = new JsonObject { ["audioEncoding"] = "LINEAR16", ["sampleRateHertz"] = SampleRate },
+            ["audioConfig"] = audioConfig,
         };
         try
         {
@@ -369,7 +389,7 @@ public class GoogleCloudTextToSpeech(IHttpClientFactory http, AiUsageLog usageLo
             }
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
             if (!doc.RootElement.TryGetProperty("audioContent", out var content) || content.GetString() is not { Length: > 0 } data) return null;
-            // LINEAR16 : le service renvoie déjà un WAV (en-tête compris).
+            // LINEAR16 : le service renvoie déjà un WAV (en-tête compris) ; MP3 : un fichier MP3.
             var wav = Convert.FromBase64String(data);
             usageLog.Record(new AiUsage
             {

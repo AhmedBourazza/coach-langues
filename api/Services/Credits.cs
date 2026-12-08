@@ -16,6 +16,8 @@ public static class CreditActions
     public const string Call10s = "call_10s";
     public const string CallCorrection = "call_correction";
     public const string Tts = "tts";
+    /// <summary>Questions d'examen neuves générées par le modèle (seulement quand la banque est épuisée).</summary>
+    public const string ExamGenerate = "exam_generate";
     /// <summary>Redire une phrase donnée (« Redis-le », « Répète après moi ») : gratuit jusqu'à Credits:FreeRepeatsDaily
     /// essais par jour (inscrit au journal avec un montant nul), puis payé comme une dictée.</summary>
     public const string Repeat = "repeat";
@@ -32,6 +34,7 @@ public static class CreditActions
         [Tts] = 1,            // 3 phrases lues à voix haute pour la première fois (les phrases déjà lues sont gratuites)
         [Call10s] = 2,        // 10 secondes d'appel (la voix en temps réel est le poste le plus cher)
         [CallCorrection] = 1, // correction au stylo rouge d'une réplique dite pendant un appel
+        [ExamGenerate] = 2,   // une série de questions d'examen neuves : génération + vérification à l'aveugle
     };
 }
 

@@ -22,4 +22,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.*" />
   </ItemGroup>
 
+  <!-- Contenu du TOEIC (parcours et questions écrits à la main) : embarqué dans l'assembly, jamais servi comme fichier. -->
+  <ItemGroup>
+    <Content Remove="Content\**\*.json" />
+    <EmbeddedResource Include="Content\Toeic\*.json" />
+  </ItemGroup>
+
 </Project>

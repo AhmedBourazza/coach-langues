@@ -24,9 +24,78 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CallTicketUse> CallTicketUses => Set<CallTicketUse>();
     public DbSet<ActiveCall> ActiveCalls => Set<ActiveCall>();
     public DbSet<DemoSignup> DemoSignups => Set<DemoSignup>();
+    public DbSet<ExamProfile> ExamProfiles => Set<ExamProfile>();
+    public DbSet<ExamAttempt> ExamAttempts => Set<ExamAttempt>();
+    public DbSet<ExamAnswer> ExamAnswers => Set<ExamAnswer>();
+    public DbSet<ExamMastery> ExamMasteries => Set<ExamMastery>();
+    public DbSet<ExamReview> ExamReviews => Set<ExamReview>();
+    public DbSet<ExamGeneratedItem> ExamGeneratedItems => Set<ExamGeneratedItem>();
+    public DbSet<ExamAudioClip> ExamAudioClips => Set<ExamAudioClip>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        // Préparation aux examens : tout ce qui appartient à un apprenant est supprimé avec lui.
+        b.Entity<ExamProfile>(p =>
+        {
+            p.HasKey(x => new { x.UserId, x.Exam });
+            p.Property(x => x.Exam).HasMaxLength(16);
+            p.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            p.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_ExamProfiles_Minutes", "\"MinutesPerDay\" BETWEEN 5 AND 240");
+                t.HasCheckConstraint("CK_ExamProfiles_Target", "\"TargetScore\" IS NULL OR \"TargetScore\" BETWEEN 10 AND 990");
+            });
+        });
+        b.Entity<ExamAttempt>(a =>
+        {
+            a.Property(x => x.Exam).HasMaxLength(16);
+            a.Property(x => x.Kind).HasMaxLength(16);
+            a.Property(x => x.Ref).HasMaxLength(48);
+            a.Property(x => x.Phase).HasMaxLength(12);
+            a.HasIndex(x => new { x.UserId, x.Exam, x.StartedAt });
+            a.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ExamAnswer>(a =>
+        {
+            a.Property(x => x.Exam).HasMaxLength(16);
+            a.Property(x => x.ItemId).HasMaxLength(48);
+            a.Property(x => x.Skill).HasMaxLength(24);
+            a.HasIndex(x => new { x.AttemptId, x.ItemId, x.Question }).IsUnique();
+            a.HasIndex(x => new { x.UserId, x.Exam, x.AnsweredAt });
+            a.HasOne<ExamAttempt>().WithMany().HasForeignKey(x => x.AttemptId).OnDelete(DeleteBehavior.Cascade);
+            a.ToTable(t => t.HasCheckConstraint("CK_ExamAnswers_Seconds", "\"Seconds\" BETWEEN 0 AND 3600"));
+        });
+        b.Entity<ExamMastery>(m =>
+        {
+            m.HasKey(x => new { x.UserId, x.Exam, x.Key });
+            m.Property(x => x.Exam).HasMaxLength(16);
+            m.Property(x => x.Key).HasMaxLength(32);
+            m.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ExamReview>(r =>
+        {
+            r.HasKey(x => new { x.UserId, x.Exam, x.ItemId, x.Question });
+            r.Property(x => x.Exam).HasMaxLength(16);
+            r.Property(x => x.ItemId).HasMaxLength(48);
+            r.HasIndex(x => new { x.UserId, x.Exam, x.NextReviewAt });
+            r.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            r.ToTable(t => t.HasCheckConstraint("CK_ExamReviews_Box", "\"Box\" BETWEEN 1 AND 5"));
+        });
+        b.Entity<ExamGeneratedItem>(g =>
+        {
+            g.Property(x => x.Exam).HasMaxLength(16);
+            g.Property(x => x.Status).HasMaxLength(12);
+            g.Property(x => x.Fingerprint).HasMaxLength(200);
+            g.HasIndex(x => new { x.Exam, x.Part, x.Status });
+            g.HasIndex(x => new { x.Exam, x.Fingerprint });
+        });
+        b.Entity<ExamAudioClip>(c =>
+        {
+            c.HasKey(x => x.Key);
+            c.Property(x => x.Key).HasMaxLength(64);
+            c.Property(x => x.ContentType).HasMaxLength(24);
+        });
+
         b.Entity<AiUsage>(u =>
         {
             u.Property(x => x.Action).HasMaxLength(32);

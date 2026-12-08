@@ -42,6 +42,9 @@ justement ça.
    conseil. La correction complète de chaque phrase reste dans la conversation.
 6. **Tu joues** (7 jeux : messagerie vocale, qui suis-je, détective des fautes…) et **tu révises** les mots nouveaux
    dans ton carnet, en cartes, au bon moment pour ne pas les oublier.
+7. **Tu prépares le TOEIC** (si tu apprends l'anglais) : un test de positionnement, un parcours de leçons sur les
+   7 parties de l'examen, de l'entraînement corrigé question par question, la révision de tes erreurs, des
+   examens blancs complets et une estimation de ton score, toujours présentée comme indicative.
 
 Le niveau s'adapte (de A1 débutant à C1 autonome) et l'interface existe en français, en anglais et en arabe.
 
@@ -219,6 +222,11 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
 - **Répétition espacée** : le carnet de mots suit la méthode de Leitner (5 boîtes).
 - **Redire la bonne version** : chaque correction propose de répéter la phrase corrigée au micro, avec un score mot à mot
   (pour une phrase dite dans une autre langue : sa version dans la langue apprise).
+- **Préparation au TOEIC Listening & Reading** (détails dans [docs/toeic/conception.md](docs/toeic/conception.md),
+  sources dans [docs/toeic/recherche.md](docs/toeic/recherche.md)) : modes séparés et toujours signalés (apprendre,
+  s'entraîner, revoir ses erreurs, s'évaluer, examen blanc, statistiques) ; maîtrise par partie et par notion mise à
+  jour à chaque réponse ; erreurs revues à 1, 3, 7, 14 puis 30 jours ; plan du jour selon l'objectif, la date
+  d'examen et le temps disponible.
 
 ### Interface
 
@@ -286,6 +294,20 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   propre voix.
 - **Offre gratuite** : tout passe par les crédits du jour ; une conversation compte au plus
   `Plans:MaxMessagesPerSession` messages (40).
+- **TOEIC L&R** (`/toeic`, pour les apprenants d'anglais) : contenu original écrit à la main (`api/Content/Toeic` :
+  18 leçons, 177 questions d'entraînement, un test de positionnement de 34 questions, 2 examens blancs de
+  200 questions au format officiel), jamais de matériel ETS. Chaque question a sa consigne, ses options, la bonne
+  réponse, l'explication, la raison de chaque option fausse, la notion, la difficulté et un conseil. Écoute en
+  plusieurs accents (US, GB, AU) : chaque passage est synthétisé une fois pour tout le site, gardé en base et en
+  mémoire ; sans voix du serveur, le navigateur lit le passage ; sans voix anglaise non plus, un message clair permet
+  de réessayer ou de passer. La transcription n'apparaît qu'après la réponse (sauf exemple guidé d'une leçon). Examen
+  blanc : écoute cadencée jouée une fois, Reading de 75 min chronométré par le serveur, palette des questions,
+  questions marquées, remise confirmée, correction détaillée et estimation par section. L'estimation est une
+  fourchette indicative : ETS ne publie pas sa table de conversion. Questions neuves sur demande (`exam_generate`,
+  2 crédits) : écrites par le modèle, vérifiées à l'aveugle par un second appel, puis marquées « générée par IA » et
+  réutilisées par tous ; tout le reste (correction, score, révision, plan) se calcule sans IA. Endpoints sous
+  `/api/exams/toeic` : tableau de bord, profil, parcours, leçons, séances (`attempts` : réponses, Reading, remise,
+  résultat), audio et génération.
 - **Compte** : mot de passe oublié (lien par email, `/mot-de-passe-oublie` puis `/nouveau-mot-de-passe`), changement
   du mot de passe et déconnexion de tous les appareils depuis le profil ; un compte créé avec Google peut recevoir
   un lien pour choisir un mot de passe. Endpoints : `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`,
@@ -320,9 +342,9 @@ dotnet ef migrations add NomDeLaMigration -o Data/Migrations
 ## Tests
 
 ```powershell
-dotnet test                          # API : 302 tests sur un PostgreSQL jetable (Docker doit être démarré)
-cd web; npm run test:ci              # Front : 66 tests dans Chrome sans interface
-cd web; npm run e2e                  # Bout en bout : 114 tests sur 3 formats d’écran (API locale démarrée, voir docs/exploitation.md)
+dotnet test                          # API : 339 tests sur un PostgreSQL jetable (Docker doit être démarré)
+cd web; npm run test:ci              # Front : 91 tests dans Chrome sans interface
+cd web; npm run e2e                  # Bout en bout : 156 tests sur 3 formats d’écran (API locale démarrée, voir docs/exploitation.md)
 ```
 
 ## Structure
@@ -331,7 +353,8 @@ cd web; npm run e2e                  # Bout en bout : 114 tests sur 3 formats d�
 api/
   Controllers/      Auth (mot de passe, Google, démo), Profile, Scenarios, Sessions (conversation + critique), Vocabulary,
                     Games (7 jeux), Calls (ticket + WebSocket), Speech (dictée, voix), Speaking (statistiques d'oral),
-                    Credits, Legal
+                    Credits, Legal, Toeic (préparation à l'examen)
+  Content/Toeic/    contenu TOEIC original (leçons, questions, test de positionnement, examens blancs), embarqué dans l'API
   Data/             Entités EF, DbContext, scénarios de départ, migrations
   Services/         ICoachAiService + CoachPrompt, GeminiCoachService, ClaudeCoachService, Corrections, LanguageGuard,
                     Credits (crédits et plafonds), DemoGuard, Games/WordGames/Voicemail/GamePool,
@@ -340,16 +363,22 @@ api/
   Services/Live/    Appels vocaux : CallRelay (relais navigateur ⇄ moteur vocal), GeminiLiveClient, PipelineVoiceClient
                     (transcription → modèle en flux → voix en flux), CallGuard (un appel à la fois), CallTicketService
   Services/Providers/  Fournisseurs et relais : ProviderSettings, QuotaGuard, GroqCoachService, SpeechToText, TextToSpeech
+  Services/Exams/   TOEIC : ToeicExam (format, parties, estimation), ToeicCatalog + ItemValidator (contenu vérifié au
+                    démarrage), ExamSessions (séances, correction, chrono), ExamLearning (maîtrise, révision espacée),
+                    ExamInsights (tableau de bord, plan), ExamAudio (voix multi-accents en cache), ItemGenerator
 web/src/app/
   core/             AuthService, ApiService, intercepteur JWT, guards, crédits, appel (call.ts : audio et tour de parole),
                     loaders contextuels, voix, corrections, i18n (fr, en, ar)
   pages/            accueil, login, mot de passe oublié / nouveau, onboarding, scènes + écran d'appel, jeux, oral,
                     carnet, compte, pages légales, page 404
+  toeic/            module TOEIC : tableau de bord, parcours et leçons, entraînement, révision, examens, séance
+                    (écoute cadencée, chrono, palette), bilan, statistiques, lecture audio
 web/e2e/            tests de bout en bout (Playwright) : pages, accessibilité, parcours, sécurité
 tests/CoachLangues.Api.Tests/   tests d'intégration de l'API
 perf/               tests de charge (k6) et résultats
 scripts/            sauvegarde et restauration de la base (PowerShell + Docker)
-docs/               exploitation (sauvegardes, e2e, charge), audit des coûts d'IA, étude financière, recherche vocale
+docs/               exploitation (sauvegardes, e2e, charge), audit des coûts d'IA, étude financière, recherche vocale,
+                    TOEIC (recherche et conception)
 ```
 
 ## Configuration (`api/appsettings.json`)

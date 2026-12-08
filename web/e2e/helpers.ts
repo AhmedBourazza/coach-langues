@@ -37,14 +37,16 @@ export function watch(page: Page, baseURL: string, allowedStatuses: number[] = [
 }
 
 /**
- * Coupe tout ce qui ferait travailler un modèle d'IA (scènes, jeux, voix, dictée) : les tests de pages ne consomment
- * ni quota ni crédit. Les lectures (GET) passent.
+ * Coupe tout ce qui ferait travailler un modèle d'IA (scènes, jeux, voix, dictée, questions TOEIC générées) : les tests
+ * de pages ne consomment ni quota ni crédit. Les lectures (GET) passent, sauf l'audio TOEIC : « pas de voix du
+ * serveur » (204), comme quand la synthèse est indisponible ; la page se rabat alors sur la voix du navigateur.
  */
 export async function blockAi(page: Page) {
-  await page.route(/\/api\/(sessions(\/[^/]+\/(messages|end|call))?|games\/.+|speech\/.+)$/, route =>
+  await page.route(/\/api\/(sessions(\/[^/]+\/(messages|end|call))?|games\/.+|speech\/.+|exams\/toeic\/generate)$/, route =>
     route.request().method() === 'GET'
       ? route.continue()
       : route.fulfill({ status: 503, json: { message: 'IA coupée pendant les tests de bout en bout.' } }));
+  await page.route(/\/api\/exams\/toeic\/audio\/[^/]+\/\d+$/, route => route.fulfill({ status: 204 }));
 }
 
 /** Attend la fin des chargements (route paresseuse, données) puis le titre principal. */

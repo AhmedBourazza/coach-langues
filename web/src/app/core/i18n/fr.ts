@@ -1,7 +1,7 @@
-import { TextKey } from './en';
+import { CoreKey } from './en';
 
 /** Textes de l'interface — français. */
-export const FR: Record<TextKey, string> = {
+export const FR: Record<CoreKey, string> = {
   'nav.scenes': 'Scènes',
   'nav.notebook': 'Carnet',
   'nav.profile': 'Profil',
@@ -714,4 +714,6 @@ export const FR: Record<TextKey, string> = {
   'credits.free': 'Course de mots, carnet',
   'credits.freeShort': 'Gratuit',
   'credits.callSpent': 'Crédits utilisés par cet appel',
+  'nav.toeic': 'TOEIC',
+  'credits.examGenerate': 'Questions TOEIC neuves (vérifiées avant usage)',
 };

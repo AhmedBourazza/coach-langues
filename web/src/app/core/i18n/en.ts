@@ -1,3 +1,4 @@
+import type { ToeicKey } from './toeic';
 /** Textes de l'interface — anglais (langue par défaut et référence des clés). */
 export const EN = {
   // Navigation et pied de page
@@ -725,6 +726,11 @@ export const EN = {
   'credits.free': 'Word Race, notebook',
   'credits.freeShort': 'Free',
   'credits.callSpent': 'Credits used by this call',
+  'nav.toeic': 'TOEIC',
+  'credits.examGenerate': 'New TOEIC questions (set checked before use)',
 } as const;
 
-export type TextKey = keyof typeof EN;
+/** Clés du dictionnaire principal (chargé avec l'application). */
+export type CoreKey = keyof typeof EN;
+/** Toutes les clés, y compris celles des modules chargés à la demande (TOEIC). */
+export type TextKey = CoreKey | ToeicKey;

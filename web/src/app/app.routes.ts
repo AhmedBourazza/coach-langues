@@ -19,6 +19,17 @@ export const routes: Routes = [
   { path: 'scenes', canActivate: [appGuard], loadComponent: () => import('./pages/scenes.page').then(m => m.ScenesPage) },
   { path: 'scene/:id', canActivate: [appGuard], loadComponent: () => import('./pages/scene.page').then(m => m.ScenePage) },
   { path: 'coach', redirectTo: 'scenes' }, // ancienne adresse
+  // Préparation au TOEIC Listening & Reading
+  { path: 'toeic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-home.page').then(m => m.ToeicHomePage) },
+  { path: 'toeic/parcours', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicCoursePage) },
+  { path: 'toeic/lecon/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-lesson.page').then(m => m.ToeicLessonPage) },
+  { path: 'toeic/entrainement', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPracticePage) },
+  { path: 'toeic/revision', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicReviewPage) },
+  { path: 'toeic/examens', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicExamsPage) },
+  { path: 'toeic/diagnostic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPlacementPage) },
+  { path: 'toeic/statistiques', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicStatsPage) },
+  { path: 'toeic/seance/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-session.page').then(m => m.ToeicSessionPage) },
+  { path: 'toeic/resultat/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-result.page').then(m => m.ToeicResultPage) },
   { path: 'vocabulaire', canActivate: [appGuard], loadComponent: () => import('./pages/vocabulary.page').then(m => m.VocabularyPage) },
   { path: 'profil', canActivate: [appGuard], loadComponent: () => import('./pages/profile.page').then(m => m.ProfilePage) },
   { path: 'compte', redirectTo: 'profil' }, // ancienne adresse

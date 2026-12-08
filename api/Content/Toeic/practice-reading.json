@@ -1,0 +1,2407 @@
+{
+ "pool": "practice",
+ "items": [
+  {
+   "id": "p5-wf-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "personnel",
+   "text": "All new employees must attend a safety ____ on their first day.",
+   "questions": [
+    {
+     "options": [
+      "trainer",
+      "train",
+      "trained",
+      "training"
+     ],
+     "answer": 3,
+     "explanation": "Après « a safety », il faut un nom : « a safety training » = une formation à la sécurité, à laquelle on assiste (attend).",
+     "why": [
+      "« trainer » est un nom de personne : on n'assiste pas à un formateur.",
+      "Ici « train » serait un verbe, ou le nom « un train » : le sens ne convient pas.",
+      "« trained » est un participe passé, pas un nom.",
+      null
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-02",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "business",
+   "text": "The new marketing campaign was ____ successful.",
+   "questions": [
+    {
+     "options": [
+      "extreme",
+      "extremely",
+      "extremity",
+      "extremes"
+     ],
+     "answer": 1,
+     "explanation": "Devant un adjectif (successful), il faut un adverbe : extremely.",
+     "why": [
+      "Adjectif : deux adjectifs ne se suivent pas ainsi.",
+      null,
+      "Nom : impossible devant un adjectif.",
+      "Nom pluriel : impossible ici."
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-03",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "finance",
+   "text": "Ms. Ortiz has asked for a detailed ____ of last month's expenses.",
+   "questions": [
+    {
+     "options": [
+      "analyze",
+      "analytical",
+      "analysis",
+      "analyzed"
+     ],
+     "answer": 2,
+     "explanation": "Entre l'adjectif « detailed » et « of », il faut un nom : analysis (une analyse).",
+     "why": [
+      "Verbe : impossible après « a detailed ».",
+      "Adjectif : il faudrait un nom après lui.",
+      null,
+      "Participe passé : pas un nom."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-04",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "corporate",
+   "text": "The board was ____ impressed by the quarterly results.",
+   "questions": [
+    {
+     "options": [
+      "favorably",
+      "favorite",
+      "favor",
+      "favorable"
+     ],
+     "answer": 0,
+     "explanation": "Devant le participe adjectival « impressed », il faut un adverbe : favorably impressed (favorablement impressionné).",
+     "why": [
+      null,
+      "Adjectif (préféré) : forme et sens incorrects.",
+      "Nom ou verbe : impossible à cette place.",
+      "Adjectif : il ne peut pas modifier « impressed »."
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-05",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "technical",
+   "text": "The IT department will ensure that all laptops are ____ protected against viruses.",
+   "questions": [
+    {
+     "options": [
+      "adequateness",
+      "adequate",
+      "adequately",
+      "adequacy"
+     ],
+     "answer": 2,
+     "explanation": "Devant le participe « protected », il faut un adverbe : adequately (correctement).",
+     "why": [
+      "Nom : impossible ici.",
+      "Adjectif : ne modifie pas un participe.",
+      null,
+      "Nom : impossible ici."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-06",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "purchasing",
+   "text": "Our supplier offers ____ prices on bulk orders of office furniture.",
+   "questions": [
+    {
+     "options": [
+      "competitive",
+      "competitively",
+      "compete",
+      "competition"
+     ],
+     "answer": 0,
+     "explanation": "Devant le nom « prices », il faut un adjectif : competitive prices (des prix compétitifs).",
+     "why": [
+      null,
+      "Adverbe : il ne modifie pas un nom.",
+      "Verbe : impossible devant un nom.",
+      "Nom : « competition prices » n'a pas de sens ici."
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-07",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "corporate",
+   "text": "The merger is expected to have a significant ____ on employee benefits.",
+   "questions": [
+    {
+     "options": [
+      "affect",
+      "effect",
+      "effective",
+      "effectively"
+     ],
+     "answer": 1,
+     "explanation": "Après l'adjectif « significant », il faut un nom : effect (have an effect on = avoir un effet sur).",
+     "why": [
+      "« affect » est un verbe : piège classique affect / effect.",
+      null,
+      "Adjectif : il faudrait un nom.",
+      "Adverbe : impossible ici."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-08",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "personnel",
+   "text": "Applicants should demonstrate a strong ____ to customer service.",
+   "questions": [
+    {
+     "options": [
+      "committing",
+      "commit",
+      "committed",
+      "commitment"
+     ],
+     "answer": 3,
+     "explanation": "Après « a strong », il faut un nom : commitment to (un engagement envers).",
+     "why": [
+      "Forme en -ing : ici il faut le nom commitment.",
+      "Verbe : impossible après un article et un adjectif.",
+      "Participe ou adjectif : il faudrait un nom.",
+      null
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-09",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "dining",
+   "text": "The restaurant's new menu has been very ____ with local customers.",
+   "questions": [
+    {
+     "options": [
+      "popular",
+      "popularity",
+      "popularly",
+      "popularize"
+     ],
+     "answer": 0,
+     "explanation": "Après « has been very », il faut un adjectif attribut : popular with (apprécié de).",
+     "why": [
+      null,
+      "Nom : « very popularity » est incorrect.",
+      "Adverbe : il faut un adjectif après « be ».",
+      "Verbe : impossible après « very »."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    }
+   ]
+  },
+  {
+   "id": "p5-wf-10",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "health",
+   "text": "Employees who work night shifts are ____ advised to take regular breaks.",
+   "questions": [
+    {
+     "options": [
+      "strengthen",
+      "strong",
+      "strength",
+      "strongly"
+     ],
+     "answer": 3,
+     "explanation": "Entre « are » et le participe « advised », il faut un adverbe : strongly advised (vivement conseillé).",
+     "why": [
+      "Verbe : impossible ici.",
+      "Adjectif : il ne modifie pas un participe.",
+      "Nom : impossible ici.",
+      null
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "offices",
+   "text": "Mr. Lewis ____ the client in Chicago next Monday.",
+   "questions": [
+    {
+     "options": [
+      "visited",
+      "will visit",
+      "has visited",
+      "visit"
+     ],
+     "answer": 1,
+     "explanation": "« next Monday » indique le futur : will visit.",
+     "why": [
+      "Passé : contredit « next Monday ».",
+      null,
+      "Present perfect : contredit « next Monday ».",
+      "Sans -s, le verbe ne s'accorde pas avec Mr. Lewis, et le temps ne convient pas."
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-02",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "business",
+   "text": "The quarterly report ____ to all shareholders last week.",
+   "questions": [
+    {
+     "options": [
+      "will send",
+      "sent",
+      "was sent",
+      "is sending"
+     ],
+     "answer": 2,
+     "explanation": "Le rapport ne s'envoie pas lui-même : il faut le passif, au passé à cause de « last week » : was sent.",
+     "why": [
+      "Futur actif : contredit « last week ».",
+      "Actif : le rapport ne peut pas envoyer quelque chose.",
+      null,
+      "Présent progressif actif : sens et temps incorrects."
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-03",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "personnel",
+   "text": "Ms. Chen ____ for the company since 2015.",
+   "questions": [
+    {
+     "options": [
+      "works",
+      "worked",
+      "has worked",
+      "is working"
+     ],
+     "answer": 2,
+     "explanation": "« since 2015 » (depuis) demande le present perfect : has worked.",
+     "why": [
+      "Le présent simple ne s'emploie pas avec since.",
+      "Le prétérit coupe le lien avec le présent : incompatible avec since.",
+      null,
+      "Le présent progressif ne s'emploie pas avec since."
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-04",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "manufacturing",
+   "text": "By the end of next year, the factory ____ its production capacity.",
+   "questions": [
+    {
+     "options": [
+      "has doubled",
+      "doubles",
+      "doubled",
+      "will have doubled"
+     ],
+     "answer": 3,
+     "explanation": "« By the end of next year » (d'ici la fin de l'an prochain) demande le futur antérieur : will have doubled.",
+     "why": [
+      "Present perfect : ne convient pas à une échéance future.",
+      "Présent : ne convient pas à une échéance future.",
+      "Passé : contredit « next year ».",
+      null
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-05",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "travel",
+   "text": "Passengers ____ to arrive at the gate thirty minutes before departure.",
+   "questions": [
+    {
+     "options": [
+      "are asked",
+      "asking",
+      "have asked",
+      "ask"
+     ],
+     "answer": 0,
+     "explanation": "Les passagers ne demandent pas, on le leur demande : passif, are asked.",
+     "why": [
+      null,
+      "Forme en -ing sans auxiliaire : il manque un verbe conjugué.",
+      "Actif : même problème de sens.",
+      "Actif : les passagers ne font pas la demande."
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-06",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "finance",
+   "text": "If sales ____ to grow, we will open two new stores.",
+   "questions": [
+    {
+     "options": [
+      "will continue",
+      "continue",
+      "continues",
+      "continued"
+     ],
+     "answer": 1,
+     "explanation": "Après « if » (condition réelle), on emploie le présent, et « sales » est pluriel : continue.",
+     "why": [
+      "Pas de will après if dans ce type de condition.",
+      null,
+      "Singulier : « sales » est pluriel.",
+      "Passé : il faudrait alors « would open »."
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-07",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "corporate",
+   "text": "The proposal ____ by the committee at the moment.",
+   "questions": [
+    {
+     "options": [
+      "has reviewed",
+      "reviews",
+      "is reviewing",
+      "is being reviewed"
+     ],
+     "answer": 3,
+     "explanation": "« at the moment » → action en cours ; la proposition est examinée → passif progressif : is being reviewed.",
+     "why": [
+      "Actif : même problème, et le temps ne correspond pas.",
+      "Actif : une proposition n'examine rien.",
+      "Actif progressif : même problème.",
+      null
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-08",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "housing",
+   "text": "Each apartment in the building ____ a private balcony.",
+   "questions": [
+    {
+     "options": [
+      "have",
+      "has",
+      "having",
+      "are having"
+     ],
+     "answer": 1,
+     "explanation": "« Each apartment » est singulier : has.",
+     "why": [
+      "Pluriel : ne s'accorde pas avec Each.",
+      null,
+      "Il manque un verbe conjugué.",
+      "Pluriel, et « have » au sens de posséder ne se met pas à la forme progressive."
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-09",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "purchasing",
+   "text": "The order would have arrived on time if the supplier ____ the correct address.",
+   "questions": [
+    {
+     "options": [
+      "uses",
+      "used",
+      "had used",
+      "would use"
+     ],
+     "answer": 2,
+     "explanation": "Hypothèse sur le passé (would have arrived) → if + plus-que-parfait : had used.",
+     "why": [
+      "Présent : ne correspond pas à une hypothèse passée.",
+      "Prétérit : convient à une hypothèse sur le présent, pas sur le passé.",
+      null,
+      "Pas de would après if."
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    }
+   ]
+  },
+  {
+   "id": "p5-vb-10",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "entertainment",
+   "text": "Tickets for the jazz festival ____ online starting next Friday.",
+   "questions": [
+    {
+     "options": [
+      "will be sold",
+      "sold",
+      "were sold",
+      "have sold"
+     ],
+     "answer": 0,
+     "explanation": "Les billets sont vendus (passif), à partir de vendredi prochain (futur) : will be sold.",
+     "why": [
+      null,
+      "Actif ou passé : les billets ne vendent rien, et le temps ne correspond pas.",
+      "Passé : contredit « next Friday ».",
+      "Actif : les billets ne vendent rien."
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p5-pr-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "offices",
+   "text": "Ms. Garcia asked ____ assistant to book a meeting room.",
+   "questions": [
+    {
+     "options": [
+      "hers",
+      "herself",
+      "she",
+      "her"
+     ],
+     "answer": 3,
+     "explanation": "Devant le nom « assistant », il faut un possessif : her assistant (son assistant).",
+     "why": [
+      "Pronom possessif (le sien) : ne se place pas devant un nom.",
+      "Réfléchi : ne se place pas devant un nom.",
+      "Pronom sujet : impossible devant un nom.",
+      null
+     ],
+     "skill": "pronoun",
+     "tip": "Identifie le rôle du blanc : sujet, complément, possessif, réfléchi (themselves) ou relatif (who, whose, which) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-pr-02",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "personnel",
+   "text": "The interns organized the welcome party by ____.",
+   "questions": [
+    {
+     "options": [
+      "them",
+      "their",
+      "themselves",
+      "they"
+     ],
+     "answer": 2,
+     "explanation": "« by themselves » = eux-mêmes, sans aide.",
+     "why": [
+      "« by them » désignerait d'autres personnes.",
+      "Possessif : il faudrait un nom après.",
+      null,
+      "Pronom sujet : impossible après by."
+     ],
+     "skill": "pronoun",
+     "tip": "Identifie le rôle du blanc : sujet, complément, possessif, réfléchi (themselves) ou relatif (who, whose, which) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-pr-03",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "finance",
+   "text": "Clients ____ accounts are overdue will receive a reminder.",
+   "questions": [
+    {
+     "options": [
+      "who",
+      "whose",
+      "which",
+      "whom"
+     ],
+     "answer": 1,
+     "explanation": "Les comptes appartiennent aux clients : relatif possessif whose (dont les comptes).",
+     "why": [
+      "« who » serait suivi d'un verbe, pas d'un nom.",
+      null,
+      "« which » ne renvoie pas à des personnes.",
+      "« whom » est un complément, pas un possessif."
+     ],
+     "skill": "pronoun",
+     "tip": "Identifie le rôle du blanc : sujet, complément, possessif, réfléchi (themselves) ou relatif (who, whose, which) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-cn-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "travel",
+   "text": "The flight was delayed ____ heavy fog at the airport.",
+   "questions": [
+    {
+     "options": [
+      "because of",
+      "although",
+      "despite",
+      "because"
+     ],
+     "answer": 0,
+     "explanation": "Le blanc est suivi d'un groupe nominal (heavy fog) et exprime une cause : because of.",
+     "why": [
+      null,
+      "Opposition, et suivi d'une phrase complète.",
+      "Opposition : le brouillard n'empêche pas le retard, il le cause.",
+      "« because » doit être suivi d'une phrase complète (sujet + verbe)."
+     ],
+     "skill": "connector",
+     "tip": "Lis les deux parties de la phrase : opposition (although, despite), cause (because of, due to), condition (unless, provided that) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-cn-02",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "business",
+   "text": "____ the product is expensive, it has sold very well.",
+   "questions": [
+    {
+     "options": [
+      "Because",
+      "Unless",
+      "Despite",
+      "Although"
+     ],
+     "answer": 3,
+     "explanation": "Opposition entre deux phrases complètes : Although (bien que).",
+     "why": [
+      "Cause : le prix élevé n'explique pas les bonnes ventes.",
+      "Condition (sauf si) : le sens ne convient pas.",
+      "« Despite » est suivi d'un nom, pas d'une phrase.",
+      null
+     ],
+     "skill": "connector",
+     "tip": "Lis les deux parties de la phrase : opposition (although, despite), cause (because of, due to), condition (unless, provided that) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-cn-03",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "finance",
+   "text": "The loan will not be approved ____ all the required documents are submitted.",
+   "questions": [
+    {
+     "options": [
+      "whether",
+      "since",
+      "unless",
+      "despite"
+     ],
+     "answer": 2,
+     "explanation": "« unless » = sauf si : le prêt ne sera pas accordé, sauf si tous les documents sont fournis.",
+     "why": [
+      "« whether » (si… ou non) ne convient pas au sens.",
+      "« since » (puisque) donnerait une phrase illogique.",
+      null,
+      "« despite » est suivi d'un nom."
+     ],
+     "skill": "connector",
+     "tip": "Lis les deux parties de la phrase : opposition (although, despite), cause (because of, due to), condition (unless, provided that) ?"
+    }
+   ]
+  },
+  {
+   "id": "p5-cp-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "purchasing",
+   "text": "This model is ____ than the one we bought last year.",
+   "questions": [
+    {
+     "options": [
+      "lighter",
+      "lightest",
+      "most light",
+      "light"
+     ],
+     "answer": 0,
+     "explanation": "« than » appelle un comparatif : lighter (plus léger).",
+     "why": [
+      null,
+      "Superlatif : incompatible avec than.",
+      "Forme incorrecte : on dit lighter.",
+      "Forme simple : il faut un comparatif avant than."
+     ],
+     "skill": "comparison",
+     "tip": "Than → comparatif ; the + …est ou most → superlatif ; as … as → égalité."
+    }
+   ]
+  },
+  {
+   "id": "p5-cp-02",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "dining",
+   "text": "Bistro Lune is one of the ____ restaurants in the city.",
+   "questions": [
+    {
+     "options": [
+      "more popular",
+      "most popular",
+      "popularity",
+      "popular"
+     ],
+     "answer": 1,
+     "explanation": "« one of the … » appelle un superlatif : the most popular.",
+     "why": [
+      "Comparatif : il faudrait than.",
+      null,
+      "Nom : il faut un adjectif devant restaurants.",
+      "Forme simple : il faut un superlatif."
+     ],
+     "skill": "comparison",
+     "tip": "Than → comparatif ; the + …est ou most → superlatif ; as … as → égalité."
+    }
+   ]
+  },
+  {
+   "id": "p5-gi-01",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "personnel",
+   "text": "The manager decided ____ the meeting until Thursday.",
+   "questions": [
+    {
+     "options": [
+      "to postpone",
+      "postponed",
+      "postpone",
+      "postponing"
+     ],
+     "answer": 0,
+     "explanation": "« decide » est suivi de to + verbe : decided to postpone.",
+     "why": [
+      null,
+      "Le participe passé ne convient pas.",
+      "Il manque « to ».",
+      "« decide » n'est pas suivi de -ing."
+     ],
+     "skill": "gerund-inf",
+     "tip": "Certains verbes sont suivis de -ing (consider, avoid, look forward to), d'autres de to + verbe (plan, decide, agree)."
+    }
+   ]
+  },
+  {
+   "id": "p5-gi-02",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "corporate",
+   "text": "We look forward to ____ with you on this project.",
+   "questions": [
+    {
+     "options": [
+      "worked",
+      "works",
+      "work",
+      "working"
+     ],
+     "answer": 3,
+     "explanation": "Dans « look forward to », « to » est une préposition : elle est suivie de -ing, working.",
+     "why": [
+      "Participe passé : impossible.",
+      "Forme conjuguée : impossible après une préposition.",
+      "Piège : on pense à to + verbe, mais ici « to » est une préposition.",
+      null
+     ],
+     "skill": "gerund-inf",
+     "tip": "Certains verbes sont suivis de -ing (consider, avoid, look forward to), d'autres de to + verbe (plan, decide, agree)."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-01",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "offices",
+   "text": "Please ____ the attached form and return it by Friday.",
+   "questions": [
+    {
+     "options": [
+      "succeed",
+      "complete",
+      "achieve",
+      "perform"
+     ],
+     "answer": 1,
+     "explanation": "On remplit un formulaire : complete a form.",
+     "why": [
+      "« succeed » = réussir, ne se construit pas avec un complément direct.",
+      null,
+      "« achieve » = atteindre (un objectif).",
+      "« perform » = exécuter (une tâche, un spectacle)."
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-02",
+   "part": 5,
+   "difficulty": 1,
+   "topic": "travel",
+   "text": "Guests can ____ their rooms online up to six months in advance.",
+   "questions": [
+    {
+     "options": [
+      "reply",
+      "retain",
+      "reserve",
+      "remain"
+     ],
+     "answer": 2,
+     "explanation": "On réserve une chambre : reserve a room.",
+     "why": [
+      "« reply » = répondre.",
+      "« retain » = conserver.",
+      null,
+      "« remain » = rester."
+     ],
+     "skill": "vocabulary",
+     "tip": "Méfie-toi des faux amis (assist ≠ assister à, actual ≠ actuel) et des mots qui se ressemblent."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-03",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "personnel",
+   "text": "The position ____ at least three years of experience in sales.",
+   "questions": [
+    {
+     "options": [
+      "inquires",
+      "acquires",
+      "requires",
+      "requests"
+     ],
+     "answer": 2,
+     "explanation": "Un poste exige une expérience : requires (exige).",
+     "why": [
+      "« inquires » = se renseigne.",
+      "« acquires » = acquiert.",
+      null,
+      "« requests » = demande (une personne fait une demande, pas un poste)."
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-04",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "finance",
+   "text": "The company reported a 12 percent ____ in profits this year.",
+   "questions": [
+    {
+     "options": [
+      "addition",
+      "expansion",
+      "promotion",
+      "increase"
+     ],
+     "answer": 3,
+     "explanation": "« a 12 percent increase in profits » = une hausse de 12 % des bénéfices.",
+     "why": [
+      "« addition » = un ajout, ne s'emploie pas avec un pourcentage.",
+      "« expansion » se dit d'une entreprise ou d'un marché, pas des bénéfices.",
+      "« promotion » = une promotion (commerciale ou professionnelle).",
+      null
+     ],
+     "skill": "vocabulary",
+     "tip": "Méfie-toi des faux amis (assist ≠ assister à, actual ≠ actuel) et des mots qui se ressemblent."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-05",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "purchasing",
+   "text": "All orders over $100 are ____ for free shipping.",
+   "questions": [
+    {
+     "options": [
+      "eligible",
+      "available",
+      "capable",
+      "possible"
+     ],
+     "answer": 0,
+     "explanation": "« be eligible for » = avoir droit à : les commandes de plus de 100 $ ont droit à la livraison gratuite.",
+     "why": [
+      null,
+      "« available » = disponible : « available for free shipping » n'a pas ce sens.",
+      "« capable of » = capable de.",
+      "« possible » ne se construit pas avec for ici."
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-06",
+   "part": 5,
+   "difficulty": 2,
+   "topic": "business",
+   "text": "The CEO will ____ the annual conference in Singapore.",
+   "questions": [
+    {
+     "options": [
+      "contribute",
+      "attend",
+      "assist",
+      "participate"
+     ],
+     "answer": 1,
+     "explanation": "« attend a conference » = assister à une conférence.",
+     "why": [
+      "« contribute » demande « to ».",
+      null,
+      "Faux ami : « assist » = aider.",
+      "« participate » demande « in »."
+     ],
+     "skill": "vocabulary",
+     "tip": "Méfie-toi des faux amis (assist ≠ assister à, actual ≠ actuel) et des mots qui se ressemblent."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-07",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "corporate",
+   "text": "The two firms reached an ____ after months of negotiations.",
+   "questions": [
+    {
+     "options": [
+      "acceptance",
+      "admission",
+      "agreement",
+      "approval"
+     ],
+     "answer": 2,
+     "explanation": "« reach an agreement » = parvenir à un accord.",
+     "why": [
+      "« acceptance » = une acceptation : collocation incorrecte.",
+      "« admission » = une admission, un aveu.",
+      null,
+      "« approval » = une approbation : on ne la « reach » pas."
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-08",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "manufacturing",
+   "text": "Workers must wear protective equipment at all times to ____ accidents.",
+   "questions": [
+    {
+     "options": [
+      "prevent",
+      "protect",
+      "prohibit",
+      "preserve"
+     ],
+     "answer": 0,
+     "explanation": "On évite des accidents : prevent accidents.",
+     "why": [
+      null,
+      "« protect » = protéger (quelqu'un) : on ne protège pas des accidents.",
+      "« prohibit » = interdire (une action).",
+      "« preserve » = conserver."
+     ],
+     "skill": "vocabulary",
+     "tip": "Méfie-toi des faux amis (assist ≠ assister à, actual ≠ actuel) et des mots qui se ressemblent."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-09",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "dining",
+   "text": "The caterer has agreed to ____ the menu to suit vegetarian guests.",
+   "questions": [
+    {
+     "options": [
+      "adopt",
+      "admit",
+      "apply",
+      "adapt"
+     ],
+     "answer": 3,
+     "explanation": "« adapt the menu to » = adapter le menu à.",
+     "why": [
+      "« adopt » = adopter : piège de forme proche.",
+      "« admit » = admettre.",
+      "« apply » = appliquer, postuler.",
+      null
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p5-vc-10",
+   "part": 5,
+   "difficulty": 3,
+   "topic": "housing",
+   "text": "Tenants must give the landlord thirty days' ____ before moving out.",
+   "questions": [
+    {
+     "options": [
+      "noticing",
+      "notice",
+      "notion",
+      "notation"
+     ],
+     "answer": 1,
+     "explanation": "« give notice » = donner son préavis : thirty days' notice.",
+     "why": [
+      "Forme en -ing : ne s'emploie pas dans cette expression.",
+      null,
+      "« notion » = une idée.",
+      "« notation » = une notation (écriture)."
+     ],
+     "skill": "vocabulary",
+     "tip": "Méfie-toi des faux amis (assist ≠ assister à, actual ≠ actuel) et des mots qui se ressemblent."
+    }
+   ]
+  },
+  {
+   "id": "p6-01",
+   "part": 6,
+   "difficulty": 1,
+   "topic": "offices",
+   "text": "To: All staff\nFrom: Facilities Department\nSubject: Elevator maintenance\n\nPlease be aware that the main elevator will be out of service on Saturday, June 8, while technicians [1] the annual safety inspection. The work is expected to take most of the day. [2] Employees who need to come in on Saturday should use the stairs or the service elevator at the back of the building. We [3] for any inconvenience this may cause. If you have any questions, please [4] Tom Reyes at extension 214.",
+   "questions": [
+    {
+     "options": [
+      "carried out",
+      "carry",
+      "carrying out",
+      "carry out"
+     ],
+     "answer": 3,
+     "explanation": "Il faut un verbe conjugué au présent (la proposition en while décrit un événement prévu) : carry out (effectuer).",
+     "why": [
+      "Le passé ne convient pas à une inspection à venir.",
+      "« carry » seul veut dire « porter » : le sens ne convient pas.",
+      "Il manque un verbe conjugué.",
+      null
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    },
+    {
+     "options": [
+      "The stairs have recently been repainted.",
+      "The elevator was installed in 1998.",
+      "It should be back in operation by Monday morning.",
+      "Please send your vacation requests by Friday."
+     ],
+     "answer": 2,
+     "explanation": "Après « take most of the day », la phrase qui indique quand l'ascenseur fonctionnera de nouveau poursuit logiquement l'information.",
+     "why": [
+      "Mentionne l'escalier, mais n'a pas de lien avec ce qui précède.",
+      "L'année d'installation n'a aucun lien avec la suite.",
+      null,
+      "Hors sujet : le mémo parle de l'ascenseur."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    },
+    {
+     "options": [
+      "apologize",
+      "apology",
+      "apologetic",
+      "apologizing"
+     ],
+     "answer": 0,
+     "explanation": "Après le sujet « We », il faut un verbe conjugué : We apologize (nous nous excusons).",
+     "why": [
+      null,
+      "Nom : il manque le verbe.",
+      "Adjectif : il manquerait « are ».",
+      "Forme en -ing : il manque l'auxiliaire."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    },
+    {
+     "options": [
+      "connect",
+      "contact",
+      "contract",
+      "contrast"
+     ],
+     "answer": 1,
+     "explanation": "« please contact Tom Reyes » = veuillez contacter Tom Reyes.",
+     "why": [
+      "« connect » = relier, ne s'emploie pas pour joindre quelqu'un.",
+      null,
+      "« contract » = contracter, un contrat.",
+      "« contrast » = contraster."
+     ],
+     "skill": "vocabulary",
+     "tip": "Quand les 4 options sont de même nature, le sens et les expressions figées (collocations) décident : lis toute la phrase."
+    }
+   ]
+  },
+  {
+   "id": "p6-02",
+   "part": 6,
+   "difficulty": 2,
+   "topic": "business",
+   "text": "Greenway Foods Opens Second Distribution Center\n\nHARTFORD — Greenway Foods announced on Monday that it [1] a second distribution center in the town of Milford. The new facility, which covers 12,000 square meters, will allow the company to deliver fresh produce to supermarkets across the region [2] than before. [3] The company plans to hire 150 workers for the center, most of them from the local area. \"Milford has excellent road connections and a skilled workforce,\" said Greenway's operations director, Paula Whitman. \"It was the [4] choice for us.\"",
+   "questions": [
+    {
+     "options": [
+      "opening",
+      "is opened",
+      "has opened",
+      "will be opened"
+     ],
+     "answer": 2,
+     "explanation": "L'entreprise a ouvert le centre (voix active, action récente annoncée lundi) : has opened.",
+     "why": [
+      "Il manque un verbe conjugué.",
+      "Passif : même problème.",
+      null,
+      "Passif : « it » (l'entreprise) ouvre le centre, il n'est pas ouvert."
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    },
+    {
+     "options": [
+      "quickest",
+      "quick",
+      "quickly",
+      "more quickly"
+     ],
+     "answer": 3,
+     "explanation": "« than before » appelle un comparatif ; il modifie « deliver », donc un adverbe : more quickly.",
+     "why": [
+      "Superlatif : incompatible avec than.",
+      "Adjectif simple : il faut un comparatif adverbial.",
+      "Adverbe simple : il faut un comparatif avant than.",
+      null
+     ],
+     "skill": "comparison",
+     "tip": "Than → comparatif ; the + …est ou most → superlatif ; as … as → égalité."
+    },
+    {
+     "options": [
+      "However, the company has decided to cancel the project.",
+      "The center is expected to begin operating in early September.",
+      "Supermarkets have lowered their prices.",
+      "Ms. Whitman joined the company last month."
+     ],
+     "answer": 1,
+     "explanation": "Après la présentation du centre et avant les embauches, la date de mise en service s'enchaîne naturellement.",
+     "why": [
+      "Contredit l'ouverture annoncée.",
+      null,
+      "Aucun lien avec le centre de distribution.",
+      "Mme Whitman n'est présentée que plus loin : la phrase arrive trop tôt."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    },
+    {
+     "options": [
+      "natural",
+      "naturally",
+      "nature",
+      "naturalness"
+     ],
+     "answer": 0,
+     "explanation": "Entre « the » et le nom « choice », il faut un adjectif : the natural choice (le choix naturel, évident).",
+     "why": [
+      null,
+      "Adverbe : ne modifie pas un nom.",
+      "Nom : « the nature choice » est incorrect.",
+      "Nom : impossible devant « choice »."
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    }
+   ]
+  },
+  {
+   "id": "p6-03",
+   "part": 6,
+   "difficulty": 2,
+   "topic": "purchasing",
+   "text": "Dear Ms. Novak,\n\nThank you for your letter of March 3 regarding the desk chair you ordered from our online store. We are sorry to hear that it arrived [1]. [2] We will also send a courier to collect the damaged chair at no cost to you. Please allow five to seven business days for [3]. As a token of our appreciation for your patience, we have added a 20 percent discount to your account, which you can use on your next purchase. [4], please do not hesitate to contact our customer service team.\n\nSincerely,\nMartin Hale, Customer Relations",
+   "questions": [
+    {
+     "options": [
+      "damage",
+      "damaged",
+      "damaging",
+      "damages"
+     ],
+     "answer": 1,
+     "explanation": "« arrived damaged » = est arrivée abîmée : après « arrive », un adjectif (participe passé) décrit l'état.",
+     "why": [
+      "Nom ou verbe : ne décrit pas l'état de la chaise.",
+      null,
+      "« damaging » = qui abîme : sens actif incorrect.",
+      "Nom pluriel ou verbe : impossible ici."
+     ],
+     "skill": "word-form",
+     "tip": "Repère la place du blanc : après un article ou un adjectif → nom ; devant un nom → adjectif ; devant un adjectif ou un participe → adverbe."
+    },
+    {
+     "options": [
+      "Unfortunately, we cannot accept returns.",
+      "Your order number is printed on the receipt.",
+      "A replacement chair was shipped to you this morning.",
+      "Our chairs are made in Italy."
+     ],
+     "answer": 2,
+     "explanation": "La phrase suivante commence par « We will also… » : il faut avant elle une première mesure, l'envoi d'une chaise de remplacement.",
+     "why": [
+      "Contredit la suite (on vient récupérer la chaise).",
+      "N'est pas une mesure prise pour la cliente, et « also » ne s'y enchaîne pas.",
+      null,
+      "Hors sujet pour une réponse à une réclamation."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    },
+    {
+     "options": [
+      "delivering",
+      "deliver",
+      "delivered",
+      "delivery"
+     ],
+     "answer": 3,
+     "explanation": "Après la préposition « for », il faut un nom : allow five to seven days for delivery.",
+     "why": [
+      "Forme en -ing : il faudrait un complément (delivering it).",
+      "Verbe : impossible après for.",
+      "Participe passé : impossible après for.",
+      null
+     ],
+     "skill": "word-form",
+     "tip": "Regarde d'abord les suffixes des options (-tion, -ive, -ly, -ment) : ils indiquent la nature de chaque mot."
+    },
+    {
+     "options": [
+      "If you have any other questions",
+      "Although you have other questions",
+      "Unless you have other questions",
+      "Because of other questions"
+     ],
+     "answer": 0,
+     "explanation": "Formule de conclusion : « If you have any other questions, please do not hesitate to contact… ».",
+     "why": [
+      null,
+      "Opposition : illogique.",
+      "« Unless » (sauf si) inverse le sens.",
+      "« Because of » ne convient pas : la phrase n'exprime pas une cause."
+     ],
+     "skill": "connector",
+     "tip": "Lis les deux parties de la phrase : opposition (although, despite), cause (because of, due to), condition (unless, provided that) ?"
+    }
+   ]
+  },
+  {
+   "id": "p6-04",
+   "part": 6,
+   "difficulty": 3,
+   "topic": "personnel",
+   "text": "MEMO\nTo: All employees\nFrom: Human Resources\nRe: Flexible working hours\n\nStarting on October 1, employees will be able to choose their own start and finish times, [1] they work their full number of hours each week and are present during our core hours of 10:00 A.M. to 3:00 P.M. Managers must [2] all schedules in advance to make sure that each department has enough staff at all times. [3] The pilot program at our Dublin office last year led to higher productivity and fewer sick days. A detailed guide to the new policy [4] on the company intranet next week.",
+   "questions": [
+    {
+     "options": [
+      "so that",
+      "even though",
+      "provided that",
+      "in spite of"
+     ],
+     "answer": 2,
+     "explanation": "« provided that » = à condition que : les horaires sont libres à condition de faire toutes ses heures.",
+     "why": [
+      "« so that » exprime le but : le sens ne convient pas.",
+      "Opposition : illogique.",
+      null,
+      "« in spite of » est suivi d'un nom."
+     ],
+     "skill": "connector",
+     "tip": "Lis les deux parties de la phrase : opposition (although, despite), cause (because of, due to), condition (unless, provided that) ?"
+    },
+    {
+     "options": [
+      "approve",
+      "approval",
+      "approving",
+      "approved"
+     ],
+     "answer": 0,
+     "explanation": "Après le modal « must », il faut la base verbale : must approve.",
+     "why": [
+      null,
+      "Nom : impossible après must.",
+      "Forme en -ing : impossible après must.",
+      "Participe : impossible après must."
+     ],
+     "skill": "verb",
+     "tip": "Cherche les indices de temps (since, last year, by next week) et le sujet (singulier ou pluriel) avant de lire les options."
+    },
+    {
+     "options": [
+      "Core hours were introduced in 1995.",
+      "We expect the new system to benefit both staff and the company.",
+      "The Dublin office will close next month.",
+      "Please submit your timesheets by Friday."
+     ],
+     "answer": 1,
+     "explanation": "La phrase suivante prouve un avantage (productivité, moins d'arrêts maladie) : il faut avant elle l'annonce de cet avantage.",
+     "why": [
+      "Information historique sans lien avec la suite.",
+      null,
+      "Aucun lien avec la suite, qui présente le bureau de Dublin comme exemple réussi.",
+      "Consigne sans lien avec le paragraphe."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    },
+    {
+     "options": [
+      "posted",
+      "has posted",
+      "is posting",
+      "will be posted"
+     ],
+     "answer": 3,
+     "explanation": "Le guide sera publié (passif) la semaine prochaine (futur) : will be posted.",
+     "why": [
+      "Passé : contredit « next week ».",
+      "Actif : un guide ne publie rien.",
+      "Actif : même problème.",
+      null
+     ],
+     "skill": "verb",
+     "tip": "Le sujet fait-il l'action ou la subit-il ? S'il la subit, il faut la voix passive (be + participe passé)."
+    }
+   ]
+  },
+  {
+   "id": "p7-01",
+   "part": 7,
+   "difficulty": 1,
+   "topic": "offices",
+   "passages": [
+    {
+     "kind": "notice",
+     "body": "The water supply to the Lakeview Office Building will be turned off on Wednesday, May 14, from 8:00 A.M. to 1:00 P.M. so that new pipes can be installed on the third floor. During this time, restrooms on all floors will be closed. Portable restrooms will be available in the parking area behind the building.\n\nWe apologize for any inconvenience and thank you for your patience.\n\nLakeview Property Management",
+     "title": "Notice to All Tenants"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Why will the water be turned off?",
+     "options": [
+      "To repair a parking area",
+      "To install new pipes",
+      "To clean the restrooms",
+      "To inspect the building"
+     ],
+     "answer": 1,
+     "explanation": "« so that new pipes can be installed on the third floor ».",
+     "why": [
+      "Le parking sert seulement d'emplacement pour les toilettes provisoires.",
+      null,
+      "Les toilettes seront fermées, pas nettoyées.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "Where can tenants find restrooms during the work?",
+     "options": [
+      "On the third floor",
+      "In a nearby building",
+      "Behind the building",
+      "At the main entrance"
+     ],
+     "answer": 2,
+     "explanation": "« Portable restrooms will be available in the parking area behind the building ».",
+     "why": [
+      "C'est là qu'ont lieu les travaux.",
+      "Non mentionné.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    }
+   ]
+  },
+  {
+   "id": "p7-02",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "dining",
+   "passages": [
+    {
+     "kind": "advertisement",
+     "body": "Casa Verde, the family-run Mexican restaurant on Maple Avenue, is now serving lunch Monday through Friday from 11:30 A.M. to 2:30 P.M. Choose from our weekday lunch specials, each served with rice, beans, and a soft drink for just $12.\n\nBusy schedule? Order online before 11:00 A.M., and your meal will be ready for pickup at the time you choose. We also cater business meetings and office parties for groups of ten or more. Call us to discuss your menu.\n\nDinner hours remain unchanged: Tuesday to Sunday, 5:00 P.M. to 10:00 P.M.",
+     "title": "Casa Verde — Now Open for Lunch!"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is being announced?",
+     "options": [
+      "A new restaurant location",
+      "A change in ownership",
+      "A cooking class",
+      "New lunch hours"
+     ],
+     "answer": 3,
+     "explanation": "Le titre et la première phrase annoncent que le restaurant sert désormais le déjeuner (« now serving lunch »).",
+     "why": [
+      "Le restaurant reste sur Maple Avenue.",
+      "Non mentionné.",
+      "Non mentionné.",
+      null
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "What is NOT included in a lunch special?",
+     "options": [
+      "Rice",
+      "Beans",
+      "A dessert",
+      "A soft drink"
+     ],
+     "answer": 2,
+     "explanation": "Les menus comprennent riz, haricots et boisson ; aucun dessert n'est mentionné.",
+     "why": [
+      "Mentionné.",
+      "Mentionné.",
+      null,
+      "Mentionné."
+     ],
+     "skill": "not-true",
+     "tip": "Question NOT : vérifie chaque option dans le texte ; celle qu'on ne trouve pas (ou qui est contredite) est la réponse."
+    },
+    {
+     "prompt": "According to the advertisement, why should customers call the restaurant?",
+     "options": [
+      "To order food for a large group",
+      "To reserve a table for dinner",
+      "To ask about job openings",
+      "To change an online order"
+     ],
+     "answer": 0,
+     "explanation": "« We also cater … for groups of ten or more. Call us to discuss your menu. »",
+     "why": [
+      null,
+      "Les réservations ne sont pas évoquées.",
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    }
+   ]
+  },
+  {
+   "id": "p7-03",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "personnel",
+   "passages": [
+    {
+     "kind": "advertisement",
+     "body": "Harbor Logistics, a growing freight company, is looking for an administrative assistant to join its office in Portsmouth. The successful candidate will answer calls, schedule meetings, and maintain accurate records of incoming and outgoing shipments.\n\nRequirements: at least two years of office experience, excellent organizational skills, and a working knowledge of spreadsheet software. Experience in the shipping industry is an advantage but is not required.\n\nThis is a full-time position with a competitive salary and four weeks of paid vacation. To apply, send your résumé and a cover letter to Ms. Ellen Park, Human Resources, by June 30.",
+     "title": "Administrative Assistant — Harbor Logistics"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is mentioned as a responsibility of the position?",
+     "options": [
+      "Driving delivery trucks",
+      "Keeping records of shipments",
+      "Training new employees",
+      "Negotiating with clients"
+     ],
+     "answer": 1,
+     "explanation": "« maintain accurate records of incoming and outgoing shipments ».",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "What is suggested about experience in the shipping industry?",
+     "options": [
+      "It is required for all applicants.",
+      "It is preferred but not necessary.",
+      "It must be at least two years.",
+      "It is provided through training."
+     ],
+     "answer": 1,
+     "explanation": "« an advantage but is not required » : appréciée mais pas obligatoire.",
+     "why": [
+      "Contredit « is not required ».",
+      null,
+      "Les deux ans concernent l'expérience de bureau.",
+      "Non mentionné."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "The word \"maintain\" in paragraph 1 is closest in meaning to",
+     "options": [
+      "repair",
+      "keep",
+      "claim",
+      "support"
+     ],
+     "answer": 1,
+     "explanation": "« maintain accurate records » = tenir des registres exacts : keep.",
+     "why": [
+      "« repair » = réparer : sens de « maintain » pour une machine, pas ici.",
+      null,
+      "« claim » = affirmer.",
+      "« support » = soutenir : ne convient pas à des registres."
+     ],
+     "skill": "synonym",
+     "tip": "Remplace le mot par chaque option dans la phrase du texte : c'est le sens dans ce contexte qui compte, pas le sens le plus courant."
+    }
+   ]
+  },
+  {
+   "id": "p7-04",
+   "part": 7,
+   "difficulty": 3,
+   "topic": "finance",
+   "passages": [
+    {
+     "kind": "article",
+     "body": "By Rachel Moore\n\nThe number of small businesses renting desks in shared office spaces has risen sharply over the past three years, according to a report published last week by the Chamber of Commerce. [1] The report found that more than 40 percent of companies with fewer than ten employees now use shared offices, compared with just 15 percent in 2021.\n\nOwners say the main attraction is flexibility. Instead of signing a five-year lease, they can rent space by the month and add or remove desks as their team changes. [2] Many shared offices also offer meeting rooms, reception services, and high-speed internet as part of the price.\n\nNot everyone is convinced, however. Some business owners complain about noise and a lack of privacy. [3] \"When I have a call with a client, I need a quiet room, and those are often fully booked,\" said Daniel Ortiz, who runs a small accounting firm. [4]",
+     "title": "Small Businesses Turn to Shared Offices"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the article mainly about?",
+     "options": [
+      "The rising cost of office leases",
+      "A new chamber of commerce",
+      "The growing use of shared offices",
+      "How to start a small business"
+     ],
+     "answer": 2,
+     "explanation": "Dès la première phrase : le nombre de petites entreprises en bureaux partagés a fortement augmenté.",
+     "why": [
+      "Le coût des baux n'est pas le sujet.",
+      "La chambre de commerce est seulement la source du rapport.",
+      null,
+      "Non traité."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "According to the article, what percentage of small companies used shared offices in 2021?",
+     "options": [
+      "10 percent",
+      "15 percent",
+      "40 percent",
+      "50 percent"
+     ],
+     "answer": 1,
+     "explanation": "« compared with just 15 percent in 2021 ».",
+     "why": [
+      "10 est le nombre d'employés du seuil.",
+      null,
+      "C'est la proportion actuelle.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "What is NOT mentioned as a feature of shared offices?",
+     "options": [
+      "Monthly rental",
+      "Meeting rooms",
+      "Reception services",
+      "Free parking"
+     ],
+     "answer": 3,
+     "explanation": "Location au mois, salles de réunion et accueil sont cités ; le parking ne l'est pas.",
+     "why": [
+      "« rent space by the month ».",
+      "Cité.",
+      "Cité.",
+      null
+     ],
+     "skill": "not-true",
+     "tip": "Question NOT : vérifie chaque option dans le texte ; celle qu'on ne trouve pas (ou qui est contredite) est la réponse."
+    },
+    {
+     "prompt": "In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? \"This can be especially useful for start-ups that are growing quickly.\"",
+     "options": [
+      "[1]",
+      "[2]",
+      "[3]",
+      "[4]"
+     ],
+     "answer": 1,
+     "explanation": "« This » renvoie à la possibilité d'ajouter ou de retirer des postes selon l'équipe : utile pour une start-up qui grandit. La phrase va donc en [2].",
+     "why": [
+      "En [1], « This » renverrait au rapport, ce qui n'a pas de sens.",
+      null,
+      "En [3], la phrase suivrait des critiques : contradiction.",
+      "En [4], la phrase suivrait la citation critique de M. Ortiz."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    }
+   ]
+  },
+  {
+   "id": "p7-05",
+   "part": 7,
+   "difficulty": 1,
+   "topic": "travel",
+   "passages": [
+    {
+     "kind": "email",
+     "body": "To: Sofia Marin\nFrom: Coastline Hotel Reservations\nDate: April 2\n\nDear Ms. Marin,\n\nThank you for choosing the Coastline Hotel. This e-mail confirms your reservation for a double room with a sea view from Thursday, April 17, to Sunday, April 20. Breakfast is included in your rate and is served in the Harbor Room from 6:30 to 10:00 A.M.\n\nCheck-in begins at 3:00 P.M. If you expect to arrive after 10:00 P.M., please let us know so that we can hold your room. Free parking is available for hotel guests; simply show your room key at the garage entrance.\n\nWe look forward to welcoming you.\n\nPaul Bennett, Reservations Manager",
+     "title": "Your reservation"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the purpose of the e-mail?",
+     "options": [
+      "To request a payment",
+      "To offer a room upgrade",
+      "To confirm a booking",
+      "To announce a new restaurant"
+     ],
+     "answer": 2,
+     "explanation": "« This e-mail confirms your reservation ».",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      null,
+      "Le Harbor Room sert le petit-déjeuner ; rien n'est nouveau."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "How many nights will Ms. Marin stay at the hotel?",
+     "options": [
+      "Three",
+      "Two",
+      "Four",
+      "Five"
+     ],
+     "answer": 0,
+     "explanation": "Du jeudi 17 au dimanche 20 avril : nuits du 17, du 18 et du 19, soit trois nuits.",
+     "why": [
+      null,
+      "Compte incomplet.",
+      "Confond jours et nuits.",
+      "Trop."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "What should Ms. Marin do if she arrives late?",
+     "options": [
+      "Show her room key at reception",
+      "Use the garage entrance",
+      "Let the hotel know in advance",
+      "Skip breakfast"
+     ],
+     "answer": 2,
+     "explanation": "« If you expect to arrive after 10:00 P.M., please let us know ».",
+     "why": [
+      "La clé sert pour le parking.",
+      "Le garage n'a pas de lien avec l'heure d'arrivée.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    }
+   ]
+  },
+  {
+   "id": "p7-06",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "manufacturing",
+   "passages": [
+    {
+     "kind": "chat",
+     "body": "Mia Torres (9:02): Hi Ben, are you still at the warehouse? The client in Lyon says their order hasn't arrived.\nBen Clarke (9:04): Yes, I'm here. Let me check the system. What's the order number?\nMia Torres (9:05): 4471. It was supposed to arrive yesterday.\nBen Clarke (9:09): Found it. It left here on Monday, but the truck had a mechanical problem near Dijon.\nMia Torres (9:10): Oh no. Do you know when it will get there?\nBen Clarke (9:12): The driver says by noon today.\nMia Torres (9:13): That's a relief. I'll let the client know right away.\nBen Clarke (9:14): Good. Tell them we'll cover the delivery charge this time.",
+     "title": "Online chat"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What problem does Ms. Torres mention?",
+     "options": [
+      "A product was damaged.",
+      "An order is late.",
+      "A client canceled an order.",
+      "An invoice is incorrect."
+     ],
+     "answer": 1,
+     "explanation": "« their order hasn't arrived … It was supposed to arrive yesterday ».",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Le client attend sa commande.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "At 9:13, what does Ms. Torres most likely mean when she writes, \"That's a relief\"?",
+     "options": [
+      "She is glad the delivery will arrive soon.",
+      "She is surprised by the delay.",
+      "She thinks the driver should rest.",
+      "She wants to change the order."
+     ],
+     "answer": 0,
+     "explanation": "Elle répond au message de 9 h 12 (« by noon today ») : elle est soulagée que la commande arrive aujourd'hui.",
+     "why": [
+      null,
+      "Elle connaît déjà le retard.",
+      "Contresens sur « relief ».",
+      "Non mentionné."
+     ],
+     "skill": "intent-chat",
+     "tip": "Messagerie : relis le message juste avant la phrase citée ; la phrase y répond presque toujours."
+    },
+    {
+     "prompt": "What does Mr. Clarke suggest the company do?",
+     "options": [
+      "Send a new truck",
+      "Not charge the client for delivery",
+      "Refund the full order",
+      "Call the driver again"
+     ],
+     "answer": 1,
+     "explanation": "« we'll cover the delivery charge this time » : l'entreprise prend en charge les frais de livraison.",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Seuls les frais de livraison sont offerts.",
+      "Il a déjà eu le chauffeur."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    }
+   ]
+  },
+  {
+   "id": "p7-07",
+   "part": 7,
+   "difficulty": 3,
+   "topic": "offices",
+   "passages": [
+    {
+     "kind": "text-message",
+     "body": "Grace Lin (2:15 P.M.): The projector in Meeting Room B isn't working, and my presentation starts at 3.\nOmar Haddad (2:17 P.M.): Have you tried the other cable? There's a spare one in the drawer under the screen.\nGrace Lin (2:20 P.M.): Just did. Still nothing.\nOmar Haddad (2:21 P.M.): Room D is free all afternoon.\nGrace Lin (2:22 P.M.): Perfect. Could you put a sign on the door of Room B so people know where to go?\nOmar Haddad (2:23 P.M.): Sure, I'm on my way.",
+     "title": "Text messages"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "At 2:21 P.M., why does Mr. Haddad write, \"Room D is free all afternoon\"?",
+     "options": [
+      "To suggest moving the presentation",
+      "To explain why a room is locked",
+      "To report that a room has been cleaned",
+      "To complain about a reservation"
+     ],
+     "answer": 0,
+     "explanation": "Le câble ne marche pas : il propose indirectement de faire la présentation dans la salle D, ce que Mme Lin accepte (« Perfect »).",
+     "why": [
+      null,
+      "Aucune salle n'est fermée à clé.",
+      "Non mentionné.",
+      "Il ne se plaint pas."
+     ],
+     "skill": "intent-chat",
+     "tip": "Messagerie : relis le message juste avant la phrase citée ; la phrase y répond presque toujours."
+    },
+    {
+     "prompt": "What will Mr. Haddad most likely do next?",
+     "options": [
+      "Repair the projector",
+      "Post a notice on a door",
+      "Bring a spare cable",
+      "Give a presentation"
+     ],
+     "answer": 1,
+     "explanation": "Mme Lin lui demande de mettre un panneau sur la porte de la salle B ; il répond « Sure, I'm on my way ».",
+     "why": [
+      "La réparation est abandonnée.",
+      null,
+      "Le câble de rechange a déjà été essayé.",
+      "C'est Mme Lin qui présente."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    }
+   ]
+  },
+  {
+   "id": "p7-08",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "manufacturing",
+   "passages": [
+    {
+     "kind": "memo",
+     "body": "To: Production staff\nFrom: Victor Alvarez, Plant Manager\nDate: September 9\n\nBeginning next month, all production staff will be required to complete a new safety training course. [1] The course, which takes about three hours, covers the correct use of protective equipment and what to do in an emergency. [2]\n\nSessions will be held every Tuesday and Thursday in the training room next to the cafeteria. Please sign up for a session with your shift supervisor by September 30. [3] Staff who do not complete the course by November 15 will not be permitted to work on the production floor until they have done so. [4]",
+     "title": "New safety training"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the purpose of the memo?",
+     "options": [
+      "To report an accident",
+      "To introduce a new plant manager",
+      "To change shift schedules",
+      "To announce a required course"
+     ],
+     "answer": 3,
+     "explanation": "« all production staff will be required to complete a new safety training course ».",
+     "why": [
+      "Non mentionné.",
+      "M. Alvarez signe le mémo, il n'est pas présenté.",
+      "Non mentionné.",
+      null
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "How should employees register for a session?",
+     "options": [
+      "By completing an online form",
+      "By visiting the training room",
+      "By speaking to their shift supervisor",
+      "By e-mailing Mr. Alvarez"
+     ],
+     "answer": 2,
+     "explanation": "« Please sign up for a session with your shift supervisor ».",
+     "why": [
+      "Non mentionné.",
+      "C'est le lieu des séances, pas de l'inscription.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "In which of the positions marked [1], [2], [3], and [4] does the following sentence best belong? \"Each session is limited to twelve participants, so please register early.\"",
+     "options": [
+      "[1]",
+      "[2]",
+      "[3]",
+      "[4]"
+     ],
+     "answer": 2,
+     "explanation": "La phrase complète la consigne d'inscription (« sign up … by September 30 ») et parle des séances, présentées juste avant : position [3].",
+     "why": [
+      "En [1], les séances n'ont pas encore été présentées.",
+      "En [2], on parle du contenu du cours, pas de l'inscription.",
+      null,
+      "En [4], la phrase suivrait la sanction et arriverait trop tard."
+     ],
+     "skill": "text-insert",
+     "tip": "Phrase à insérer : cherche un mot qui renvoie à ce qui précède (This, They, also, However) et vérifie la phrase qui suit."
+    }
+   ]
+  },
+  {
+   "id": "p7-09",
+   "part": 7,
+   "difficulty": 3,
+   "topic": "business",
+   "passages": [
+    {
+     "kind": "review",
+     "body": "We held our two-day sales conference at the Riverside Conference Center in March, and overall it was an excellent choice. The main hall comfortably seated our 180 participants, and the audiovisual equipment worked perfectly throughout the event. The staff were friendly and quick to respond to our requests.\n\nThe catering was the only disappointment. Lunch on the first day was served almost forty minutes late, which forced us to shorten an afternoon session. To its credit, the center's manager apologized personally and offered us a discount on our next booking.\n\nThe center is a ten-minute walk from the central train station, which was convenient for colleagues traveling from other cities. I would definitely book it again.",
+     "title": "Riverside Conference Center — reviewed by Hannah Kerr, Event Coordinator"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "Who most likely is Ms. Kerr?",
+     "options": [
+      "A person who organizes events",
+      "A conference center manager",
+      "A caterer",
+      "A train station employee"
+     ],
+     "answer": 0,
+     "explanation": "Elle signe « Event Coordinator » et a organisé la conférence de son entreprise.",
+     "why": [
+      null,
+      "Le directeur du centre est une autre personne.",
+      "Le traiteur est critiqué, ce n'est pas elle.",
+      "Non mentionné."
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "What problem does Ms. Kerr mention?",
+     "options": [
+      "The hall was too small.",
+      "The equipment did not work.",
+      "A meal was delayed.",
+      "The staff were unfriendly."
+     ],
+     "answer": 2,
+     "explanation": "« Lunch on the first day was served almost forty minutes late ».",
+     "why": [
+      "La salle accueillait confortablement 180 personnes.",
+      "Le matériel a parfaitement fonctionné.",
+      null,
+      "Le personnel était aimable."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "What is indicated about the Riverside Conference Center?",
+     "options": [
+      "It recently opened.",
+      "It is near a train station.",
+      "It offers free parking.",
+      "It can hold 500 people."
+     ],
+     "answer": 1,
+     "explanation": "« a ten-minute walk from the central train station ».",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Non mentionné.",
+      "Seules 180 personnes sont mentionnées."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "The word \"shorten\" in paragraph 2 is closest in meaning to",
+     "options": [
+      "reduce",
+      "delay",
+      "cancel",
+      "divide"
+     ],
+     "answer": 0,
+     "explanation": "« shorten an afternoon session » = raccourcir, réduire la durée d'une séance.",
+     "why": [
+      null,
+      "« delay » = retarder.",
+      "« cancel » = annuler : la séance a eu lieu.",
+      "« divide » = diviser."
+     ],
+     "skill": "synonym",
+     "tip": "Remplace le mot par chaque option dans la phrase du texte : c'est le sens dans ce contexte qui compte, pas le sens le plus courant."
+    }
+   ]
+  },
+  {
+   "id": "p7-m01",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "business",
+   "passages": [
+    {
+     "kind": "schedule",
+     "body": "Leading Effective Meetings — October 3 — Room 101 — Trainer: Alice Grant\nNegotiation Basics — October 10 — Room 204 — Trainer: Mark Silva\nWriting Clear E-mails — October 17 — Room 101 — Trainer: Alice Grant\nCustomer Service Excellence — October 24 — Room 305 — Trainer: Joan Patel\n\nAll workshops run from 9:00 A.M. to 12:30 P.M. Registration closes three days before each workshop.",
+     "title": "Brightwell Training Workshops — October"
+    },
+    {
+     "kind": "email",
+     "body": "To: Training Office\nFrom: Leo Fischer\nDate: October 12\n\nHello,\n\nI'd like to sign up for the workshop on writing e-mails. Earlier this month I attended Ms. Grant's session on meetings, and I found it extremely useful, so I'm looking forward to her next one. Could you also tell me whether lunch is provided? I have a client meeting at 1:00 P.M. that day and want to plan accordingly.\n\nThank you,\nLeo Fischer, Sales Department",
+     "title": "Registration"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the purpose of the e-mail?",
+     "options": [
+      "To request a room change",
+      "To cancel a booking",
+      "To complain about a trainer",
+      "To register for a workshop"
+     ],
+     "answer": 3,
+     "explanation": "« I'd like to sign up for the workshop on writing e-mails ».",
+     "why": [
+      "Non mentionné.",
+      "Non mentionné.",
+      "Il félicite au contraire la formatrice.",
+      null
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "In which room will Mr. Fischer's workshop take place?",
+     "options": [
+      "Room 204",
+      "Room 305",
+      "Room 101",
+      "Room 410"
+     ],
+     "answer": 2,
+     "explanation": "Il choisit « Writing Clear E-mails » (e-mail) ; le planning indique la salle 101 pour cet atelier.",
+     "why": [
+      "Salle de l'atelier de négociation.",
+      "Salle de l'atelier service client.",
+      null,
+      "Salle absente du planning."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "When did Mr. Fischer attend a previous workshop?",
+     "options": [
+      "October 3",
+      "October 10",
+      "October 17",
+      "October 24"
+     ],
+     "answer": 0,
+     "explanation": "Il a suivi l'atelier de Mme Grant sur les réunions (e-mail) ; le planning le date du 3 octobre.",
+     "why": [
+      null,
+      "Atelier de négociation, d'un autre formateur.",
+      "C'est l'atelier auquel il s'inscrit.",
+      "Atelier service client."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "What does Mr. Fischer ask about?",
+     "options": [
+      "The trainer's experience",
+      "Whether a meal is included",
+      "The cost of the workshop",
+      "Parking near the building"
+     ],
+     "answer": 1,
+     "explanation": "« Could you also tell me whether lunch is provided? »",
+     "why": [
+      "Non demandé.",
+      null,
+      "Non demandé.",
+      "Non demandé."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "Why will Mr. Fischer probably be able to attend his client meeting?",
+     "options": [
+      "The meeting has been moved.",
+      "The workshop ends at 12:30 P.M.",
+      "Lunch is provided at the workshop.",
+      "The client is in the same building."
+     ],
+     "answer": 1,
+     "explanation": "Son rendez-vous est à 13 h (e-mail) et les ateliers finissent à 12 h 30 (planning).",
+     "why": [
+      "Non mentionné.",
+      null,
+      "Il pose justement la question ; rien ne le confirme.",
+      "Non mentionné."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    }
+   ]
+  },
+  {
+   "id": "p7-m02",
+   "part": 7,
+   "difficulty": 3,
+   "topic": "purchasing",
+   "passages": [
+    {
+     "kind": "advertisement",
+     "body": "Save 20% on all ergonomic chairs and standing desks.\nFree delivery on orders over $300 (deliveries within the city limits only).\nBusiness customers with an OfficePro account receive an additional 5% discount on every order.\nOrders placed before 2:00 P.M. are delivered the next business day.",
+     "title": "OfficePro Supplies — Spring Sale, April 1–15"
+    },
+    {
+     "kind": "form",
+     "body": "Customer: Dalton Architects (Account No. 5521)\nDate: April 9, 11:40 A.M.\n\nErgonomic chair, model C2 — Quantity: 4 — Unit price after sale discount: $160\nStanding desk, model S5 — Quantity: 1 — Unit price after sale discount: $420\n\nDelivery address: 18 Canal Street, Brookfield (outside city limits)",
+     "title": "Order Form — OfficePro Supplies"
+    },
+    {
+     "kind": "email",
+     "body": "To: OfficePro Customer Service\nFrom: Nadia Rahman, Dalton Architects\nDate: April 11\n\nHello,\n\nOur order arrived this morning, and everything was in good condition. However, I noticed that we were charged a delivery fee. I thought delivery was free for orders of this size. Could you please check this and refund the fee if it was charged by mistake?\n\nAlso, one of the chairs is a slightly different color from the others. It's not a big problem, but please let me know if it can be exchanged.\n\nBest regards,\nNadia Rahman",
+     "title": "Order from April 9"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is indicated about the sale?",
+     "options": [
+      "It ends in mid-April.",
+      "It applies to all products.",
+      "It is only for business customers.",
+      "It ends on April 9."
+     ],
+     "answer": 0,
+     "explanation": "Les soldes durent du 1er au 15 avril.",
+     "why": [
+      null,
+      "Seuls les fauteuils et bureaux debout sont concernés.",
+      "Tous les clients en profitent ; les entreprises ont 5 % de plus.",
+      "Le 9 avril est la date de la commande."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "Why was Dalton Architects charged a delivery fee?",
+     "options": [
+      "The address is outside the city limits.",
+      "The order was under $300.",
+      "The order was placed after 2:00 P.M.",
+      "The company does not have an account."
+     ],
+     "answer": 0,
+     "explanation": "La livraison gratuite ne vaut que dans la ville (annonce) ; l'adresse de livraison est hors des limites de la ville (bon de commande).",
+     "why": [
+      null,
+      "La commande dépasse 1 000 $ (4 × 160 + 420).",
+      "Commande passée à 11 h 40.",
+      "Elle a un numéro de compte (5521)."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "What is suggested about Dalton Architects?",
+     "options": [
+      "It will receive an additional discount.",
+      "It ordered five chairs.",
+      "It has never ordered from OfficePro before.",
+      "It will cancel its order."
+     ],
+     "answer": 0,
+     "explanation": "Elle a un compte OfficePro (bon de commande) : les clients professionnels avec compte ont 5 % de remise en plus (annonce).",
+     "why": [
+      null,
+      "Quatre fauteuils et un bureau.",
+      "Rien ne l'indique ; elle a même un compte.",
+      "Elle demande seulement un remboursement et un échange."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "What does Ms. Rahman ask OfficePro to do?",
+     "options": [
+      "Send a new desk",
+      "Check a charge on the bill",
+      "Change the delivery address",
+      "Open a business account"
+     ],
+     "answer": 1,
+     "explanation": "« Could you please check this and refund the fee… ».",
+     "why": [
+      "Elle parle d'un fauteuil, pas du bureau.",
+      null,
+      "Non demandé.",
+      "Elle en a déjà un."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "In the e-mail, the word \"condition\" in paragraph 1 is closest in meaning to",
+     "options": [
+      "requirement",
+      "state",
+      "agreement",
+      "illness"
+     ],
+     "answer": 1,
+     "explanation": "« in good condition » = en bon état : state.",
+     "why": [
+      "Sens de « condition » dans un contrat, pas ici.",
+      null,
+      "Sens sans rapport.",
+      "Sens médical, sans rapport."
+     ],
+     "skill": "synonym",
+     "tip": "Remplace le mot par chaque option dans la phrase du texte : c'est le sens dans ce contexte qui compte, pas le sens le plus courant."
+    }
+   ]
+  },
+  {
+   "id": "p7-m03",
+   "part": 7,
+   "difficulty": 2,
+   "topic": "corporate",
+   "passages": [
+    {
+     "kind": "announcement",
+     "body": "Saturday, May 18, 8:30 A.M. – 1:00 P.M.\n\nJoin local businesses in cleaning up Riverside Park and the surrounding streets. Volunteers will meet at the park's north entrance, where they will receive gloves, bags, and a free T-shirt. Lunch will be provided by Mario's Pizzeria for all volunteers at 1:00 P.M.\n\nCompanies that send a team of five or more volunteers will be listed on the association's website and in the June newsletter. To register a team, contact Lisa Moreno by May 10.",
+     "title": "Riverside Business Association — Community Clean-Up Day"
+    },
+    {
+     "kind": "email",
+     "body": "To: Lisa Moreno\nFrom: Kevin Shaw, Fairview Insurance\nDate: May 6\n\nHi Lisa,\n\nFairview Insurance would like to register a team for the clean-up day. So far, six of our employees have signed up, and a few others may join later. Two of them will need to leave at 11:00 A.M. because of a staff training session, so I hope that's not a problem.\n\nAlso, one of our team members is a professional photographer. Would the association like her to take photos of the event for the newsletter?\n\nBest,\nKevin",
+     "title": "Clean-Up Day"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "What is the purpose of the announcement?",
+     "options": [
+      "To report the results of a survey",
+      "To announce the opening of a park",
+      "To advertise a new restaurant",
+      "To invite businesses to take part in an event"
+     ],
+     "answer": 3,
+     "explanation": "« Join local businesses in cleaning up Riverside Park » : une invitation à participer.",
+     "why": [
+      "Non mentionné.",
+      "Le parc existe déjà.",
+      "La pizzeria fournit le repas.",
+      null
+     ],
+     "skill": "infer",
+     "tip": "« most likely », « suggested », « implied » : la réponse n'est pas écrite mot pour mot, mais le texte doit la prouver."
+    },
+    {
+     "prompt": "Where will volunteers receive their supplies?",
+     "options": [
+      "At Mario's Pizzeria",
+      "At the north entrance of the park",
+      "At Fairview Insurance",
+      "At the association's office"
+     ],
+     "answer": 1,
+     "explanation": "« Volunteers will meet at the park's north entrance, where they will receive gloves, bags… ».",
+     "why": [
+      "Elle fournit seulement le déjeuner.",
+      null,
+      "Non mentionné.",
+      "Non mentionné."
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    },
+    {
+     "prompt": "What is suggested about Fairview Insurance?",
+     "options": [
+      "It registered after the deadline.",
+      "It is paying for lunch.",
+      "It will appear on the association's website.",
+      "It has organized the event before."
+     ],
+     "answer": 2,
+     "explanation": "Elle inscrit six bénévoles (e-mail) ; les équipes de cinq ou plus figurent sur le site de l'association (annonce).",
+     "why": [
+      "Inscription le 6 mai, avant la limite du 10.",
+      "Le déjeuner est offert par la pizzeria.",
+      null,
+      "Non mentionné."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "What will some Fairview employees miss?",
+     "options": [
+      "The distribution of T-shirts",
+      "The lunch for volunteers",
+      "The training session",
+      "The newsletter meeting"
+     ],
+     "answer": 1,
+     "explanation": "Deux employés partent à 11 h (e-mail) ; le déjeuner est servi à 13 h (annonce).",
+     "why": [
+      "Les T-shirts sont distribués au début.",
+      null,
+      "C'est justement pour cette formation qu'ils partent.",
+      "Non mentionné."
+     ],
+     "skill": "cross",
+     "tip": "Plusieurs documents : une partie des questions oblige à relier deux documents (une date d'un e-mail et un horaire, une adresse et une condition…)."
+    },
+    {
+     "prompt": "What does Mr. Shaw offer?",
+     "options": [
+      "To bring extra volunteers on the day",
+      "To provide lunch",
+      "To donate T-shirts",
+      "To have a colleague take pictures"
+     ],
+     "answer": 3,
+     "explanation": "« one of our team members is a professional photographer. Would the association like her to take photos… ? »",
+     "why": [
+      "D'autres pourraient s'inscrire, mais ce n'est pas une offre.",
+      "Non mentionné.",
+      "Non mentionné.",
+      null
+     ],
+     "skill": "locate",
+     "tip": "Repère un mot-clé de la question (nom, date, chiffre), cherche-le ou son synonyme dans le texte, puis lis les options."
+    }
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { I18n } from './i18n';
 
 /** Actions payantes en crédits (mêmes noms que côté serveur). */
-export type CreditAction = 'scene_start' | 'scene_message' | 'scene_summary' | 'game_start' | 'game_turn' | 'transcribe' | 'call_10s' | 'call_correction' | 'tts';
+export type CreditAction = 'scene_start' | 'scene_message' | 'scene_summary' | 'game_start' | 'game_turn' | 'transcribe' | 'call_10s' | 'call_correction' | 'tts' | 'exam_generate';
 
 export interface Credits {
   daily: number | null;   // null = sans limite
@@ -48,7 +48,7 @@ export class CreditsService {
 /** Après toute action qui peut dépenser des crédits, le solde affiché est mis à jour. */
 export const creditsInterceptor: HttpInterceptorFn = (req, next) => {
   const credits = inject(CreditsService);
-  const spends = req.method === 'POST' && /^\/api\/(sessions|games|speech)\b/.test(req.url);
+  const spends = req.method === 'POST' && (/^\/api\/(sessions|games|speech)\b/.test(req.url) || req.url === '/api/exams/toeic/generate');
   if (!spends) return next(req);
   return next(req).pipe(tap({
     next: e => { if (e instanceof HttpResponse) credits.refreshSoon(); },
@@ -121,6 +121,7 @@ export class CreditsComponent {
     { action: 'tts', label: 'credits.tts' },
     { action: 'game_start', label: 'credits.gameStart' },
     { action: 'game_turn', label: 'credits.gameTurn' },
+    { action: 'exam_generate', label: 'credits.examGenerate' },
   ] as const;
 
   percent = computed(() => {

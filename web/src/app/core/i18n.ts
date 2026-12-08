@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { AR } from './i18n/ar';
-import { EN, TextKey } from './i18n/en';
+import { CoreKey, EN, TextKey } from './i18n/en';
 import { FR } from './i18n/fr';
 import { setDefaultErrorText } from './models';
 
@@ -12,7 +12,13 @@ export const SITE_LANGS: { code: SiteLang; label: string; short: string }[] = [
   { code: 'ar', label: 'العربية', short: 'ع' },
 ];
 
-const DICTS: Record<SiteLang, Record<TextKey, string>> = { en: EN, fr: FR, ar: AR };
+const DICTS: Record<SiteLang, Record<CoreKey, string>> = { en: EN, fr: FR, ar: AR };
+
+/** Textes des modules chargés à la demande (TOEIC) : ajoutés au chargement du module, hors du bundle initial. */
+const EXTRA: Record<SiteLang, Record<string, string>> = { en: {}, fr: {}, ar: {} };
+export function registerTexts(texts: Record<SiteLang, Record<string, string>>) {
+  for (const lang of Object.keys(EXTRA) as SiteLang[]) Object.assign(EXTRA[lang], texts[lang]);
+}
 
 /**
  * Langue de l'interface d'un utilisateur connecté : sa langue principale (celle des explications), si le site est
@@ -45,7 +51,8 @@ export class I18n {
 
   /** Texte traduit ; {nom} est remplacé par params.nom. */
   t(key: TextKey, params?: Record<string, string | number>): string {
-    let text = DICTS[this.lang()][key] ?? EN[key] ?? key;
+    const lang = this.lang();
+    let text = (DICTS[lang] as Record<string, string>)[key] ?? EXTRA[lang][key] ?? (EN as Record<string, string>)[key] ?? EXTRA.en[key] ?? key;
     if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
     return text;
   }
