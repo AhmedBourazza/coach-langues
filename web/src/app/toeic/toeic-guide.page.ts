@@ -6,7 +6,7 @@ import { GUIDE_AR, GUIDE_EN, GUIDE_FR, GuideKey } from '../core/i18n/toeic-guide
 import { IconComponent } from '../core/icon.component';
 import { LEVELS, PARTS, partName, scrollTop, tk } from './toeic';
 import { ToeicAnswerSheetArtComponent, ToeicDeskArtComponent, ToeicPartArtComponent } from './toeic-art';
-import { ToeicNavComponent } from './toeic-ui';
+import { ToeicBackComponent } from './toeic-ui';
 
 // Textes de la page, chargés avec elle.
 registerTexts({ en: GUIDE_EN, fr: GUIDE_FR, ar: GUIDE_AR });
@@ -22,27 +22,22 @@ const SOURCES = [
 ] as const;
 
 /**
- * L'examen expliqué : les chiffres clés, le déroulé minuté, les 7 parties illustrées, le jour J, l'après (résultats,
- * validité, CECRL) et les questions fréquentes. Les illustrations sont dessinées pour l'application : les photos sont
+ * L'examen expliqué, du plus utile au plus secondaire : le format en cinq chiffres, le déroulé en frise, les 7 parties
+ * (une ligne chacune, le détail et l'illustration à la demande), puis, repliés, le jour J et l'après (résultats,
+ * validité, CECRL), et les questions fréquentes. Les illustrations sont dessinées pour l'application : les photos sont
  * interdites en salle et les documents d'ETS sont protégés.
  */
 @Component({
   selector: 'app-toeic-guide',
-  imports: [RouterLink, IconComponent, ToeicNavComponent, ToeicPartArtComponent, ToeicAnswerSheetArtComponent, ToeicDeskArtComponent],
+  imports: [RouterLink, IconComponent, ToeicBackComponent, ToeicPartArtComponent, ToeicAnswerSheetArtComponent, ToeicDeskArtComponent],
   template: `
-    <header class="tx-head page-head">
+    <header class="tx-head page-head tx-intent-head" data-mode="learn">
+      <app-tx-back />
       <h1>{{ g('guide.title') }}</h1>
-      <p class="page-sub">{{ g('guide.sub') }}</p>
     </header>
-    <app-toeic-nav />
 
-    <nav class="tx-toc" [attr.aria-label]="g('guide.toc')">
-      @for (s of toc; track s) {
-        <a [href]="'#tx-g-' + s" (click)="jump($event, s)">{{ g(gk('guide.toc.' + s)) }}</a>
-      }
-    </nav>
-
-    <section class="tx-guide-facts" id="tx-g-facts" [attr.aria-label]="g('guide.toc.facts')">
+    <!-- 1. Le format officiel, en cinq chiffres. -->
+    <section class="tx-guide-facts" [attr.aria-label]="g('guide.toc.facts')">
       <ul>
         <li><strong>200</strong><span>{{ g('guide.fact.questions') }}</span></li>
         <li><strong>≈ 2 h</strong><span>{{ g('guide.fact.duration') }}</span></li>
@@ -52,7 +47,8 @@ const SOURCES = [
       </ul>
     </section>
 
-    <section class="card tx-section" id="tx-g-flow">
+    <!-- 2. Le déroulé, en frise. -->
+    <section class="tx-section" id="tx-g-flow">
       <h2>{{ g('guide.flow.title') }}</h2>
       <ol class="tx-flow">
         <li class="tx-flow-step" data-step="admin" [style.--grow]="30">
@@ -81,32 +77,39 @@ const SOURCES = [
       <p class="tx-guide-note"><app-icon name="volume" [size]="18" /> <span>{{ g('guide.flow.directions') }}</span></p>
     </section>
 
+    <!-- 3. Les sept parties : une ligne chacune (ce qu'on fait, combien de questions), le détail à la demande. -->
     <section class="tx-section" id="tx-g-parts">
       <h2>{{ g('guide.parts.title') }}</h2>
       @for (s of sections; track s.key) {
-        <h3 class="tx-chapter">{{ g(s.title) }}</h3>
-        <div class="tx-part-guides">
+        <h3 class="tx-pick-group" [attr.data-section]="s.key">{{ g(s.title) }}</h3>
+        <div class="tx-part-lines">
           @for (p of s.parts; track p.part) {
-            <article class="card tx-part-guide" [id]="'tx-g-part-' + p.part" [attr.data-section]="s.key">
-              <app-tx-part-art [part]="p.part" />
-              <div class="tx-part-guide-text">
-                <h4><span class="tx-part-chip">{{ g('guide.part.label', { n: p.part }) }}</span> {{ i18n.t(partName(p.part)) }}</h4>
-                <p class="tx-count">{{ g('guide.parts.count', { n: p.questions }) }}</p>
-                <dl>
+            <details class="tx-part-line" [id]="'tx-g-part-' + p.part" [attr.data-section]="s.key">
+              <summary>
+                <span class="tx-pick-num" aria-hidden="true">{{ p.part }}</span>
+                <span class="tx-part-line-text">
+                  <strong><span class="sr-only">{{ g('guide.part.label', { n: p.part }) }} · </span>{{ i18n.t(partName(p.part)) }}</strong>
+                  <small>{{ g(gk('guide.part.' + p.part + '.do')) }}</small>
+                </span>
+                <span class="tx-count">{{ g('guide.parts.count', { n: p.questions }) }}</span>
+              </summary>
+              <div class="tx-part-line-body">
+                <app-tx-part-art [part]="p.part" />
+                <dl class="tx-part-facts">
                   <div><dt>{{ g('guide.parts.see') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.see')) }}</dd></div>
-                  <div><dt>{{ g('guide.parts.do') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.do')) }}</dd></div>
-                  <div class="tip"><dt>{{ g('guide.parts.tip') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.tip')) }}</dd></div>
+                  <div><dt>{{ g('guide.parts.tip') }}</dt><dd>{{ g(gk('guide.part.' + p.part + '.tip')) }}</dd></div>
+                  <div><dd><a class="link" routerLink="/toeic/entrainement" [queryParams]="{ ref: 'part:' + p.part }">{{ g('guide.parts.practice', { n: p.part }) }}</a></dd></div>
                 </dl>
-                <a class="link" routerLink="/toeic/entrainement" [queryParams]="{ ref: 'part:' + p.part }">{{ g('guide.parts.practice', { n: p.part }) }} →</a>
               </div>
-            </article>
+            </details>
           }
         </div>
       }
     </section>
 
-    <section class="card tx-section" id="tx-g-day">
-      <h2>{{ g('guide.day.title') }}</h2>
+    <!-- 4. Le jour J et l'après : utiles, mais pas tout de suite. -->
+    <details class="tx-fold" id="tx-g-day">
+      <summary><h2>{{ g('guide.day.title') }}</h2></summary>
       <div class="tx-day">
         @for (col of day; track col.key) {
           <div class="tx-day-col">
@@ -122,10 +125,10 @@ const SOURCES = [
         <figure><app-tx-answer-sheet-art [label]="g('guide.day.sheetAlt')" /></figure>
       </div>
       <p class="muted small">{{ g('guide.day.drawings') }}</p>
-    </section>
+    </details>
 
-    <section class="card tx-section" id="tx-g-after">
-      <h2>{{ g('guide.after.title') }}</h2>
+    <details class="tx-fold" id="tx-g-after">
+      <summary><h2>{{ g('guide.after.title') }}</h2></summary>
       <dl class="tx-after">
         <div><dt>{{ g('guide.after.results') }}</dt><dd>{{ g('guide.after.resultsText') }}</dd></div>
         <div><dt>{{ g('guide.after.report') }}</dt><dd>{{ g('guide.after.reportText') }}</dd></div>
@@ -146,28 +149,25 @@ const SOURCES = [
         </table>
       </div>
       <p class="muted small">{{ g('guide.after.cefrNote') }}</p>
-    </section>
+    </details>
 
-    <section class="tx-section" id="tx-g-faq">
-      <h2>{{ g('guide.faq.title') }}</h2>
+    <!-- 5. Questions fréquentes, repliées elles aussi. -->
+    <details class="tx-fold" id="tx-g-faq">
+      <summary><h2>{{ g('guide.faq.title') }}</h2></summary>
       <div class="tx-faq">
         @for (n of faq; track n) {
-          <details class="card">
+          <details>
             <summary>{{ g(gk('guide.faq.' + n + '.q')) }}</summary>
             <p>{{ g(gk('guide.faq.' + n + '.a')) }}</p>
           </details>
         }
       </div>
-    </section>
+    </details>
 
-    <section class="tx-action-card tx-guide-cta" style="--tx-c: var(--tx-practice)">
-      <h2>{{ g('guide.cta.title') }}</h2>
-      <p>{{ g('guide.cta.text') }}</p>
-      <div class="tx-row-actions">
-        <a routerLink="/toeic/entrainement" class="primary"><app-icon name="cards" [size]="18" /> {{ g('guide.cta.practice') }}</a>
-        <a routerLink="/toeic/examens" class="secondary"><app-icon name="trophy" [size]="18" /> {{ g('guide.cta.exam') }}</a>
-      </div>
-    </section>
+    <div class="tx-row-actions tx-guide-cta">
+      <a routerLink="/toeic/entrainement" class="primary"><app-icon name="target" [size]="18" /> {{ g('guide.cta.practice') }}</a>
+      <a routerLink="/toeic/examens" class="secondary"><app-icon name="trophy" [size]="18" /> {{ g('guide.cta.exam') }}</a>
+    </div>
 
     <footer class="tx-sources">
       <h2>{{ g('guide.sources') }}</h2>
@@ -183,7 +183,6 @@ export class ToeicGuidePage implements OnInit {
   protected readonly tk = tk;
   protected readonly partName = partName;
   protected readonly gk = (key: string) => key as GuideKey;
-  readonly toc = ['facts', 'flow', 'parts', 'day', 'after', 'faq'];
   readonly sources = SOURCES;
   readonly levels = LEVELS;
   readonly faq = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -210,11 +209,12 @@ export class ToeicGuidePage implements OnInit {
     return READING_PACE[part] ?? 0;
   }
 
-  /** Sommaire : défile jusqu'à la rubrique sans changer d'adresse (le routeur ne gère pas les ancres ici). */
+  /** Frise : défile jusqu'à la partie (et l'ouvre) sans changer d'adresse (le routeur ne gère pas les ancres ici). */
   jump(event: Event, id: string) {
     event.preventDefault();
     const target = document.getElementById(`tx-g-${id}`);
     if (!target) return;
+    if (target instanceof HTMLDetailsElement) target.open = true;
     const smooth = !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
     target.setAttribute('tabindex', '-1');

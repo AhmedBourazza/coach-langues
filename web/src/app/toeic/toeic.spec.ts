@@ -2,7 +2,7 @@ import { TOEIC_AR, TOEIC_EN, TOEIC_FR } from '../core/i18n/toeic';
 import { GUIDE_AR, GUIDE_EN, GUIDE_FR } from '../core/i18n/toeic-guide';
 import {
   ABILITIES, AttemptView, ItemView, PARTS, QuestionClock, SKILLS, answerKey, blanks, chatLine, clock, firstReadingSet,
-  lastHeard, levelOf, modeOf, resumeSet, slots, startLink, voiceInfo, weakest,
+  focusLabel, lastHeard, levelOf, modeOf, resumeSet, slots, startLink, voiceInfo, weakest,
 } from './toeic';
 
 const item = (id: string, part: number, questions = 1): ItemView => ({
@@ -197,6 +197,20 @@ describe('TOEIC : niveaux du CECRL', () => {
     expect(levelOf(784)).toBe('B1');
     expect(levelOf(785)).toBe('B2');
     expect(levelOf(990)).toBe('C1');
+  });
+});
+
+describe('TOEIC : ce sur quoi porte une séance', () => {
+  const i18n = { t: (key: string) => `«${key}»` };
+
+  it('nomme la partie ou la notion travaillée, sans répéter le mode', () => {
+    expect(focusLabel(i18n, 'practice', 'part:5', [5, 5, 5])).toBe('Part 5 · «toeic.part.5»');
+    expect(focusLabel(i18n, 'practice', null, [3, 3])).toBe('Part 3 · «toeic.part.3»'); // partie la plus faible, choisie par le serveur
+    expect(focusLabel(i18n, 'practice', 'skill:verb', [5, 6])).toBe('«toeic.skill.verb»');
+    expect(focusLabel(i18n, 'practice', null, [2, 5])).toBeNull();
+    expect(focusLabel(i18n, 'review', null, [1, 7])).toBeNull(); // « Révision · Révision » : rien à ajouter
+    expect(focusLabel(i18n, 'mock', 'mock-1', [1, 7])).toBeNull();
+    expect(focusLabel(i18n, 'placement', null, [1, 7])).toBe('«toeic.kind.placement»');
   });
 });
 

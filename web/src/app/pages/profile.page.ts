@@ -57,7 +57,7 @@ import { PasswordToggleComponent } from '../core/password-toggle.component';
                 }
               </div>
             </fieldset>
-            <label>{{ i18n.t('onb.goal') }} <span class="muted small">{{ i18n.t('onb.optional') }}</span>
+            <label><span>{{ i18n.t('onb.goal') }} <span class="muted small">{{ i18n.t('onb.optional') }}</span></span>
               <input name="goal" [(ngModel)]="goal" maxlength="100" [placeholder]="i18n.t('onb.goalPh')" />
             </label>
             @if (saveError()) { <p class="error">{{ saveError() }}</p> }

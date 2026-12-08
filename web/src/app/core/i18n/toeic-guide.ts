@@ -4,14 +4,7 @@
  */
 export const GUIDE_EN = {
   'guide.title': 'The TOEIC Listening & Reading exam',
-  'guide.sub': 'How it works, part by part, what happens on the day and the questions everyone asks.',
-  'guide.toc': 'On this page',
   'guide.toc.facts': 'In short',
-  'guide.toc.flow': 'Timeline',
-  'guide.toc.parts': 'The 7 parts',
-  'guide.toc.day': 'On the day',
-  'guide.toc.after': 'Afterwards',
-  'guide.toc.faq': 'FAQ',
 
   'guide.fact.questions': 'multiple-choice questions',
   'guide.fact.duration': 'of test, plus about 30 min of formalities',
@@ -122,8 +115,6 @@ export const GUIDE_EN = {
   'guide.source.cefr': 'Mapping the TOEIC tests on the CEFR (ETS)',
   'guide.source.descriptors': 'TOEIC Listening & Reading score descriptors (ETS)',
   'guide.source.day': 'TOEIC test day (ETS)',
-  'guide.cta.title': 'Ready to try?',
-  'guide.cta.text': 'Train part by part, or take a full practice test in real conditions.',
   'guide.cta.practice': 'Practise',
   'guide.cta.exam': 'Take a practice test',
 } as const;
@@ -132,14 +123,7 @@ export type GuideKey = keyof typeof GUIDE_EN;
 
 export const GUIDE_FR: Record<GuideKey, string> = {
   'guide.title': "L'examen TOEIC Listening & Reading",
-  'guide.sub': 'Comment il se déroule, partie par partie, ce qui se passe le jour J et les questions que tout le monde se pose.',
-  'guide.toc': 'Sur cette page',
   'guide.toc.facts': 'En bref',
-  'guide.toc.flow': 'Le déroulé',
-  'guide.toc.parts': 'Les 7 parties',
-  'guide.toc.day': 'Le jour J',
-  'guide.toc.after': 'Après',
-  'guide.toc.faq': 'Questions fréquentes',
 
   'guide.fact.questions': 'questions à choix multiple',
   'guide.fact.duration': 'de test, plus environ 30 min de formalités',
@@ -250,22 +234,13 @@ export const GUIDE_FR: Record<GuideKey, string> = {
   'guide.source.cefr': 'Correspondance entre le TOEIC et le CECRL (ETS)',
   'guide.source.descriptors': 'Descripteurs des scores Listening & Reading (ETS)',
   'guide.source.day': 'Le jour du test TOEIC (ETS)',
-  'guide.cta.title': 'Prêt à essayer ?',
-  'guide.cta.text': 'Entraîne-toi partie par partie, ou passe un examen blanc complet en conditions réelles.',
   'guide.cta.practice': "S'entraîner",
   'guide.cta.exam': 'Passer un examen blanc',
 };
 
 export const GUIDE_AR: Record<GuideKey, string> = {
   'guide.title': 'امتحان TOEIC Listening & Reading',
-  'guide.sub': 'كيف يجري، جزءًا جزءًا، وما يحدث يوم الامتحان، والأسئلة التي يطرحها الجميع.',
-  'guide.toc': 'في هذه الصفحة',
   'guide.toc.facts': 'باختصار',
-  'guide.toc.flow': 'سير الامتحان',
-  'guide.toc.parts': 'الأجزاء السبعة',
-  'guide.toc.day': 'يوم الامتحان',
-  'guide.toc.after': 'بعد الامتحان',
-  'guide.toc.faq': 'أسئلة شائعة',
 
   'guide.fact.questions': 'سؤال اختيار من متعدد',
   'guide.fact.duration': 'من الامتحان، إضافة إلى نحو 30 دقيقة من الإجراءات',
@@ -376,8 +351,6 @@ export const GUIDE_AR: Record<GuideKey, string> = {
   'guide.source.cefr': 'مطابقة امتحانات TOEIC مع الإطار الأوروبي المرجعي (ETS)',
   'guide.source.descriptors': 'واصفات نتائج الاستماع والقراءة (ETS)',
   'guide.source.day': 'يوم امتحان TOEIC (ETS)',
-  'guide.cta.title': 'مستعد للتجربة؟',
-  'guide.cta.text': 'تدرّب جزءًا جزءًا، أو اجتز امتحانًا تجريبيًا كاملًا في ظروف حقيقية.',
   'guide.cta.practice': 'تدرّب',
   'guide.cta.exam': 'اجتز امتحانًا تجريبيًا',
 };

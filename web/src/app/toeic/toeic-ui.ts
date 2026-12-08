@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { I18n } from '../core/i18n';
 import { IconComponent } from '../core/icon.component';
 import { Mode, ScoreRange, tk } from './toeic';
@@ -27,33 +27,20 @@ export class ToeicModeComponent {
   icon = computed(() => MODE_ICON[this.mode()]);
 }
 
-/** Onglets du module : un par mode. */
+/**
+ * Retour vers la page parente : « Mon parcours » par défaut, « Mon niveau » pour ses sous-pages. Le module n'a pas
+ * d'onglets : on part de « Mon parcours » vers une intention (apprendre, pratiquer, se tester) et on y revient.
+ */
 @Component({
-  selector: 'app-toeic-nav',
-  imports: [RouterLink, RouterLinkActive, IconComponent],
-  template: `
-    <nav class="tx-nav" [attr.aria-label]="i18n.t('toeic.nav.label')">
-      @for (l of links; track l.path) {
-        <a [routerLink]="l.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: l.exact }" ariaCurrentWhenActive="page" [attr.data-mode]="l.mode">
-          <app-icon [name]="l.icon" [size]="16" /><span>{{ i18n.t(tk(l.label)) }}</span>
-        </a>
-      }
-    </nav>
-  `,
+  selector: 'app-tx-back',
+  imports: [RouterLink, IconComponent],
+  template: `<a [routerLink]="to()" class="tx-crumb"><app-icon class="tx-flip" name="back" [size]="16" /> {{ i18n.t(tk(label())) }}</a>`,
 })
-export class ToeicNavComponent {
+export class ToeicBackComponent {
+  to = input('/toeic');
+  label = input('toeic.nav.home');
   i18n = inject(I18n);
   protected tk = tk;
-  /** Six rubriques, dans l'ordre d'une préparation : où j'en suis, comment se passe l'examen, s'entraîner, apprendre,
-   *  s'évaluer. La révision et les statistiques s'ouvrent depuis l'accueil. */
-  links = [
-    { path: '/toeic', label: 'toeic.nav.home', icon: 'home', mode: 'home', exact: true },
-    { path: '/toeic/niveau', label: 'toeic.nav.level', icon: 'level', mode: 'stats', exact: false },
-    { path: '/toeic/examen', label: 'toeic.nav.guide', icon: 'info', mode: 'learn', exact: false },
-    { path: '/toeic/entrainement', label: 'toeic.nav.practice', icon: 'cards', mode: 'practice', exact: false },
-    { path: '/toeic/parcours', label: 'toeic.nav.course', icon: 'book', mode: 'learn', exact: false },
-    { path: '/toeic/examens', label: 'toeic.nav.exams', icon: 'trophy', mode: 'mock', exact: false },
-  ];
 }
 
 /** Barre de progression étiquetée (maîtrise, réussite). value null : pas encore assez de réponses. */

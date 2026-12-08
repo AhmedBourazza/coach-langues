@@ -10,7 +10,7 @@ const PUBLIC = ['/', '/login', '/login?mode=register', '/mot-de-passe-oublie', '
   '/confidentialite', '/conditions', '/mentions-legales', '/une-adresse-qui-n-existe-pas'];
 const PRIVATE = ['/aujourdhui', '/scenes', '/jeux', '/jeux/messagerie', '/jeux/qui-suis-je', '/jeux/devine', '/jeux/interprete',
   '/jeux/detective', '/jeux/repete', '/jeux/histoire', '/vocabulaire', '/profil',
-  '/toeic', '/toeic/niveau', '/toeic/examen', '/toeic/parcours', '/toeic/lecon/l-p1', '/toeic/lecon/l-p7-single', '/toeic/entrainement', '/toeic/revision',
+  '/toeic', '/toeic/niveau', '/toeic/examen', '/toeic/parcours', '/toeic/lecon/l-p1', '/toeic/lecon/l-p7-single', '/toeic/entrainement',
   '/toeic/examens', '/toeic/diagnostic', '/toeic/statistiques'];
 
 for (const theme of ['light', 'dark'] as const) {

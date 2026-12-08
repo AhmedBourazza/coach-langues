@@ -7,7 +7,7 @@ import { ToeicAudio } from './toeic-audio';
 import { ToeicItemComponent } from './toeic-item.component';
 import {
   ANNOUNCED_KINDS, AnswerView, AttemptView, DIRECTION, Direction, ItemView, QuestionClock, ToeicService, answerKey, answerWindow, clock,
-  firstReadingSet, kindName, modeOf, lastHeard, partName, resumeSet, slots, scrollTop } from './toeic';
+  firstReadingSet, focusLabel, kindName, modeOf, lastHeard, partName, resumeSet, slots, scrollTop, tk } from './toeic';
 import { ToeicModeComponent } from './toeic-ui';
 
 type Stage = 'loading' | 'intro' | 'listen' | 'break' | 'work' | 'error';
@@ -36,7 +36,7 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
           <app-icon name="x" [size]="18" />
         </a>
         @if (a) {
-          <app-toeic-mode [mode]="mode()" [detail]="i18n.t(kindName(a.kind))" />
+          <app-toeic-mode [mode]="mode()" [detail]="focus()" />
           <span class="tx-progress-text" aria-live="off">{{ i18n.t('toeic.session.progress', { done: answeredCount(), total: a.questions }) }}</span>
           <span class="tx-progress" aria-hidden="true"><i [style.width.%]="100 * answeredCount() / a.questions"></i></span>
           @if (remaining() !== null) {
@@ -131,6 +131,7 @@ const heardKey = (id: string) => `toeic.heard.${id}`;
           </section>
         }
         @case ('work') {
+          <h1 class="sr-only">{{ i18n.t(tk('toeic.mode.' + mode())) }}@if (focus()) { · {{ focus() }} }</h1>
           @if (item(); as it) {
             <div class="tx-work" [class.with-palette]="!a!.feedback">
               <div class="tx-work-main">
@@ -219,6 +220,7 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   i18n = inject(I18n);
   protected readonly clock = clock;
   protected readonly kindName = kindName;
+  protected readonly tk = tk;
   protected readonly key = answerKey;
 
   attempt = signal<AttemptView | null>(null);
@@ -289,6 +291,11 @@ export class ToeicSessionPage implements OnInit, OnDestroy {
   mode = computed(() => {
     const a = this.attempt();
     return a ? modeOf(a.kind) : 'practice';
+  });
+  /** Ce sur quoi porte la séance, à côté du mode (partie ou notion d'un entraînement…), sans le répéter. */
+  focus = computed(() => {
+    const a = this.attempt();
+    return a ? focusLabel(this.i18n, a.kind, a.ref, a.items.map(i => i.part)) : null;
   });
   answeredCount = computed(() => Object.values(this.answers()).filter(x => x.choice !== null).length);
   flaggedCount = computed(() => Object.values(this.answers()).filter(x => x.flagged).length);

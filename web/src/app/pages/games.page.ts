@@ -6,8 +6,8 @@ import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 
 /**
- * Espace Jeux : une carte par jeu qui dit, avant d'y entrer, le principe, ce qu'on y fait, l'objectif et les
- * compétences travaillées, avec la durée et le meilleur score.
+ * Espace Jeux : une carte par jeu qui dit, avant d'y entrer, le principe, ce qu'on y fait et les compétences
+ * travaillées, avec la durée et le meilleur score. L'objectif est donné à l'entrée du jeu, juste avant de commencer.
  */
 @Component({
   selector: 'app-games',
@@ -72,7 +72,6 @@ import { apiError } from '../core/models';
             <p class="gh-tag">{{ i18n.t(t(g.id, 'tagline')) }}</p>
             <dl class="gh-facts">
               <dt>{{ i18n.t('games.youDo') }}</dt><dd>{{ i18n.t(t(g.id, 'do')) }}</dd>
-              <dt>{{ i18n.t('games.goal') }}</dt><dd>{{ i18n.t(t(g.id, 'goal')) }}</dd>
             </dl>
             <div class="gh-chips">
               @for (s of g.skills; track s) { <span>{{ i18n.t(s) }}</span> }

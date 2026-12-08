@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18n } from '../core/i18n';
@@ -5,25 +6,29 @@ import { IconComponent } from '../core/icon.component';
 import { apiError } from '../core/models';
 import { ToeicItemComponent } from './toeic-item.component';
 import {
-  AnswerView, CourseView, ResultView, ToeicService, abilityName, answerKey, clock, domainName, kindName, lessonFor, modeOf, partName,
+  AnswerView, CourseView, ResultView, ToeicService, abilityName, answerKey, clock, domainName, focusLabel, kindName, lessonFor, modeOf, partName,
   SKILLS, percent, skillName, tk, weakest, scrollTop } from './toeic';
 import { ToeicBarComponent, ToeicModeComponent, ToeicScoreComponent } from './toeic-ui';
 
 type Filter = 'all' | 'wrong' | 'flagged' | 'blank';
+/** Une suggestion du bilan : où elle mène, avec son icône ; « soft » pour une leçon liée à la notion précédente. */
+interface NextStep {
+  key: string; icon: string; label: string; path: string[]; query?: Record<string, string>; fragment?: string; score?: string; soft?: boolean;
+}
 const PAGE = 8;
 
 /** Bilan d'une séance : estimation indicative, CECRL, parties, capacités ETS, notions, temps, puis correction détaillée. */
 @Component({
   selector: 'app-toeic-result',
-  imports: [RouterLink, IconComponent, ToeicItemComponent, ToeicModeComponent, ToeicScoreComponent, ToeicBarComponent],
+  imports: [NgTemplateOutlet, RouterLink, IconComponent, ToeicItemComponent, ToeicModeComponent, ToeicScoreComponent, ToeicBarComponent],
   template: `
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (data(); as d) {
       @let r = d.result;
       <header class="tx-head">
-        <app-toeic-mode [mode]="mode()" [detail]="i18n.t(kindName(d.kind))" />
+        <app-toeic-mode [mode]="mode()" [detail]="focus()" />
         <h1>{{ i18n.t('toeic.result.title') }}</h1>
-        <p class="page-sub">{{ i18n.t(kindName(d.kind)) }} · {{ date(d.submittedAt) }}</p>
+        <p class="page-sub">{{ date(d.submittedAt) }}</p>
       </header>
       @if (timeUp()) { <p class="tx-notice" role="status">{{ i18n.t('toeic.result.timeUp') }}</p> }
 
@@ -49,7 +54,10 @@ const PAGE = 8;
             }
             @if (r.estimate) { <div class="tx-total"><p class="eyebrow">{{ i18n.t('toeic.result.total') }}</p><app-tx-score [range]="r.estimate" [max]="990" [big]="true" /></div> }
           </div>
-          <p class="tx-disclaimer">{{ i18n.t('toeic.result.disclaimer') }}</p>
+          <div class="tx-disclaimer">
+            <p>{{ i18n.t('toeic.result.disclaimer') }}</p>
+            <details><summary>{{ i18n.t('toeic.result.why') }}</summary><p>{{ i18n.t('toeic.result.disclaimerMore') }}</p></details>
+          </div>
         }
       </section>
 
@@ -65,45 +73,35 @@ const PAGE = 8;
           @if (dg.strengths.length) { <p><strong>{{ i18n.t('toeic.result.strengths') }}</strong> {{ names(dg.strengths) }}</p> }
           @if (dg.gaps.length) { <p><strong>{{ i18n.t('toeic.result.gaps') }}</strong> {{ names(dg.gaps) }}</p> }
           @if (dg.readingPace !== null) { <p class="muted">{{ i18n.t(dg.readingPace > 115 ? 'toeic.result.paceSlow' : 'toeic.result.paceOk', { n: dg.readingPace }) }}</p> }
-          <a routerLink="/toeic" class="primary">{{ i18n.t('toeic.result.seePlan') }}</a>
         </section>
       }
 
-      @if (recos(); as rc) {
-        @if (rc.parts.length || rc.skills.length || wrongCount() || (d.kind === 'lesson' && d.ref)) {
+      @if (nextSteps(); as steps) {
+        @if (steps.length) {
           <section class="tx-section">
             <h2>{{ i18n.t('toeic.result.next') }}</h2>
             <div class="tx-cards">
-              @if (d.kind === 'check' && r.passed && lessonNext()) {
-                <a class="tx-card-link" [routerLink]="['/toeic/lecon', lessonNext()]"><app-icon name="book" /> <span>{{ i18n.t('toeic.result.nextLesson') }}</span></a>
-              }
-              @if (d.kind === 'lesson' && d.ref) {
-                <a class="tx-card-link" [routerLink]="['/toeic/lecon', d.ref]" fragment="check"><app-icon name="question" /> <span>{{ i18n.t('toeic.lesson.checkGo') }}</span></a>
-              }
-              @if (d.kind === 'check' && !r.passed && d.ref) {
-                <a class="tx-card-link" [routerLink]="['/toeic/lecon', d.ref]"><app-icon name="book" /> <span>{{ i18n.t('toeic.result.redoLesson') }}</span></a>
-              }
-              @if (wrongCount()) {
-                <a class="tx-card-link" routerLink="/toeic/revision"><app-icon name="repeat" /> <span>{{ i18n.plural('toeic.result.reviewMissed', wrongCount()) }}</span></a>
-              }
-              @for (s of rc.skills; track s.skill) {
-                <a class="tx-card-link" routerLink="/toeic/entrainement" [queryParams]="{ ref: 'skill:' + s.skill }">
-                  <app-icon name="target" /> <span>{{ i18n.t('toeic.result.practiceSkill', { skill: i18n.t(skillName(s.skill)) }) }} <small class="muted">{{ s.correct }}/{{ s.total }}</small></span>
-                </a>
-                @if (lessonOf(s.skill); as l) {
-                  <a class="tx-card-link soft" [routerLink]="['/toeic/lecon', l.id]"><app-icon name="book" /> <span>{{ l.title }}</span></a>
-                }
-              }
-              @for (p of rc.parts; track p.part) {
-                <a class="tx-card-link" routerLink="/toeic/entrainement" [queryParams]="{ ref: 'part:' + p.part }">
-                  <app-icon name="cards" /> <span>{{ i18n.t('toeic.result.practicePart', { n: p.part }) }} <small class="muted">{{ p.correct }}/{{ p.total }}</small></span>
-                </a>
-              }
+              @for (n of steps.slice(0, 3); track n.key) { <ng-container [ngTemplateOutlet]="stepLink" [ngTemplateOutletContext]="{ $implicit: n }" /> }
             </div>
+            @if (steps.length > 3) {
+              <details class="tx-more-steps">
+                <summary>{{ i18n.plural('toeic.result.moreNext', steps.length - 3) }}</summary>
+                <div class="tx-cards">
+                  @for (n of steps.slice(3); track n.key) { <ng-container [ngTemplateOutlet]="stepLink" [ngTemplateOutletContext]="{ $implicit: n }" /> }
+                </div>
+              </details>
+            }
           </section>
         }
       }
+      <ng-template #stepLink let-n>
+        <a class="tx-card-link" [class.soft]="n.soft" [routerLink]="n.path" [queryParams]="n.query" [fragment]="n.fragment">
+          <app-icon [name]="n.icon" /> <span>{{ n.label }}@if (n.score) { <small class="muted"> {{ n.score }}</small> }</span>
+        </a>
+      </ng-template>
 
+      <details class="tx-section tx-details">
+        <summary>{{ i18n.t(r.abilities.length ? 'toeic.result.details' : 'toeic.result.parts') }}</summary>
       <div class="tx-two">
         <section class="card tx-section">
           <h2>{{ i18n.t('toeic.result.parts') }}</h2>
@@ -133,6 +131,7 @@ const PAGE = 8;
           </section>
         }
       </div>
+      </details>
 
       <section class="tx-section" id="correction">
         <div class="tx-section-head">
@@ -181,6 +180,10 @@ export class ToeicResultPage implements OnInit {
   timeUp = signal(false);
 
   mode = computed(() => modeOf(this.data()?.kind ?? 'practice'));
+  focus = computed(() => {
+    const d = this.data();
+    return d ? focusLabel(this.i18n, d.kind, d.ref, d.items.map(c => c.item.part)) : null;
+  });
   answerMap = computed(() => {
     const map: Record<string, AnswerView> = {};
     for (const c of this.data()?.items ?? []) for (const a of c.answers) map[answerKey(a.itemId, a.question)] = a;
@@ -193,6 +196,32 @@ export class ToeicResultPage implements OnInit {
     return out;
   });
   recos = computed(() => (this.data() ? weakest(this.data()!.result) : null));
+  nextSteps = computed<NextStep[]>(() => {
+    const d = this.data();
+    const rc = this.recos();
+    if (!d || !rc) return [];
+    const r = d.result;
+    const t = this.i18n;
+    const out: NextStep[] = [];
+    if (d.kind === 'check' && r.passed && this.lessonNext())
+      out.push({ key: 'next-lesson', icon: 'book', label: t.t('toeic.result.nextLesson'), path: ['/toeic/lecon', this.lessonNext()!] });
+    if (d.kind === 'lesson' && d.ref)
+      out.push({ key: 'check', icon: 'question', label: t.t('toeic.lesson.checkGo'), path: ['/toeic/lecon', d.ref], fragment: 'check' });
+    if (d.kind === 'check' && !r.passed && d.ref)
+      out.push({ key: 'redo', icon: 'book', label: t.t('toeic.result.redoLesson'), path: ['/toeic/lecon', d.ref] });
+    if (this.wrongCount())
+      out.push({ key: 'review', icon: 'repeat', label: t.plural('toeic.result.reviewMissed', this.wrongCount()), path: ['/toeic/entrainement'], query: { ref: 'review' } });
+    for (const sk of rc.skills) {
+      out.push({ key: 'skill:' + sk.skill, icon: 'target', label: t.t('toeic.result.practiceSkill', { skill: t.t(skillName(sk.skill)) }),
+        score: `${sk.correct}/${sk.total}`, path: ['/toeic/entrainement'], query: { ref: 'skill:' + sk.skill } });
+      const l = this.lessonOf(sk.skill);
+      if (l) out.push({ key: 'lesson:' + l.id + ':' + sk.skill, icon: 'book', label: l.title, path: ['/toeic/lecon', l.id], soft: true });
+    }
+    for (const p of rc.parts)
+      out.push({ key: 'part:' + p.part, icon: 'cards', label: t.t('toeic.result.practicePart', { n: p.part }), score: `${p.correct}/${p.total}`,
+        path: ['/toeic/entrainement'], query: { ref: 'part:' + p.part } });
+    return out;
+  });
   wrongCount = computed(() => this.data()?.items.reduce((n, c) => n + c.answers.filter(a => a.correct === false).length, 0) ?? 0);
   lessonNext = signal<string | null>(null);
 

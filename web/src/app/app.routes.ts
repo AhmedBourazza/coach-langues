@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { appGuard, guestGuard, onboardingGuard } from './core/guards';
 
 export const routes: Routes = [
@@ -26,7 +27,8 @@ export const routes: Routes = [
   { path: 'toeic/parcours', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicCoursePage) },
   { path: 'toeic/lecon/:id', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-lesson.page').then(m => m.ToeicLessonPage) },
   { path: 'toeic/entrainement', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPracticePage) },
-  { path: 'toeic/revision', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicReviewPage) },
+  // La révision des erreurs est l'un des choix de « Pratiquer » : l'ancienne adresse y mène, révision choisie.
+  { path: 'toeic/revision', redirectTo: () => inject(Router).createUrlTree(['/toeic/entrainement'], { queryParams: { ref: 'review' } }) },
   { path: 'toeic/examens', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicExamsPage) },
   { path: 'toeic/diagnostic', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicPlacementPage) },
   { path: 'toeic/statistiques', canActivate: [appGuard], loadComponent: () => import('./toeic/toeic-pages').then(m => m.ToeicStatsPage) },

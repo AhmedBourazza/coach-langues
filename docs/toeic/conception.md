@@ -60,7 +60,9 @@ Chaque leçon a un **objectif précis** (« Choisir la bonne forme de mot en reg
 | Examen blanc | encre | à la fin | conditions d'examen |
 | Statistiques | gris | — | — |
 
-Un bandeau de mode (icône, nom, couleur) en haut de chaque écran dit ce que fait l'apprenant.
+Un bandeau de mode (icône, nom, couleur) en haut de chaque séance, leçon et résultat dit ce que fait l'apprenant et
+sur quoi (« Entraînement · Part 5 · Phrases à compléter ») ; sur les pages de choix, le titre (souligné de la couleur
+de l'intention) et le lien de retour vers « Mon parcours » suffisent.
 
 ## 3. Choix clés
 
@@ -147,28 +149,47 @@ Tout est supprimé avec le compte (cascade) et inclus dans l'export RGPD.
 
 ### Écrans (`/toeic`)
 
-- **Accueil TOEIC**, volontairement simple : premier passage → « Commencer par mon niveau » ou « Découvrir l'examen » ;
-  ensuite niveau, objectif, jours restants, estimation, la prochaine étape, puis six rubriques (Mon niveau, L'examen,
-  S'entraîner, Apprendre, Examens) et les liens vers la révision et les statistiques.
-- **Mon niveau** : niveau du CECRL avec ce qu'on sait faire et la fourchette TOEIC (repères minimaux d'ETS), ancien
-  score, ou « je ne sais pas » → test de positionnement ; objectif (score, date, temps par jour) ; niveau mesuré.
-- **L'examen** : chiffres clés, déroulé minuté (formalités, Listening au rythme de l'enregistrement, Reading avec la
-  répartition conseillée 10 / 8 / 55 min présentée comme un repère), les 7 parties illustrées (ce qu'on a, ce qu'on
-  fait, une astuce), le jour J (avant, en salle, pendant), après (résultats, relevé, validité, CECRL), 12 questions
-  fréquentes et les sources ETS. Illustrations dessinées pour l'application (photos interdites en salle, documents ETS
-  protégés).
+Pas de seconde barre d'onglets : la barre principale de Réplique mène à « Mon parcours », qui ouvre trois intentions
+(apprendre, pratiquer, se tester) ; chaque page a un simple lien de retour. Mon niveau, le format de l'examen et les
+statistiques sont des espaces transversaux, accessibles depuis le tableau de bord (et entre eux), pas des onglets.
+
+- **Mon parcours** (`/toeic`) : objectif et estimation sur une même échelle de 10 à 990 (niveau, jours restants, temps
+  par jour, lien « Modifier ») ; au centre, la séance à reprendre ou, à défaut, la prochaine étape du plan (au premier
+  passage : « Passer le test de positionnement » ou « Je connais mon niveau ») ; puis les trois intentions, chacune avec
+  un repère tiré des vraies données (leçons maîtrisées, erreurs à revoir ou partie la plus faible, dernier examen) ;
+  « Ensuite » : l'étape du plan suivante quand une séance attend.
+- **Mon niveau** (`/toeic/niveau`) : niveau mesuré et estimation en tête s'ils existent, sinon le test de
+  positionnement en action principale ; « Je connais déjà mon niveau » replié (niveau du CECRL avec ce qu'on sait faire
+  et la fourchette TOEIC, repères minimaux d'ETS présentés comme indicatifs, ancien score) ; objectif (score, date,
+  temps par jour, valeurs par défaut) résumé en une liste une fois enregistré, modifiable.
+- **Le format de l'examen** (`/toeic/examen`) : chiffres clés, déroulé minuté (formalités, Listening au rythme de
+  l'enregistrement, Reading avec la répartition conseillée 10 / 8 / 55 min présentée comme un repère), les 7 parties en
+  lignes dépliables (ce qu'on a, ce qu'on fait, une astuce, illustration, lien pour s'entraîner), puis replis pour le
+  jour J, l'après (résultats, relevé, validité, CECRL) et 12 questions fréquentes, et les sources ETS. Illustrations
+  dessinées pour l'application (photos interdites en salle, documents ETS protégés).
 - **Statistiques** : maîtrise des 7 parties, tendance, erreurs récurrentes, historique.
-- **Apprendre** : les cours les plus demandés (nature des mots, verbes, questions en Wh-, Part 7, liens logiques,
-  gestion du temps), puis modules et leçons avec leur état (à faire, en cours, maîtrisée).
+- **Apprendre** (`/toeic/parcours`) : la leçon à reprendre (ou la suivante) en tête, puis une bibliothèque par
+  compétence et par partie : une étagère par module (progression), une ligne par leçon avec son état (à faire, en
+  cours, maîtrisée), son meilleur score et sa durée.
 - **Leçon** : étapes Comprendre → Stratégie → Exemple → S'exercer → Vérifier.
+- **Pratiquer** (`/toeic/entrainement`) : un seul écran. À gauche, que travailler : la partie la plus faible (choix du
+  serveur), les erreurs à revoir (quand il y en a), puis les 7 parties groupées Listening / Reading (numéro, nom, ce
+  qu'on y fait, maîtrise). À droite, les réglages de la partie choisie : notion facultative (celles de la partie),
+  nombre de questions, chrono au Reading, « Comment se passe la Part N ? » et options avancées repliés. Le
+  récapitulatif (partie, notion, nombre, mode de correction) et le bouton restent visibles au bas de l'écran.
+  `?ref=part:N`, `?ref=skill:x` et `?ref=review` présélectionnent ; l'ancienne adresse `/toeic/revision` y mène.
+- **Se tester** (`/toeic/examens`) : l'examen blanc complet (format officiel) avec le choix du sujet, ses conditions
+  avant de commencer et sa correction ; le mini-examen, signalé comme format court ; les derniers résultats. Le test
+  de positionnement appartient à Mon niveau.
 - **Séance** (leçon, entraînement, révision) : une question à la fois, correction immédiate détaillée.
 - **Examen** (diagnostic, vérification, mini-examen, examen blanc) : chrono, palette des questions, marquage, navigation
   libre en Reading, écoute cadencée sans retour en Listening, confirmation de remise. Au diagnostic, au mini-examen et
   à l'examen blanc, une voix fixe annonce le Listening puis chaque partie (annonce affichée, qu'on peut passer ; sans
   voix, elle reste affichée jusqu'au clic) et la fin du Listening ; au Reading, la consigne de la section et de chaque
   partie est imprimée en tête, comme dans le livret.
-- **Résultat** : estimation, CECRL, capacités ETS, parties, temps, correction question par question.
-- **Entraînement** (une carte illustrée par partie, notions repliées), **Révision**, **Examens** : choix de la séance.
+- **Résultat** : estimation avec, juste dessous, « ce n'est pas un score officiel » (le pourquoi replié), CECRL,
+  diagnostic, trois suggestions pour la suite (les autres repliées), détail par partie et par capacité replié,
+  correction question par question.
 
 ## 5. Coût IA
 

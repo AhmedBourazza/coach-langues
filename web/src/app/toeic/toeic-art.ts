@@ -7,7 +7,7 @@ import { Component, input } from '@angular/core';
 const ART_STYLES = `
   :host { display: block; color: var(--ink); }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .tx-stroke { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .thin { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: .55; }
   .paper { fill: var(--paper-2); stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
   .shade { fill: var(--paper-3); }
@@ -35,8 +35,8 @@ const ART_STYLES = `
           <circle class="ink" cx="44" cy="36" r="7" />
           <path class="ink" d="M31 62c1-11 6-17 13-17s12 6 13 17z" />
           <rect class="gold" x="22" y="60" width="64" height="5" rx="1.5" />
-          <path class="line" d="M64 52h16l-3 8H67z" />
-          <path class="line" d="M118 40h6l8-7v34l-8-7h-6z" />
+          <path class="tx-stroke" d="M64 52h16l-3 8H67z" />
+          <path class="tx-stroke" d="M118 40h6l8-7v34l-8-7h-6z" />
           <path class="accent-line" d="M139 42c4 5 4 11 0 16M146 36c7 9 7 19 0 28" />
           <text class="label-sm" x="112" y="90">A B C D</text>
         }
@@ -61,7 +61,7 @@ const ART_STYLES = `
         }
         @case (4) {
           <circle class="ink" cx="26" cy="32" r="9" /><path class="ink" d="M10 62c1-12 7-18 16-18s15 6 16 18z" />
-          <path class="line" d="M40 40l8-4v14l-8-4z" />
+          <path class="tx-stroke" d="M40 40l8-4v14l-8-4z" />
           <path class="accent-line" d="M54 36c3 4 3 10 0 14M60 31c6 7 6 17 0 24" />
           <rect class="shade" x="8" y="72" width="70" height="8" rx="4" />
           <rect class="paper" x="96" y="12" width="56" height="76" rx="3" />
@@ -74,7 +74,7 @@ const ART_STYLES = `
           <rect class="paper" x="6" y="16" width="148" height="34" rx="4" />
           <path class="thin" d="M16 33h30M98 33h44" />
           <rect class="gold" x="52" y="26" width="40" height="14" rx="3" />
-          <path class="line" d="M58 36h28" />
+          <path class="tx-stroke" d="M58 36h28" />
           @for (o of ['A', 'B', 'C', 'D']; track o; let i = $index) {
             <rect [class]="i === 2 ? 'accent' : 'paper'" [attr.x]="8 + i * 38" y="62" width="32" height="22" rx="11" />
             <text [class]="i === 2 ? 'on-accent' : 'label'" [attr.x]="20 + i * 38" y="77">{{ o }}</text>
@@ -103,11 +103,61 @@ export class ToeicPartArtComponent {
   part = input.required<number>();
 }
 
+/**
+ * Les trois façons de travailler, en une image chacune : un cours (livre annoté), une question corrigée aussitôt, un
+ * examen (feuille de réponses et chronomètre). Décoratives : le titre à côté dit où mène le lien.
+ */
+@Component({
+  selector: 'app-tx-intent-art',
+  styles: ART_STYLES,
+  host: { 'aria-hidden': 'true' },
+  template: `
+    <svg viewBox="0 0 160 100" focusable="false">
+      @switch (kind()) {
+        @case ('learn') {
+          <path class="paper" d="M80 18c-16-8-40-9-62-4v72c22-5 46-4 62 4z" />
+          <path class="paper" d="M80 18c16-8 40-9 62-4v72c-22-5-46-4-62 4z" />
+          <path class="thin" d="M28 30c14-2 30-1 42 3M28 42c14-2 30-1 42 3M28 66c14-2 30-1 42 3" />
+          <rect class="gold" x="27" y="50" width="44" height="9" rx="2" transform="rotate(4 49 54)" />
+          <path class="thin" d="M90 33c12-4 28-5 42-3M90 45c12-4 28-5 42-3M90 57c12-4 28-5 42-3M90 69c12-4 20-4 30-3" />
+          <path class="accent-line" d="M124 64l5 6 10-14" />
+        }
+        @case ('practice') {
+          <rect class="paper" x="14" y="8" width="132" height="84" rx="6" />
+          <path class="thin" d="M26 24h70M26 32h46" />
+          @for (o of ['A', 'B', 'C']; track o; let i = $index) {
+            <rect [class]="i === 1 ? 'sage' : 'shade'" x="26" [attr.y]="44 + i * 15" width="96" height="11" rx="5.5" />
+            <text [class]="i === 1 ? 'on-accent' : 'label-sm'" x="31" [attr.y]="52.5 + i * 15">{{ o }}</text>
+          }
+          <circle class="sage" cx="134" cy="64" r="9" />
+          <path d="M129.5 64l3 3 6-7" fill="none" stroke="var(--on-sage)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        }
+        @default {
+          <rect class="paper" x="12" y="8" width="88" height="86" rx="4" />
+          @for (row of [0, 1, 2, 3]; track row) {
+            @for (o of [0, 1, 2, 3]; track o) {
+              <circle [attr.cx]="30 + o * 17" [attr.cy]="26 + row * 18" r="5.5" [class]="(row + o * 3) % 4 === 1 ? 'ink' : 'paper'" />
+            }
+          }
+          <circle class="paper" cx="126" cy="58" r="24" />
+          <rect class="ink" x="121" y="26" width="10" height="6" rx="1.5" />
+          <path class="tx-stroke" d="M126 58V44" />
+          <path class="accent-line" d="M126 58l10 7" />
+        }
+      }
+    </svg>
+  `,
+})
+export class ToeicIntentArtComponent {
+  kind = input.required<'learn' | 'practice' | 'test'>();
+}
+
 /** Feuille de réponses de la version papier : cases A à D à noircir au crayon, une ligne par question. */
 @Component({
   selector: 'app-tx-answer-sheet-art',
   styles: ART_STYLES,
-  host: { role: 'img', '[attr.aria-label]': 'label()' },
+  // Sans texte alternatif, l'illustration est décorative : masquée aux lecteurs d'écran.
+  host: { '[attr.role]': "label() ? 'img' : null", '[attr.aria-label]': 'label() || null', '[attr.aria-hidden]': "label() ? null : 'true'" },
   template: `
     <svg viewBox="0 0 220 170" focusable="false">
       <rect class="paper" x="10" y="8" width="170" height="154" rx="4" />
@@ -141,7 +191,8 @@ export class ToeicAnswerSheetArtComponent {
 @Component({
   selector: 'app-tx-desk-art',
   styles: ART_STYLES,
-  host: { role: 'img', '[attr.aria-label]': 'label()' },
+  // Sans texte alternatif, l'illustration est décorative : masquée aux lecteurs d'écran.
+  host: { '[attr.role]': "label() ? 'img' : null", '[attr.aria-label]': 'label() || null', '[attr.aria-hidden]': "label() ? null : 'true'" },
   template: `
     <svg viewBox="0 0 260 150" focusable="false">
       <rect class="shade" x="4" y="20" width="252" height="124" rx="8" />
@@ -165,7 +216,7 @@ export class ToeicAnswerSheetArtComponent {
       <circle class="ink" cx="198" cy="47" r="4" /><path class="ink" d="M191 59c1-5 3-7 7-7s6 2 7 7z" />
       <path class="thin" d="M212 46h24M212 53h18M212 60h22" />
       <!-- casque -->
-      <path class="line" d="M196 98c0-13 8-20 20-20s20 7 20 20" />
+      <path class="tx-stroke" d="M196 98c0-13 8-20 20-20s20 7 20 20" />
       <rect class="ink" x="190" y="94" width="10" height="16" rx="4" />
       <rect class="ink" x="232" y="94" width="10" height="16" rx="4" />
     </svg>

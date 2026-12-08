@@ -225,6 +225,20 @@ export const tk = (key: string) => key as TextKey;
 export const partName = (part: number) => tk(`toeic.part.${part}`);
 export const skillName = (code: string) => tk(`toeic.skill.${code}`);
 export const kindName = (kind: string) => tk(`toeic.kind.${kind}`);
+
+/**
+ * Ce sur quoi porte une séance, à afficher à côté de son mode sans le répéter : la partie ou la notion d'un
+ * entraînement, le type de séance quand il précise le mode (mini-examen, test de positionnement, leçon) ; rien pour une
+ * révision ou un examen blanc, que le mode nomme déjà.
+ */
+export function focusLabel(i18n: { t: (key: TextKey) => string }, kind: SessionKind, ref: string | null, parts: number[]): string | null {
+  if (kind === 'practice') {
+    const distinct = [...new Set(parts)];
+    if (distinct.length === 1) return `Part ${distinct[0]} · ${i18n.t(partName(distinct[0]))}`;
+    return ref?.startsWith('skill:') ? i18n.t(skillName(ref.slice(6))) : null;
+  }
+  return kind === 'review' || kind === 'mock' ? null : i18n.t(kindName(kind));
+}
 export const domainName = (domain: string) => tk(`toeic.domain.${domain}`);
 export const abilityName = (code: string) => tk(`toeic.ability.${code}`);
 
@@ -367,7 +381,7 @@ export function startLink(kind: SessionKind, ref: string | null): { path: string
   switch (kind) {
     case 'lesson': return { path: ['/toeic/lecon', ref ?? ''] };
     case 'practice': return { path: ['/toeic/entrainement'], query: ref ? { ref } : undefined };
-    case 'review': return { path: ['/toeic/revision'] };
+    case 'review': return { path: ['/toeic/entrainement'], query: { ref: 'review' } };
     case 'mock': return { path: ['/toeic/examens'], query: ref ? { mock: ref } : undefined };
     case 'mini': return { path: ['/toeic/examens'], query: { mini: '1' } };
     default: return { path: ['/toeic/diagnostic'] };
