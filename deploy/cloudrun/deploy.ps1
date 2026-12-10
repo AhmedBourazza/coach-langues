@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $image = "$Region-docker.pkg.dev/$Project/replique/app:latest"
 
-docker build -t $image $root
+docker build --pull -t $image $root  # --pull : dernière image .NET (correctifs de sécurité)
 docker push $image
 
 # Réglages publics + secrets en un seul fichier temporaire, effacé ensuite.
