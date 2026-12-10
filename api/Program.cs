@@ -236,6 +236,8 @@ if (behindProxy)
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         o.KnownIPNetworks.Clear();
         o.KnownProxies.Clear();
+        // Nombre de relais devant l'API : 2 derrière Firebase Hosting (Firebase puis l'équilibreur de Cloud Run).
+        o.ForwardLimit = config.GetValue("ReverseProxy:ForwardLimit", 1);
     });
 }
 

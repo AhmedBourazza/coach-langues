@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "replique",
+    "public": "public",
+    "rewrites": [{ "source": "**", "run": { "serviceId": "replique", "region": "europe-west1" } }]
+  }
+}

@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 # Sauvegardes de la base (données personnelles) : jamais dans le dépôt.
 /backups/
 *.dump
+
+# Cache de Firebase CLI
+deploy/cloudrun/.firebase/

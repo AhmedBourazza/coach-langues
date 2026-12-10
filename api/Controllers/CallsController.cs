@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoachLangues.Api.Controllers;
 
-public record CallTicketDto(string Ticket, int MaxSeconds, int SecondsLeftToday);
+/// <summary><paramref name="SocketUrl"/> : adresse où ouvrir l'appel si elle diffère du site (sinon null).</summary>
+public record CallTicketDto(string Ticket, int MaxSeconds, int SecondsLeftToday, string? SocketUrl = null);
 
 /// <summary>Appels vocaux en direct avec le partenaire de scène.</summary>
 [ApiController]
@@ -44,7 +45,7 @@ public class CallsController(AppDbContext db, CallTicketService tickets, CallGua
                 code = "credits_exhausted",
             });
 
-        return new CallTicketDto(tickets.Create(userId, id), Math.Min(MaxSecondsPerCall, left), left);
+        return new CallTicketDto(tickets.Create(userId, id), Math.Min(MaxSecondsPerCall, left), left, CallSocket.Url(config));
     }
 
     /// <summary>

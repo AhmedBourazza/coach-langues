@@ -52,7 +52,7 @@ export type LineReview =
 /** Une réplique du fil de l'appel. */
 export interface CallLine { key: string; who: 'partner' | 'learner'; text: string; review: LineReview }
 
-interface CallTicket { ticket: string; maxSeconds: number; secondsLeftToday: number }
+interface CallTicket { ticket: string; maxSeconds: number; secondsLeftToday: number; socketUrl?: string | null }
 
 /** Messages JSON envoyés par l'API pendant l'appel. */
 type ServerMessage =
@@ -238,7 +238,7 @@ export class CallService {
       this.maxSeconds.set(ticket.maxSeconds);
       await this.openMicrophone();
       this.outCtx = new AudioContext();
-      this.openSocket(ticket.ticket);
+      this.openSocket(ticket.ticket, ticket.socketUrl);
     } catch (e) {
       this.fail(e instanceof DOMException && e.name === 'NotAllowedError'
         ? this.i18n.t('call.err.micDenied')
@@ -412,9 +412,10 @@ export class CallService {
     return errors.length ? { state: 'fixed', first: errors[0], count: errors.length } : { state: 'clean' };
   }
 
-  private openSocket(ticket: string) {
-    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${scheme}://${location.host}/api/calls/ws?ticket=${encodeURIComponent(ticket)}&lang=${this.i18n.lang()}`);
+  private openSocket(ticket: string, socketUrl?: string | null) {
+    // Le site peut passer par un relais sans WebSocket : l'API indique alors où ouvrir l'appel.
+    const base = socketUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+    const ws = new WebSocket(`${base}/api/calls/ws?ticket=${encodeURIComponent(ticket)}&lang=${this.i18n.lang()}`);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
 

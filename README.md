@@ -16,7 +16,7 @@ réelle : commander au restaurant, arriver à l'hôtel, passer un entretien d'em
   ▶ Vidéo de présentation (30 s, avec le son) :
   <a href="https://github.com/AhmedBourazza/coach-langues/raw/main/web/public/videos/replique-fr.mp4">français</a> ·
   <a href="https://github.com/AhmedBourazza/coach-langues/raw/main/web/public/videos/replique-en.mp4">english</a> ·
-  <a href="https://replique-jf4q.onrender.com/">essayer la démo en ligne</a>
+  <a href="https://replique.web.app/">essayer la démo en ligne</a>
 </p>
 
 ---
@@ -98,7 +98,7 @@ Cette partie s'adresse aux développeurs : comment les idées ci-dessus sont ré
 | API | ASP.NET Core 10 (C#, .NET 10 LTS), WebSocket pour les appels, EF Core avec migrations |
 | Base | PostgreSQL 16 dans tous les environnements (développement, tests, production) |
 | IA | Google Gemini (texte, voix, Gemini Live), Groq (Whisper pour la transcription, modèle de relais), Google Cloud Text-to-Speech (voix Chirp 3 HD), Claude en option |
-| Hébergement | Une seule image Docker (l'API sert aussi le site), Render, base PostgreSQL hébergée |
+| Hébergement | Une seule image Docker (l'API sert aussi le site) sur Google Cloud Run, adresse publique via Firebase Hosting, base PostgreSQL hébergée (Neon) |
 
 Les clés des fournisseurs d'IA ne quittent jamais le serveur : le navigateur ne parle qu'à l'API.
 
@@ -288,7 +288,7 @@ moment où elle commence**, donc un arrêt brutal du serveur ne laisse au plus q
   et ne corrige pas à voix haute ; chaque échange est ajouté au script avec ses corrections au stylo rouge. Seule la
   transcription est conservée. 10 min au plus par appel (`Calls:MaxSecondsPerCall`), payé par tranche de 10 s
   (2 crédits par défaut) ; si le solde ou le plafond du site est atteint, l'appel se termine (motif « credits »).
-- **Crédits du jour** : `Credits:FreeDaily` (60 par défaut dans le code, 40 sur la démo en ligne via `render.yaml`),
+- **Crédits du jour** : `Credits:FreeDaily` (60 par défaut dans le code, 40 sur la démo en ligne via `deploy/cloudrun/settings.yaml`),
   `Credits:DemoDaily` (20), plafond du site `Credits:GlobalDaily` (450), sous-plafond démo `Credits:DemoGlobalDaily`
   (150 ; 0 = sans sous-plafond). Coût réglable par action (`Credits:Costs:scene_start`, `scene_message`,
   `scene_summary`, `game_start`, `game_turn`, `transcribe`, `tts`, `call_10s`, `call_correction`) ; un crédit ≈ une
@@ -447,16 +447,27 @@ docs/               exploitation (sauvegardes, e2e, charge), audit des coûts d'
 
 ## Mise en ligne (démo publique)
 
+Adresse : **https://replique.web.app**
+
 - `Dockerfile` : une seule image, l'API sert aussi le site Angular.
-- `render.yaml` : service web Render (offre gratuite, Francfort), vérification sur `/health`.
-- Base PostgreSQL hébergée (ex. Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
-- Secrets à saisir chez l'hébergeur : `ConnectionStrings__Default`, `Gemini__ApiKey`, `Speech__WhisperApiKey`,
-  `GoogleTts__ApiKey` (voix naturelle ; sans elle, la voix Gemini gratuite s'arrête après 10 phrases par jour),
-  `Legal__ContactEmail`, `Brevo__ApiKey` et `Email__From` (adresse d'expéditeur validée dans Brevo) ; `Jwt__Key` est
-  générée par Render.
-  `App__PublicUrl` (adresse publique du site) sert à construire les liens envoyés par email.
+- **Google Cloud Run** (`europe-west1`, Belgique) : le service `replique`, mis en veille sans visite et relancé en
+  quelques secondes ; 1 processeur, 512 Mo, au plus 2 instances, requêtes jusqu'à 60 min (appels vocaux).
+- **Firebase Hosting** (`deploy/cloudrun/firebase.json`) : donne l'adresse courte `replique.web.app` et relaie tout vers
+  Cloud Run. Firebase ne relaie pas les WebSocket : l'API renvoie avec le ticket d'appel l'adresse directe du service
+  (`App__CallSocketUrl`, autorisée dans la CSP), où le navigateur ouvre l'appel. Derrière ces deux relais,
+  `ReverseProxy__ForwardLimit=2` pour lire la vraie IP du client.
+- Réglages publics : `deploy/cloudrun/settings.yaml`. Déploiement complet (image, Cloud Run, Firebase) :
+  `.\deploy\cloudrun\deploy.ps1 -Secrets C:\chemin\vers\secrets.yaml`.
+- Base PostgreSQL hébergée (Neon) : `ConnectionStrings__Default` accepte aussi une URL `postgresql://…`.
+- Secrets, dans un fichier hors du dépôt : `ConnectionStrings__Default`, `Jwt__Key`, `Gemini__ApiKey`,
+  `Speech__WhisperApiKey`, `GoogleTts__ApiKey` (voix naturelle ; sans elle, la voix Gemini gratuite s'arrête après
+  10 phrases par jour), `Legal__ContactEmail`, `Brevo__ApiKey` et `Email__From` (adresse d'expéditeur validée dans
+  Brevo).
+- `App__PublicUrl` (adresse publique du site) sert à construire les liens envoyés par email. La connexion Google exige
+  cette même adresse dans les « Origines JavaScript autorisées » du client OAuth.
 - Bouton « Essayer la démo » (`Demo__Enabled`) : compte temporaire avec `Credits__DemoDaily` crédits par jour, effacé
   après 24 h ; au plus `Demo__MaxPerIpPerDay` démos par connexion et par jour.
+- `render.yaml` : ancienne configuration Render (offre gratuite, veille après 15 min et réveil d'environ une minute).
 
 ## Montée en charge (plusieurs utilisateurs, plusieurs serveurs)
 
